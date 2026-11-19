@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF, Excel (.xlsx, .xls), JSON, CSV, Markdown hoặc hình ảnh (PNG, JPEG, WebP)",
+          "Định dạng file không hỗ trợ. Vui lòng tải lên file Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt)",
       },
       { status: 400 },
     );

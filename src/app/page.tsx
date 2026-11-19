@@ -151,9 +151,10 @@ export default async function Home() {
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg sm:text-xl font-medium leading-relaxed text-muted-foreground">
-              Giải pháp toàn diện giúp giáo viên và người học số hóa đề thi từ
-              PDF, hình ảnh qua công nghệ OCR tự động, tổ chức ngân hàng câu hỏi
-              khoa học và thi thử trắc nghiệm có chấm điểm tức thì.
+              Giải pháp toàn diện giúp giáo viên và người học tạo và quản lý đề
+              thi từ file Excel (.xlsx, .xls), JSON, CSV và Markdown, tổ chức
+              ngân hàng câu hỏi khoa học và thi thử trắc nghiệm có chấm điểm tức
+              thì.
             </p>
 
             {/* Hero CTAs */}
@@ -175,8 +176,7 @@ export default async function Home() {
                 className="border-3 border-foreground font-black uppercase text-base shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-accent py-6 px-7"
               >
                 <Link href="/import">
-                  <UploadCloud className="mr-2 h-5 w-5" /> Tải tài liệu &amp;
-                  OCR
+                  <UploadCloud className="mr-2 h-5 w-5" /> Tải tài liệu
                 </Link>
               </Button>
             </div>
@@ -419,8 +419,8 @@ export default async function Home() {
                   Tải tài liệu lên
                 </h3>
                 <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                  Tải lên tài liệu PDF đề thi, ảnh chụp trang sách hoặc dán cấu
-                  trúc JSON/CSV có sẵn vào hệ thống.
+                  Tải lên tệp Excel (.xlsx, .xls), JSON, CSV hoặc Markdown có
+                  sẵn vào hệ thống.
                 </p>
               </div>
 
@@ -433,8 +433,8 @@ export default async function Home() {
                   Duyệt &amp; Tạo thư viện
                 </h3>
                 <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                  Công nghệ OCR tự động trích xuất danh sách câu hỏi và đáp án;
-                  bạn chỉ cần xem lại và lưu vào thư viện bài thi.
+                  Hệ thống tự động bóc tách danh sách câu hỏi và đáp án; bạn chỉ
+                  cần xem lại và lưu vào thư viện bài thi.
                 </p>
               </div>
 

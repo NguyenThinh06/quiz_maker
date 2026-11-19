@@ -4,9 +4,9 @@ import { getSourceById } from "@/services/source.service";
 import { OcrPreviewClient } from "@/components/ocr/ocr-preview-client";
 
 export const metadata = {
-  title: "Xem trước & Sửa văn bản OCR - Quiz Maker",
+  title: "Xem trước tài liệu - Quiz Maker",
   description:
-    "Xem trước và chỉnh sửa văn bản bóc tách từ tài liệu trước khi tạo bộ câu hỏi.",
+    "Xem trước và chỉnh sửa nội dung tài liệu trước khi tạo bộ câu hỏi.",
 };
 
 export default async function OcrPreviewPage({

@@ -12,6 +12,7 @@ import {
   Clock,
   ArrowLeft,
   Sparkles,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -182,25 +183,13 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   };
 
   const validateAndSetFile = (file: File) => {
-    const validExtensions = [
-      ".xlsx",
-      ".xls",
-      ".pdf",
-      ".json",
-      ".csv",
-      ".txt",
-      ".md",
-      ".png",
-      ".jpg",
-      ".jpeg",
-      ".webp",
-    ];
+    const validExtensions = [".xlsx", ".xls", ".json", ".csv", ".txt", ".md"];
     const fileName = file.name.toLowerCase();
     const hasValidExt = validExtensions.some((ext) => fileName.endsWith(ext));
 
     if (!hasValidExt) {
       toast.error(
-        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), PDF, JSON, CSV, Markdown (.md, .txt) hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
+        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt). Vui lòng chọn lại.",
       );
       return;
     }
@@ -353,7 +342,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       case SourceStatus.PROCESSING:
         return (
           <Badge className="bg-info text-black border-2 border-foreground font-bold">
-            <Clock className="mr-1 h-3 w-3 animate-spin" /> Đang OCR
+            <Clock className="mr-1 h-3 w-3 animate-spin" /> Đang xử lý
           </Badge>
         );
       case SourceStatus.FAILED:
@@ -400,8 +389,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Tải lên đề thi, giáo trình, ảnh chụp tài liệu (PDF, PNG, JPEG), file
-          Excel (.xlsx, .xls), JSON hoặc CSV để tạo bài kiểm tra.
+          Tải lên file đề thi Excel (.xlsx, .xls), JSON, CSV hoặc Markdown để
+          tạo bài kiểm tra nhanh chóng.
         </p>
       </header>
 
@@ -421,14 +410,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Kéo thả tài liệu vào đây hoặc chọn từ máy
           </h2>
           <p className="mt-2 text-sm font-medium text-foreground/80">
-            Hỗ trợ file Excel (.xlsx, .xls), PDF, JSON, CSV, Markdown hoặc ảnh
-            (PNG, JPEG, WebP) dung lượng tối đa 10MB.
+            Hỗ trợ file Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt)
+            dung lượng tối đa 10MB.
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls,.pdf,.json,.csv,.txt,.md,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv,text/plain,text/markdown,image/png,image/jpeg,image/webp"
+            accept=".xlsx,.xls,.json,.csv,.txt,.md,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv,text/plain,text/markdown"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"
@@ -594,8 +583,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                     className="border-2 border-foreground font-bold hover:bg-accent"
                   >
                     <Link href={`/ocr/preview/${s.id}`}>
-                      <Sparkles className="mr-1.5 h-4 w-4" />
-                      Xem trước OCR
+                      <Eye className="mr-1.5 h-4 w-4" />
+                      Xem trước
                     </Link>
                   </Button>
                   <Button

@@ -622,9 +622,8 @@ export function DashboardClient({
               </h2>
               <p className="text-sm sm:text-base font-medium text-muted-foreground leading-relaxed">
                 Tất cả công cụ chuẩn bị bài kiểm tra của bạn đã sẵn sàng. Bạn có
-                thể tạo thư viện đề thi, bóc tách tài liệu thông minh qua
-                DeepDoc + VietOCR AI, và xem lại chi tiết kết quả những lần làm
-                bài.
+                thể tạo thư viện đề thi, chuẩn bị câu hỏi trắc nghiệm từ Excel,
+                JSON, CSV và xem lại chi tiết kết quả những lần làm bài.
               </p>
 
               {/* Quick Metrics Bar */}
@@ -1186,8 +1185,7 @@ export function DashboardClient({
                       className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                     >
                       <Link href={`/ocr/preview/${s.id}`}>
-                        <Eye className="mr-1.5 h-3.5 w-3.5" /> Xem trước &amp;
-                        Bóc tách
+                        <Eye className="mr-1.5 h-3.5 w-3.5" /> Xem trước
                       </Link>
                     </Button>
 

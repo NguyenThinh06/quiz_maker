@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { uploadSourceInputSchema, MAX_FILE_SIZE } from "./source";
 
 describe("Source Upload Validation Schema", () => {
-  it("validates valid PDF, JSON, CSV and Excel files", () => {
+  it("validates valid Excel, JSON, CSV and Markdown files", () => {
     const validDocs = [
-      { fileName: "de_thi_toan.pdf", mimeType: "application/pdf" },
       { fileName: "questions.json", mimeType: "application/json" },
       { fileName: "template.csv", mimeType: "text/csv" },
       { fileName: "notes.md", mimeType: "text/markdown" },
+      { fileName: "plain.txt", mimeType: "text/plain" },
       {
         fileName: "questions.xlsx",
         mimeType:
@@ -26,20 +26,21 @@ describe("Source Upload Validation Schema", () => {
     }
   });
 
-  it("validates valid image files", () => {
-    const validImages = [
+  it("rejects PDF and image files as OCR is postponed", () => {
+    const postponedDocs = [
+      { fileName: "de_thi.pdf", mimeType: "application/pdf" },
       { fileName: "photo.png", mimeType: "image/png" },
       { fileName: "scan.jpeg", mimeType: "image/jpeg" },
       { fileName: "doc.webp", mimeType: "image/webp" },
     ];
 
-    for (const img of validImages) {
+    for (const doc of postponedDocs) {
       const result = uploadSourceInputSchema.safeParse({
-        fileName: img.fileName,
+        fileName: doc.fileName,
         fileSize: 1024 * 100,
-        mimeType: img.mimeType,
+        mimeType: doc.mimeType,
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     }
   });
 

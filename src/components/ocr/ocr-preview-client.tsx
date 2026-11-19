@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   FileText,
-  Play,
-  RotateCw,
   Save,
   Sparkles,
   CheckCircle2,
@@ -15,6 +13,7 @@ import {
   Clock,
   Layers,
   HelpCircle,
+  RotateCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,57 +60,24 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
   const router = useRouter();
   const [source, setSource] = React.useState<SourceItem>(initialSource);
   const [text, setText] = React.useState<string>(initialSource.rawText || "");
-  const [isProcessing, setIsProcessing] = React.useState(
-    initialSource.status === "PROCESSING",
-  );
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveMessage, setSaveMessage] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState(
     initialSource.errorMessage || "",
   );
-  const [language, setLanguage] = React.useState("vie");
 
   // Create Library Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
   const [libraryName, setLibraryName] = React.useState(
     `Bộ câu hỏi từ ${initialSource.fileName.replace(/\.[^/.]+$/, "")}`,
   );
-  const [topic, setTopic] = React.useState("Tài liệu OCR");
+  const [topic, setTopic] = React.useState("Tài liệu tải lên");
   const [isCreatingLibrary, setIsCreatingLibrary] = React.useState(false);
   const [createLibError, setCreateLibError] = React.useState("");
 
   const parsedQuestions: ParsedQuestion[] = React.useMemo(() => {
     return parseQuestionsFromText(text);
   }, [text]);
-
-  const handleRunOcr = async () => {
-    setIsProcessing(true);
-    setErrorMessage("");
-    setSaveMessage("");
-
-    try {
-      const res = await fetch(`/api/sources/${source.id}/ocr`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Lỗi xử lý OCR.");
-      }
-
-      setSource(data.source);
-      setText(data.source.rawText || "");
-      setSaveMessage("Nhận dạng OCR thành công!");
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Không thể thực hiện OCR lúc này.";
-      setErrorMessage(message);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
 
   const handleSaveText = async () => {
     setIsSaving(true);
@@ -265,48 +231,19 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
         <Card className="border-3 border-foreground bg-card p-8 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <CardHeader>
             <CardTitle className="text-2xl font-black uppercase">
-              Tài liệu chưa được nhận dạng OCR
+              Tài liệu chưa có nội dung
             </CardTitle>
             <CardDescription className="text-base font-medium">
-              Khởi động worker nhận dạng quang học DeepDoc + VietOCR AI để bóc
-              tách chính xác toàn bộ văn bản và câu hỏi từ tài liệu PDF hoặc
-              hình ảnh này.
+              Tài liệu chưa có văn bản bóc tách. Vui lòng tải lên tệp Excel
+              (.xlsx, .xls), JSON, CSV hoặc Markdown.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center gap-4 pt-4">
-            <div className="flex items-center gap-3">
-              <Label htmlFor="lang" className="font-bold">
-                Ngôn ngữ OCR:
-              </Label>
-              <select
-                id="lang"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="border-2 border-foreground bg-background px-3 py-1.5 font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-              >
-                <option value="vie">Tiếng Việt (DeepDoc + VietOCR AI)</option>
-                <option value="vie+fra">Tiếng Việt &amp; Tiếng Pháp</option>
-                <option value="fra">Tiếng Pháp (fra)</option>
-                <option value="eng">Tiếng Anh (eng)</option>
-              </select>
-            </div>
             <Button
-              size="lg"
-              disabled={isProcessing}
-              onClick={handleRunOcr}
+              asChild
               className="bg-primary text-black font-black uppercase text-base shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
             >
-              {isProcessing ? (
-                <>
-                  <RotateCw className="mr-2 h-5 w-5 animate-spin" />
-                  Đang nhận dạng tài liệu...
-                </>
-              ) : (
-                <>
-                  <Play className="mr-2 h-5 w-5 fill-current" />
-                  Bắt đầu nhận dạng OCR
-                </>
-              )}
+              <Link href="/import">Tải lại tệp khác</Link>
             </Button>
           </CardContent>
         </Card>
@@ -337,18 +274,6 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               </TabsList>
 
               <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isProcessing}
-                  onClick={handleRunOcr}
-                  className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <RotateCw
-                    className={`mr-1.5 h-4 w-4 ${isProcessing ? "animate-spin" : ""}`}
-                  />
-                  Chạy lại OCR
-                </Button>
                 <Button
                   size="sm"
                   disabled={isSaving}

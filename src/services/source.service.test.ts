@@ -53,17 +53,19 @@ describe("Source Service (Upload & S3 Integration)", () => {
   it("uploads and creates a source for user A", async () => {
     if (process.env.CI || !userAId) return;
 
-    const dummyBuffer = Buffer.from("%PDF-1.4 dummy pdf content");
+    const dummyBuffer = Buffer.from(
+      JSON.stringify([{ text: "1+1=?", type: "MULTIPLE_CHOICE" }]),
+    );
     const source = await uploadAndCreateSource(userAId, {
-      fileName: "kiem_tra_toan.pdf",
+      fileName: "kiem_tra_toan.json",
       fileSize: dummyBuffer.length,
-      mimeType: "application/pdf",
+      mimeType: "application/json",
       buffer: dummyBuffer,
     });
 
     expect(source.id).toBeDefined();
     expect(source.userId).toBe(userAId);
-    expect(source.status).toBe(SourceStatus.PENDING);
+    expect(source.status).toBe(SourceStatus.COMPLETED);
     expect(source.fileKey).toContain("uploads/");
 
     testSourceId = source.id;
@@ -85,7 +87,7 @@ describe("Source Service (Upload & S3 Integration)", () => {
 
     const source = await getSourceById(testSourceId, userAId);
     expect(source.id).toBe(testSourceId);
-    expect(source.fileName).toBe("kiem_tra_toan.pdf");
+    expect(source.fileName).toBe("kiem_tra_toan.json");
   });
 
   it("forbids non-owner from accessing source", async () => {
