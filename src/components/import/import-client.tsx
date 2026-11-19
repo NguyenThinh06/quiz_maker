@@ -275,13 +275,13 @@ export function ImportClient({ initialSources }: ImportClientProps) {
     switch (status) {
       case SourceStatus.COMPLETED:
         return (
-          <Badge className="bg-success text-foreground border-2 border-foreground font-bold">
+          <Badge className="bg-success text-black border-2 border-foreground font-bold">
             <CheckCircle className="mr-1 h-3 w-3" /> Đã hoàn thành
           </Badge>
         );
       case SourceStatus.PROCESSING:
         return (
-          <Badge className="bg-info text-foreground border-2 border-foreground font-bold">
+          <Badge className="bg-info text-black border-2 border-foreground font-bold">
             <Clock className="mr-1 h-3 w-3 animate-spin" /> Đang OCR
           </Badge>
         );
@@ -294,7 +294,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       case SourceStatus.PENDING:
       default:
         return (
-          <Badge className="bg-primary text-foreground border-2 border-foreground font-bold">
+          <Badge className="bg-primary text-black border-2 border-foreground font-bold">
             <Clock className="mr-1 h-3 w-3" /> Chờ xử lý
           </Badge>
         );
@@ -324,7 +324,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
             Tải tài liệu
           </h1>
-          <Badge className="bg-primary text-foreground border-2 border-foreground font-bold">
+          <Badge className="bg-primary text-black border-2 border-foreground font-bold">
             S3 Storage
           </Badge>
         </div>
@@ -377,7 +377,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                 type="button"
                 onClick={handleUpload}
                 disabled={isUploading}
-                className="bg-primary text-foreground border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
               >
                 {isUploading ? "Đang tải lên..." : "Tải lên kho lưu trữ"}
               </Button>
@@ -439,7 +439,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                   type="button"
                   size="sm"
                   onClick={handleOpenCreateLibrary}
-                  className="bg-primary text-foreground border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                  className="bg-primary text-black border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
                 >
                   <Sparkles className="mr-1.5 h-4 w-4" />
                   Tạo thư viện từ {selectedSourceIds.length} tài liệu đã chọn
@@ -599,7 +599,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
               <Button
                 type="submit"
                 disabled={isCreatingLib}
-                className="bg-primary text-foreground border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 {isCreatingLib ? "Đang tạo..." : "Tạo và gộp câu hỏi"}
               </Button>

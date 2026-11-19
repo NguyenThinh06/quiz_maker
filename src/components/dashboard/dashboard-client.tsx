@@ -397,31 +397,31 @@ export function DashboardClient({
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
           <TabsTrigger
             value="home"
-            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <Home className="mr-2 h-4 w-4" /> Tổng quan
           </TabsTrigger>
           <TabsTrigger
             value="libraries"
-            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <BookOpen className="mr-2 h-4 w-4" /> Thư viện ({libraries.length})
           </TabsTrigger>
           <TabsTrigger
             value="sources"
-            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <UploadCloud className="mr-2 h-4 w-4" /> Tài liệu ({sources.length})
           </TabsTrigger>
           <TabsTrigger
             value="attempts"
-            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <Award className="mr-2 h-4 w-4" /> Lịch sử thi ({attempts.length})
           </TabsTrigger>
           <TabsTrigger
             value="settings"
-            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <Settings className="mr-2 h-4 w-4" /> Cài đặt
           </TabsTrigger>
@@ -457,7 +457,7 @@ export function DashboardClient({
                   </p>
                 </div>
                 <div className="border-2 border-foreground bg-background p-3 rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                  <span className="text-2xl font-black text-secondary">
+                  <span className="text-2xl font-black text-accent">
                     {sources.length}
                   </span>
                   <p className="text-xs font-bold uppercase text-muted-foreground">
@@ -485,7 +485,7 @@ export function DashboardClient({
 
             {/* Illustration Graphic */}
             <div className="hidden lg:flex h-36 w-36 shrink-0 items-center justify-center rounded-2xl border-3 border-foreground bg-primary shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
-              <GraduationCap className="h-20 w-20 text-foreground" />
+              <GraduationCap className="h-20 w-20 text-black" />
             </div>
           </div>
 
@@ -503,7 +503,7 @@ export function DashboardClient({
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-primary">
-                    <BookOpen className="h-5 w-5 text-foreground" />
+                    <BookOpen className="h-5 w-5 text-black" />
                   </div>
                   <span className="rounded border border-foreground bg-primary/20 px-2.5 py-0.5 text-xs font-black uppercase">
                     {libraries.length} Bộ đề
@@ -520,18 +520,18 @@ export function DashboardClient({
               {/* Button 2: Tải tài liệu */}
               <div
                 onClick={() => setActiveTab("sources")}
-                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-secondary/20 transition-all cursor-pointer flex flex-col justify-between"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-accent/15 transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-secondary">
-                    <UploadCloud className="h-5 w-5 text-foreground" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-accent">
+                    <UploadCloud className="h-5 w-5 text-black" />
                   </div>
-                  <span className="rounded border border-foreground bg-secondary/30 px-2.5 py-0.5 text-xs font-black uppercase">
+                  <span className="rounded border border-foreground bg-accent/20 px-2.5 py-0.5 text-xs font-black uppercase">
                     {sources.length} Tệp
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-base font-black uppercase tracking-tight group-hover:text-secondary-foreground transition-colors">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-accent transition-colors">
                     Tài liệu đã tải lên
                   </span>
                   <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
@@ -551,7 +551,7 @@ export function DashboardClient({
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-info">
-                    <Play className="h-5 w-5 fill-current text-foreground" />
+                    <Play className="h-5 w-5 fill-current text-black" />
                   </div>
                   <span className="rounded border border-foreground bg-info/20 px-2.5 py-0.5 text-xs font-black uppercase">
                     Tính giờ
@@ -572,7 +572,7 @@ export function DashboardClient({
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-success">
-                    <Award className="h-5 w-5 text-foreground" />
+                    <Award className="h-5 w-5 text-black" />
                   </div>
                   <span className="rounded border border-foreground bg-success/20 px-2.5 py-0.5 text-xs font-black uppercase">
                     {attempts.length} Lượt thi
@@ -652,7 +652,7 @@ export function DashboardClient({
                         <Button
                           asChild
                           size="sm"
-                          className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                          className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         >
                           <Link href={`/quiz/results/${a.id}`}>
                             <Eye className="mr-1.5 h-3.5 w-3.5" /> Xem lại chi
@@ -685,7 +685,7 @@ export function DashboardClient({
                 setErrorMessage("");
                 setIsCreateOpen(true);
               }}
-              className="bg-primary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
             >
               <Plus className="mr-2 h-4 w-4" />
               Tạo thư viện mới
@@ -741,7 +741,7 @@ export function DashboardClient({
                       setErrorMessage("");
                       setIsCreateOpen(true);
                     }}
-                    className="bg-primary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                    className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     Tạo thư viện đầu tiên
@@ -787,7 +787,7 @@ export function DashboardClient({
                       <div className="flex flex-col gap-2">
                         <Button
                           asChild
-                          className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                          className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         >
                           <Link href={`/library/${lib.id}`}>
                             <BookOpen className="mr-2 h-4 w-4" /> Soạn &amp;
@@ -850,7 +850,7 @@ export function DashboardClient({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b-2 border-foreground/20 pb-4">
             <div>
               <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
-                <UploadCloud className="h-6 w-6 text-secondary" />
+                <UploadCloud className="h-6 w-6 text-accent" />
                 Tài liệu đã tải lên ({sources.length})
               </h2>
               <p className="text-xs sm:text-sm font-medium text-muted-foreground">
@@ -860,7 +860,7 @@ export function DashboardClient({
             </div>
             <Button
               asChild
-              className="bg-secondary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-secondary/90"
+              className="bg-accent text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent/90"
             >
               <Link href="/import">
                 <Plus className="mr-2 h-4 w-4" />
@@ -886,7 +886,7 @@ export function DashboardClient({
                 </div>
                 <Button
                   asChild
-                  className="bg-primary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                  className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                 >
                   <Link href="/import">
                     <UploadCloud className="mr-2 h-4 w-4" /> Tải tài liệu ngay
@@ -912,9 +912,9 @@ export function DashboardClient({
                       <Badge
                         className={`text-[10px] font-black uppercase border border-foreground ${
                           s.status === "COMPLETED"
-                            ? "bg-success text-foreground"
+                            ? "bg-success text-black"
                             : s.status === "PROCESSING"
-                              ? "bg-warning text-foreground animate-pulse"
+                              ? "bg-warning text-black animate-pulse"
                               : s.status === "FAILED"
                                 ? "bg-destructive text-white"
                                 : "bg-muted text-foreground"
@@ -959,7 +959,7 @@ export function DashboardClient({
                       <Button
                         size="sm"
                         onClick={() => openCreateWithSource(s.id, s.fileName)}
-                        className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs"
+                        className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs"
                       >
                         <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Tạo thư viện
                         từ file này
@@ -1003,7 +1003,7 @@ export function DashboardClient({
                 </div>
                 <Button
                   onClick={() => setActiveTab("libraries")}
-                  className="bg-primary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                  className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                 >
                   <BookOpen className="mr-2 h-4 w-4" /> Khám phá thư viện đề thi
                 </Button>
@@ -1032,9 +1032,9 @@ export function DashboardClient({
                         <Badge
                           className={`border border-foreground font-black text-xs uppercase ${
                             percentage >= 80
-                              ? "bg-success text-foreground"
+                              ? "bg-success text-black"
                               : percentage >= 50
-                                ? "bg-warning text-foreground"
+                                ? "bg-warning text-black"
                                 : "bg-destructive text-white"
                           }`}
                         >
@@ -1081,7 +1081,7 @@ export function DashboardClient({
                     <CardFooter className="pt-0 flex flex-col gap-2">
                       <Button
                         asChild
-                        className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                        className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
                       >
                         <Link href={`/quiz/results/${a.id}`}>
                           <Eye className="mr-1.5 h-4 w-4" /> Xem lại kết quả
@@ -1254,7 +1254,7 @@ export function DashboardClient({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 {isSubmitting ? "Đang xử lý..." : "Tạo thư viện"}
               </Button>
@@ -1331,7 +1331,7 @@ export function DashboardClient({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
               </Button>
@@ -1422,7 +1422,7 @@ export function DashboardClient({
                     </div>
                     <Button
                       size="sm"
-                      className="bg-primary text-foreground font-bold uppercase border border-foreground text-xs"
+                      className="bg-primary text-black font-bold uppercase border border-foreground text-xs"
                     >
                       Bắt đầu
                     </Button>

@@ -137,7 +137,7 @@ export function SettingsClient({ user, embedded = false }: SettingsClientProps) 
           className={`border-2 border-foreground font-black uppercase text-xs ${
             user.role === "ADMIN"
               ? "bg-destructive text-white"
-              : "bg-primary text-foreground"
+              : "bg-primary text-black"
           }`}
         >
           {user.role === "ADMIN" ? "Quản trị viên" : "Giáo viên"}
@@ -182,11 +182,11 @@ export function SettingsClient({ user, embedded = false }: SettingsClientProps) 
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded border-2 border-foreground bg-white text-foreground">
+                  <div className="flex h-9 w-9 items-center justify-center rounded border-2 border-foreground bg-amber-100 text-black">
                     <Sun className="h-5 w-5 text-amber-500" />
                   </div>
                   {theme === "light" && (
-                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                    <Badge className="bg-primary text-black border border-foreground text-[10px] font-black uppercase">
                       <Check className="mr-1 h-3 w-3" /> Đang dùng
                     </Badge>
                   )}
@@ -216,7 +216,7 @@ export function SettingsClient({ user, embedded = false }: SettingsClientProps) 
                     <Moon className="h-5 w-5 text-yellow-300" />
                   </div>
                   {theme === "dark" && (
-                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                    <Badge className="bg-primary text-black border border-foreground text-[10px] font-black uppercase">
                       <Check className="mr-1 h-3 w-3" /> Đang dùng
                     </Badge>
                   )}
@@ -246,7 +246,7 @@ export function SettingsClient({ user, embedded = false }: SettingsClientProps) 
                     <Laptop className="h-5 w-5" />
                   </div>
                   {theme === "system" && (
-                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                    <Badge className="bg-primary text-black border border-foreground text-[10px] font-black uppercase">
                       <Check className="mr-1 h-3 w-3" /> Đang dùng
                     </Badge>
                   )}
@@ -352,7 +352,7 @@ export function SettingsClient({ user, embedded = false }: SettingsClientProps) 
                   <Button
                     type="submit"
                     disabled={isSaving}
-                    className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] shrink-0 hover:bg-primary/90"
+                    className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] shrink-0 hover:bg-primary/90"
                   >
                     <Save className="mr-1.5 h-4 w-4" />
                     {isSaving ? "Đang lưu..." : "Lưu thay đổi"}

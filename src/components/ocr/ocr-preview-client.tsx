@@ -179,13 +179,13 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
     switch (source.status) {
       case "COMPLETED":
         return (
-          <Badge className="bg-success text-foreground border-2 border-foreground font-black uppercase">
+          <Badge className="bg-success text-black border-2 border-foreground font-black uppercase">
             <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Hoàn thành
           </Badge>
         );
       case "PROCESSING":
         return (
-          <Badge className="bg-warning text-foreground border-2 border-foreground font-black uppercase animate-pulse">
+          <Badge className="bg-warning text-black border-2 border-foreground font-black uppercase animate-pulse">
             <RotateCw className="mr-1 h-3.5 w-3.5 animate-spin" /> Đang xử lý
           </Badge>
         );
@@ -197,7 +197,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
         );
       default:
         return (
-          <Badge className="bg-secondary text-foreground border-2 border-foreground font-black uppercase">
+          <Badge className="bg-secondary text-secondary-foreground border-2 border-foreground font-black uppercase">
             <Clock className="mr-1 h-3.5 w-3.5" /> Chờ xử lý
           </Badge>
         );
@@ -238,7 +238,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                 setCreateLibError("");
                 setIsCreateModalOpen(true);
               }}
-              className="bg-primary text-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
             >
               <Sparkles className="mr-2 h-4 w-4" />
               Tạo bài kiểm tra ({parsedQuestions.length} câu)
@@ -294,7 +294,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               size="lg"
               disabled={isProcessing}
               onClick={handleRunOcr}
-              className="bg-primary text-foreground font-black uppercase text-base shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+              className="bg-primary text-black font-black uppercase text-base shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
             >
               {isProcessing ? (
                 <>
@@ -317,20 +317,20 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               <TabsList className="bg-muted border-2 border-foreground">
                 <TabsTrigger
                   value="editor"
-                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-foreground"
+                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   <FileText className="mr-1.5 h-4 w-4" /> Soạn thảo văn bản
                 </TabsTrigger>
                 <TabsTrigger
                   value="preview"
-                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-foreground"
+                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   <HelpCircle className="mr-1.5 h-4 w-4" /> Xem trước câu hỏi (
                   {parsedQuestions.length})
                 </TabsTrigger>
                 <TabsTrigger
                   value="info"
-                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-foreground"
+                  className="font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   <Layers className="mr-1.5 h-4 w-4" /> Thông tin tệp
                 </TabsTrigger>
@@ -353,7 +353,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                   size="sm"
                   disabled={isSaving}
                   onClick={handleSaveText}
-                  className="bg-secondary text-foreground font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  className="bg-secondary text-secondary-foreground font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 >
                   <Save className="mr-1.5 h-4 w-4" />
                   {isSaving ? "Đang lưu..." : "Lưu văn bản"}
@@ -412,7 +412,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                       className="border-3 border-foreground bg-card p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                     >
                       <div className="flex items-start justify-between gap-4 mb-3">
-                        <span className="font-black text-sm bg-primary border-2 border-foreground px-2 py-0.5">
+                        <span className="font-black text-sm bg-primary text-black border-2 border-foreground px-2 py-0.5">
                           Câu {idx + 1}
                         </span>
                         <Badge
@@ -557,7 +557,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               <Button
                 type="submit"
                 disabled={isCreatingLibrary}
-                className="bg-primary text-foreground font-bold uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black font-bold uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 {isCreatingLibrary ? "Đang tạo..." : "Xác nhận tạo thư viện"}
               </Button>

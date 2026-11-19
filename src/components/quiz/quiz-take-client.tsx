@@ -199,7 +199,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
           {/* Title & Info */}
           <div className="text-center space-y-2 border-b-2 border-foreground/20 pb-5">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-              <GraduationCap className="h-8 w-8 text-foreground" />
+              <GraduationCap className="h-8 w-8 text-black" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
               {library.name}
@@ -244,7 +244,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
                     }}
                     className={`p-2.5 rounded border-2 border-foreground text-xs font-black transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
                         : "bg-muted text-foreground hover:bg-accent/40 font-bold"
                     }`}
                   >
@@ -337,7 +337,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
             <Button
               type="button"
               onClick={handleStartExam}
-              className="w-full sm:flex-1 bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-5 text-sm"
+              className="w-full sm:flex-1 bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-5 text-sm"
             >
               <Play className="mr-2 h-4 w-4 fill-current" />
               Bắt đầu làm bài thi
@@ -432,7 +432,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
                         : ""
                     } ${
                       isAnswered
-                        ? "bg-primary text-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         : "bg-background text-foreground hover:bg-muted font-bold"
                     }`}
                     title={`Câu ${idx + 1}: ${isAnswered ? "Đã chọn đáp án" : "Chưa trả lời"}`}
@@ -472,7 +472,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               <Button
                 type="button"
                 onClick={() => setIsConfirmOpen(true)}
-                className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-5 text-sm"
+                className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-5 text-sm"
               >
                 <Send className="mr-2 h-4 w-4" />
                 Nộp bài ({answeredCount}/{totalQuestions})
@@ -625,7 +625,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
             <Button
               type="button"
               onClick={() => setIsConfirmOpen(true)}
-              className="w-full sm:w-auto bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 px-8 py-5 text-sm"
+              className="w-full sm:w-auto bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 px-8 py-5 text-sm"
             >
               <Send className="mr-2 h-4 w-4" />
               Nộp bài thi ngay
@@ -668,7 +668,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               type="button"
               disabled={isSubmitting}
               onClick={handleSubmitQuiz}
-              className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
               {isSubmitting ? "Đang chấm điểm..." : "Xác nhận nộp bài"}
             </Button>
@@ -678,7 +678,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
 
       {/* Time Out Alert Dialog */}
       <Dialog open={isTimeOutModalOpen} onOpenChange={setIsTimeOutModalOpen}>
-        <DialogContent className="border-3 border-foreground bg-background shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
+        <DialogContent className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
           <DialogHeader>
             <DialogTitle className="text-xl font-black uppercase flex items-center gap-2 text-destructive">
               <Clock className="h-6 w-6 text-destructive" />
@@ -697,7 +697,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               type="button"
               disabled={isSubmitting}
               onClick={handleSubmitQuiz}
-              className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
               {isSubmitting ? "Đang chấm điểm..." : "Nộp bài và xem kết quả ngay"}
             </Button>

@@ -120,7 +120,7 @@ export default async function Home() {
                 <Button
                   asChild
                   size="sm"
-                  className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                  className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
                 >
                   <Link href="/dashboard">Bắt đầu ngay</Link>
                 </Button>
@@ -161,7 +161,7 @@ export default async function Home() {
               <Button
                 asChild
                 size="lg"
-                className="bg-primary text-foreground font-black uppercase text-base border-3 border-foreground shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_hsl(var(--shadow-color))] transition-all py-6 px-7"
+                className="bg-primary text-black font-black uppercase text-base border-3 border-foreground shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_hsl(var(--shadow-color))] transition-all py-6 px-7"
               >
                 <Link href="/dashboard">
                   <BookOpen className="mr-2 h-5 w-5" /> Vào Thư viện đề thi
@@ -226,7 +226,7 @@ export default async function Home() {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <FolderTree className="h-6 w-6" />
+                    <FolderTree className="h-6 w-6 text-black" />
                   </div>
                   <Badge className="bg-primary/20 text-foreground border border-foreground font-black text-xs uppercase">
                     Quản lý tập trung
@@ -265,10 +265,10 @@ export default async function Home() {
             <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col justify-between">
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-secondary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <Sparkles className="h-6 w-6" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-accent shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                    <Sparkles className="h-6 w-6 text-black" />
                   </div>
-                  <Badge className="bg-secondary/20 text-foreground border border-foreground font-black text-xs uppercase">
+                  <Badge className="bg-accent/20 text-foreground border border-foreground font-black text-xs uppercase">
                     Tiết kiệm 90% thời gian
                   </Badge>
                 </div>
@@ -284,19 +284,19 @@ export default async function Home() {
               <CardContent className="pt-0">
                 <ul className="space-y-2 text-xs font-bold border-t-2 border-foreground/10 pt-4">
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                     <span>
                       Bóc tách tài liệu từ tệp PDF và ảnh chụp trang sách
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                     <span>
                       Hỗ trợ nhập mẫu chuẩn JSON, bảng tính Excel/CSV, Markdown
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                     <span>
                       Tải lên và gộp nhiều tài liệu vào thư viện một lần
                     </span>
@@ -310,7 +310,7 @@ export default async function Home() {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-info shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <ListChecks className="h-6 w-6" />
+                    <ListChecks className="h-6 w-6 text-black" />
                   </div>
                   <Badge className="bg-info/20 text-foreground border border-foreground font-black text-xs uppercase">
                     Trực quan &amp; Khách quan
@@ -350,7 +350,7 @@ export default async function Home() {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-success shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <Shield className="h-6 w-6" />
+                    <Shield className="h-6 w-6 text-black" />
                   </div>
                   <Badge className="bg-success/20 text-foreground border border-foreground font-black text-xs uppercase">
                     Bảo mật &amp; Quản quyền
@@ -426,7 +426,7 @@ export default async function Home() {
 
               <div className="flex flex-col border-3 border-foreground bg-card p-6 rounded shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-3xl font-black text-secondary">02</span>
+                  <span className="text-3xl font-black text-accent">02</span>
                   <Zap className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <h3 className="text-xl font-black uppercase mb-2">
@@ -459,13 +459,13 @@ export default async function Home() {
         <section className="mx-auto max-w-6xl px-6 py-20 sm:px-12">
           <div className="border-3 border-foreground bg-primary p-8 sm:p-12 rounded shadow-[6px_6px_0px_hsl(var(--shadow-color))] flex flex-col md:flex-row items-center justify-between gap-8">
             <div className="max-w-xl">
-              <Badge className="bg-foreground text-background border border-foreground font-black text-xs uppercase mb-3">
+              <Badge className="bg-black text-white border border-black font-black text-xs uppercase mb-3">
                 Sẵn sàng trải nghiệm
               </Badge>
-              <h2 className="text-3xl sm:text-4xl font-black uppercase text-foreground leading-tight">
+              <h2 className="text-3xl sm:text-4xl font-black uppercase text-black leading-tight">
                 Bắt đầu số hóa bài kiểm tra của bạn ngay hôm nay
               </h2>
-              <p className="mt-3 text-base font-semibold text-foreground/90 leading-relaxed">
+              <p className="mt-3 text-base font-semibold text-black/90 leading-relaxed">
                 Không cần cài đặt phức tạp. Đăng nhập và bắt đầu tạo ngân hàng
                 câu hỏi chỉ trong vòng chưa đầy 2 phút.
               </p>
@@ -474,7 +474,7 @@ export default async function Home() {
               <Button
                 asChild
                 size="lg"
-                className="bg-foreground text-background font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_rgba(0,0,0,0.3)] hover:bg-foreground/90 text-base px-6 py-6"
+                className="bg-black text-white font-black uppercase border-2 border-black shadow-[3px_3px_0px_rgba(0,0,0,0.3)] hover:bg-neutral-800 text-base px-6 py-6"
               >
                 <Link href="/dashboard">
                   <BookOpen className="mr-2 h-5 w-5" /> Vào Dashboard

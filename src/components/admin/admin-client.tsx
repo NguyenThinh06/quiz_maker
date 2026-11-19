@@ -246,7 +246,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
           <span className="text-xs font-bold text-muted-foreground uppercase">
             Đang hoạt động
           </span>
-          <div className="text-3xl font-black mt-1 text-success-foreground">
+          <div className="text-3xl font-black mt-1 text-success">
             {users.filter((u) => !u.isBlocked).length}
           </div>
         </Card>
@@ -298,7 +298,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
               onClick={() => setFilterRole("ALL")}
               className={`border-2 border-foreground font-black text-xs ${
                 filterRole === "ALL"
-                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   : ""
               }`}
             >
@@ -311,7 +311,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
               onClick={() => setFilterRole("USER")}
               className={`border-2 border-foreground font-black text-xs ${
                 filterRole === "USER"
-                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   : ""
               }`}
             >
@@ -324,7 +324,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
               onClick={() => setFilterRole("ADMIN")}
               className={`border-2 border-foreground font-black text-xs ${
                 filterRole === "ADMIN"
-                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   : ""
               }`}
             >
@@ -385,7 +385,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                       <div className="font-bold text-sm">
                         {u.name || "Chưa đặt tên"}
                         {isSelf && (
-                          <span className="ml-2 text-xs font-black bg-primary px-1.5 py-0.5 border border-foreground">
+                          <span className="ml-2 text-xs font-black bg-primary text-black px-1.5 py-0.5 border border-foreground">
                             Bạn
                           </span>
                         )}
@@ -399,7 +399,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                         variant="outline"
                         className={`border-2 border-foreground font-bold text-xs ${
                           u.role === "ADMIN"
-                            ? "bg-primary text-foreground"
+                            ? "bg-primary text-black"
                             : "bg-background"
                         }`}
                       >
@@ -418,7 +418,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                           <UserX className="mr-1 h-3 w-3" /> Đã khóa
                         </Badge>
                       ) : (
-                        <Badge className="bg-success text-foreground border border-foreground font-black text-xs uppercase">
+                        <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
                           <UserCheck className="mr-1 h-3 w-3" /> Hoạt động
                         </Badge>
                       )}
@@ -603,7 +603,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
               type="button"
               disabled={isSubmitting || selectedRole === roleUser?.role}
               onClick={handleUpdateRole}
-              className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
               {isSubmitting ? "Đang lưu..." : "Xác nhận phân quyền"}
             </Button>

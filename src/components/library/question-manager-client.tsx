@@ -366,7 +366,7 @@ export function QuestionManagerClient({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <Badge className="bg-primary text-foreground border-2 border-foreground font-bold uppercase">
+              <Badge className="bg-primary text-black border-2 border-foreground font-bold uppercase">
                 {library.topic || "Chung"}
               </Badge>
               <span className="text-sm font-bold text-foreground/80">
@@ -393,7 +393,7 @@ export function QuestionManagerClient({
             </Button>
             <Button
               onClick={openCreateModal}
-              className="bg-primary text-foreground border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+              className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
             >
               <Plus className="mr-2 h-5 w-5" />
               Thêm câu hỏi
@@ -401,7 +401,7 @@ export function QuestionManagerClient({
             {questions.length > 0 && (
               <Button
                 asChild
-                className="bg-success text-foreground border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                className="bg-success text-black border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
               >
                 <Link href={`/quiz/take/${library.id}`}>
                   <PlayCircle className="mr-2 h-5 w-5" />
@@ -433,7 +433,7 @@ export function QuestionManagerClient({
             </p>
             <Button
               onClick={openCreateModal}
-              className="mt-6 bg-primary text-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+              className="mt-6 bg-primary text-black font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
             >
               <Plus className="mr-2 h-4 w-4" />
               Soạn câu hỏi ngay
@@ -460,7 +460,7 @@ export function QuestionManagerClient({
                         >
                           Câu {index + 1}
                         </Badge>
-                        <Badge className="bg-info text-foreground border-2 border-foreground font-bold">
+                        <Badge className="bg-info text-black border-2 border-foreground font-bold">
                           {q.type === QuestionType.MULTIPLE_CHOICE
                             ? "Trắc nghiệm"
                             : "Đúng / Sai"}
@@ -673,7 +673,7 @@ export function QuestionManagerClient({
                           <div className="text-base font-black uppercase flex items-center gap-2">
                             <span>ĐÚNG (True)</span>
                             {correctAnswer?.toLowerCase() === "true" && (
-                              <Badge className="bg-success text-foreground border border-foreground text-[10px] font-black uppercase">
+                              <Badge className="bg-success text-black border border-foreground text-[10px] font-black uppercase">
                                 Đáp án đúng
                               </Badge>
                             )}
@@ -803,7 +803,7 @@ export function QuestionManagerClient({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-foreground border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 {isSubmitting
                   ? "Đang lưu..."
@@ -983,7 +983,7 @@ export function QuestionManagerClient({
                 <Button
                   type="submit"
                   disabled={isImporting || selectedSourceIds.length === 0}
-                  className="bg-primary text-foreground border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 >
                   {isImporting
                     ? "Đang nhập..."

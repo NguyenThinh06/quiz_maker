@@ -65,7 +65,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
         <div className="flex items-center gap-3">
           <Button
             asChild
-            className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+            className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
           >
             <Link href={`/quiz/take/${result.libraryId}`}>
               <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
@@ -97,7 +97,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
               <Badge
                 className={`mt-3 font-black text-xs uppercase border-2 border-foreground ${
                   isPassed
-                    ? "bg-success text-foreground"
+                    ? "bg-success text-black"
                     : "bg-destructive text-white"
                 }`}
               >
@@ -113,7 +113,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
                   <span className="block text-xs font-bold text-muted-foreground">
                     Số câu đúng
                   </span>
-                  <span className="text-xl sm:text-2xl font-black text-success-foreground">
+                  <span className="text-xl sm:text-2xl font-black text-success">
                     {result.correctCount} / {result.totalQuestions}
                   </span>
                 </div>
@@ -165,7 +165,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
               variant={filterMode === "all" ? "default" : "outline"}
               onClick={() => setFilterMode("all")}
               className={`font-bold border-2 border-foreground text-xs ${
-                filterMode === "all" ? "bg-primary text-foreground" : ""
+                filterMode === "all" ? "bg-primary text-black" : ""
               }`}
             >
               Tất cả ({result.answers.length})
@@ -186,7 +186,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
               variant={filterMode === "correct" ? "default" : "outline"}
               onClick={() => setFilterMode("correct")}
               className={`font-bold border-2 border-foreground text-xs ${
-                filterMode === "correct" ? "bg-success text-foreground" : ""
+                filterMode === "correct" ? "bg-success text-black" : ""
               }`}
             >
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
@@ -217,7 +217,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
                       Câu #{idx + 1}
                     </span>
                     {item.isCorrect ? (
-                      <Badge className="bg-success text-foreground border border-foreground font-black text-xs uppercase">
+                      <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
                         <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng
                       </Badge>
                     ) : (
@@ -258,7 +258,7 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
                           <span>{opt.text}</span>
                         </div>
                         {isCorrect && (
-                          <span className="text-xs font-black text-success-foreground uppercase">
+                          <span className="text-xs font-black text-success uppercase">
                             Đáp án đúng
                           </span>
                         )}

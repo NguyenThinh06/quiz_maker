@@ -121,7 +121,7 @@ export function TemplateGuide() {
             onClick={() => setActiveTab("json")}
             className={`border-2 border-foreground font-black text-xs ${
               activeTab === "json"
-                ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 : ""
             }`}
           >
@@ -139,7 +139,7 @@ export function TemplateGuide() {
             onClick={() => setActiveTab("csv")}
             className={`border-2 border-foreground font-black text-xs ${
               activeTab === "csv"
-                ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 : ""
             }`}
           >
@@ -154,7 +154,7 @@ export function TemplateGuide() {
             onClick={() => setActiveTab("markdown")}
             className={`border-2 border-foreground font-black text-xs ${
               activeTab === "markdown"
-                ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 : ""
             }`}
           >
@@ -193,7 +193,7 @@ export function TemplateGuide() {
                     "application/json",
                   )
                 }
-                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 <Download className="mr-1.5 h-4 w-4" />
                 Tải file JSON mẫu
@@ -230,7 +230,7 @@ export function TemplateGuide() {
                     "text/csv;charset=utf-8;",
                   )
                 }
-                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 <Download className="mr-1.5 h-4 w-4" />
                 Tải file CSV mẫu
@@ -323,7 +323,7 @@ export function TemplateGuide() {
                     "text/markdown",
                   )
                 }
-                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
                 <Download className="mr-1.5 h-4 w-4" />
                 Tải file Markdown mẫu
