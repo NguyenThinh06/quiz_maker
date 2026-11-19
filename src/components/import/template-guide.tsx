@@ -168,7 +168,7 @@ export function TemplateGuide() {
         {/* TAB 1: JSON */}
         {activeTab === "json" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-end gap-2 bg-primary/10 border-2 border-foreground/30 p-3 rounded">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -209,39 +209,32 @@ export function TemplateGuide() {
         {/* TAB 2: CSV / Excel */}
         {activeTab === "csv" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-secondary/20 border-2 border-foreground/30 p-3 rounded">
-              <div className="text-xs sm:text-sm font-semibold">
-                📊 <strong>Dành cho Excel / Google Sheets:</strong> Soạn thảo
-                dạng bảng với các cột câu hỏi, đáp án, sau đó xuất ra tệp{" "}
-                <code>.csv</code> (UTF-8).
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCopy(CSV_TEMPLATE, "CSV Excel")}
-                  className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <Copy className="mr-1.5 h-4 w-4" />
-                  Sao chép CSV
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    handleDownload(
-                      "quiz_template.csv",
-                      CSV_TEMPLATE,
-                      "text/csv;charset=utf-8;",
-                    )
-                  }
-                  className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <Download className="mr-1.5 h-4 w-4" />
-                  Tải file CSV mẫu
-                </Button>
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopy(CSV_TEMPLATE, "CSV Excel")}
+                className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Copy className="mr-1.5 h-4 w-4" />
+                Sao chép CSV
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  handleDownload(
+                    "quiz_template.csv",
+                    CSV_TEMPLATE,
+                    "text/csv;charset=utf-8;",
+                  )
+                }
+                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Download className="mr-1.5 h-4 w-4" />
+                Tải file CSV mẫu
+              </Button>
             </div>
 
             {/* Visual Table Preview */}
@@ -309,40 +302,32 @@ export function TemplateGuide() {
         {/* TAB 3: Markdown / OCR */}
         {activeTab === "markdown" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-accent/20 border-2 border-foreground/30 p-3 rounded">
-              <div className="text-xs sm:text-sm font-semibold">
-                📝 <strong>Soạn thảo văn bản tự do:</strong> Thích hợp cho file
-                Word copy sang hoặc file in scan (PDF/ảnh). Cú pháp chuẩn:{" "}
-                <code>Câu X: ...</code>, các phương án <code>A. ...</code>, và{" "}
-                <code>Đáp án: ...</code>.
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCopy(MARKDOWN_TEMPLATE, "Markdown")}
-                  className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <Copy className="mr-1.5 h-4 w-4" />
-                  Sao chép Markdown
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    handleDownload(
-                      "quiz_template.md",
-                      MARKDOWN_TEMPLATE,
-                      "text/markdown",
-                    )
-                  }
-                  className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <Download className="mr-1.5 h-4 w-4" />
-                  Tải file Markdown mẫu
-                </Button>
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopy(MARKDOWN_TEMPLATE, "Markdown")}
+                className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Copy className="mr-1.5 h-4 w-4" />
+                Sao chép Markdown
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  handleDownload(
+                    "quiz_template.md",
+                    MARKDOWN_TEMPLATE,
+                    "text/markdown",
+                  )
+                }
+                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Download className="mr-1.5 h-4 w-4" />
+                Tải file Markdown mẫu
+              </Button>
             </div>
 
             <pre className="max-h-72 overflow-y-auto rounded border-2 border-foreground bg-muted p-4 font-mono text-xs font-bold leading-relaxed">
