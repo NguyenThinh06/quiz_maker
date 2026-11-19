@@ -26,7 +26,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex flex-col space-y-1.5 p-6 border-b-3 border-foreground",
+      "flex flex-col space-y-1.5 p-6",
       className,
     )}
     {...props}
@@ -76,7 +76,7 @@ const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex items-center p-6 border-t-3 border-foreground bg-muted/50",
+      "flex items-center p-6",
       className,
     )}
     {...props}

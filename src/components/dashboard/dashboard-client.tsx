@@ -758,7 +758,7 @@ export function DashboardClient({
                     key={lib.id}
                     className="flex flex-col justify-between border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   >
-                    <CardHeader>
+                    <CardHeader className="pb-3 border-b-0">
                       <div className="flex items-start justify-between gap-2">
                         <Badge
                           variant="secondary"
