@@ -199,60 +199,10 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Metrics Banner */}
-        <section className="border-y-3 border-foreground bg-accent/30 py-8">
-          <div className="mx-auto max-w-6xl px-6 sm:px-12 grid grid-cols-2 md:grid-cols-4 gap-6">
-            <div className="flex flex-col border-2 border-foreground bg-card p-4 rounded shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
-              <span className="text-3xl font-black uppercase text-primary">
-                0 VNĐ
-              </span>
-              <span className="text-xs font-bold uppercase mt-1">
-                Miễn phí sử dụng
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
-                Không giới hạn số bộ đề
-              </span>
-            </div>
-            <div className="flex flex-col border-2 border-foreground bg-card p-4 rounded shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
-              <span className="text-3xl font-black uppercase text-secondary">
-                AI OCR
-              </span>
-              <span className="text-xs font-bold uppercase mt-1">
-                Bóc tách tự động
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
-                Quét câu hỏi &amp; đáp án
-              </span>
-            </div>
-            <div className="flex flex-col border-2 border-foreground bg-card p-4 rounded shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
-              <span className="text-3xl font-black uppercase text-info">
-                Realtime
-              </span>
-              <span className="text-xs font-bold uppercase mt-1">
-                Chấm điểm tức thì
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
-                Đồng hồ &amp; lưu đáp án
-              </span>
-            </div>
-            <div className="flex flex-col border-2 border-foreground bg-card p-4 rounded shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
-              <span className="text-3xl font-black uppercase text-success">
-                OAuth 2.0
-              </span>
-              <span className="text-xs font-bold uppercase mt-1">
-                Bảo mật cao
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
-                Đăng nhập nhanh với Google
-              </span>
-            </div>
-          </div>
-        </section>
-
         {/* Core Features Grid */}
         <section
           id="features"
-          className="mx-auto max-w-6xl px-6 py-20 sm:px-12"
+          className="border-t-3 border-foreground mx-auto max-w-6xl px-6 py-20 sm:px-12"
         >
           <div className="text-center max-w-2xl mx-auto mb-14">
             <Badge
