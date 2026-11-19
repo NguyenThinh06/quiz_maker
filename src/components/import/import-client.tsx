@@ -341,7 +341,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
           onDrop={handleDrop}
-          className={`border-3 border-dashed border-foreground bg-white p-8 text-center shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition ${
+          className={`border-3 border-dashed border-foreground bg-card p-8 text-center shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition ${
             dragActive ? "bg-accent/30 scale-[1.01]" : ""
           }`}
         >
@@ -450,7 +450,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
         </div>
 
         {sources.length === 0 ? (
-          <Card className="mt-6 border-2 border-dashed border-foreground bg-white p-8 text-center">
+          <Card className="mt-6 border-2 border-dashed border-foreground bg-card p-8 text-center">
             <p className="font-medium text-foreground/70">
               Chưa có tài liệu nào được tải lên. Hãy chọn file phía trên để bắt
               đầu.
@@ -463,8 +463,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                 key={s.id}
                 className={`flex flex-col border-3 transition-all ${
                   selectedSourceIds.includes(s.id)
-                    ? "border-foreground bg-primary/10 shadow-[5px_5px_0px_hsl(var(--shadow-color))]"
-                    : "border-foreground bg-white shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                    ? "border-foreground bg-primary/20 shadow-[5px_5px_0px_hsl(var(--shadow-color))]"
+                    : "border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
                 }`}
               >
                 <CardHeader className="pb-2">
@@ -533,7 +533,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
 
       {/* Create Library from Selected Sources Dialog */}
       <Dialog open={isCreateLibOpen} onOpenChange={setIsCreateLibOpen}>
-        <DialogContent className="border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
           <form onSubmit={handleConfirmCreateLibrary}>
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">

@@ -362,7 +362,7 @@ export function QuestionManagerClient({
       </div>
 
       {/* Library info banner */}
-      <header className="border-3 border-foreground bg-white p-6 shadow-[4px_4px_0px_hsl(var(--shadow-color))] sm:p-8">
+      <header className="border-3 border-foreground bg-card p-6 shadow-[4px_4px_0px_hsl(var(--shadow-color))] sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
@@ -422,7 +422,7 @@ export function QuestionManagerClient({
         </div>
 
         {questions.length === 0 ? (
-          <Card className="border-3 border-dashed border-foreground bg-white p-12 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+          <Card className="border-3 border-dashed border-foreground bg-card p-12 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
             <FileQuestion className="mx-auto h-12 w-12 text-foreground/60" />
             <h3 className="mt-4 text-xl font-bold uppercase">
               Thư viện chưa có câu hỏi
@@ -449,7 +449,7 @@ export function QuestionManagerClient({
               return (
                 <Card
                   key={q.id}
-                  className="border-3 border-foreground bg-white shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                  className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between gap-4">
@@ -510,11 +510,11 @@ export function QuestionManagerClient({
                             className={`flex items-center justify-between rounded border-2 border-foreground p-3 font-medium transition ${
                               isCorrect
                                 ? "bg-success/20 border-foreground font-bold"
-                                : "bg-white"
+                                : "bg-card hover:bg-muted"
                             }`}
                           >
                             <div className="flex items-center gap-2">
-                              <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-white shrink-0">
+                              <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
                                 {badgeLabel}
                               </span>
                               <span>{opt.text}</span>
@@ -528,7 +528,7 @@ export function QuestionManagerClient({
                     </div>
 
                     {q.explanation && (
-                      <div className="mt-4 flex items-start gap-2 rounded border-2 border-foreground bg-accent/30 p-3 text-sm">
+                      <div className="mt-4 flex items-start gap-2 rounded border-2 border-foreground bg-accent/20 p-3 text-sm text-foreground">
                         <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <div>
                           <strong className="block font-bold">
@@ -548,7 +548,7 @@ export function QuestionManagerClient({
 
       {/* Add / Edit Question Dialog */}
       <Dialog open={isOpenModal} onOpenChange={setIsOpenModal}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-2xl">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase">
@@ -735,14 +735,14 @@ export function QuestionManagerClient({
                       {options.map((opt, idx) => (
                         <div
                           key={opt.id}
-                          className="flex items-center gap-3 rounded border-2 border-foreground bg-white p-2.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                          className="flex items-center gap-3 rounded border-2 border-foreground bg-card p-2.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         >
                           <RadioGroupItem
                             value={opt.id}
                             id={`opt-${opt.id}`}
                             className="border-2 border-foreground h-5 w-5"
                           />
-                          <span className="flex min-w-8 h-8 px-2 shrink-0 items-center justify-center rounded border-2 border-foreground bg-foreground font-black text-white text-sm">
+                          <span className="flex min-w-8 h-8 px-2 shrink-0 items-center justify-center rounded border-2 border-foreground bg-foreground font-black text-background text-sm">
                             {opt.id}
                           </span>
                           <Input
@@ -821,7 +821,7 @@ export function QuestionManagerClient({
         open={!!deletingQuestion}
         onOpenChange={(open) => !open && setDeletingQuestion(null)}
       >
-        <DialogContent className="border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-2xl font-black uppercase text-destructive">
               Xác nhận xóa câu hỏi
@@ -855,7 +855,7 @@ export function QuestionManagerClient({
 
       {/* Import Sources Dialog */}
       <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-lg">
           <form onSubmit={handleImportSources}>
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">
