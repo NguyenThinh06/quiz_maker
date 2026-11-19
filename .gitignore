@@ -9,3 +9,6 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .impeccable/
+.pytest_cache/
+__pycache__/
+*.pyc
