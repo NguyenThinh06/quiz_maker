@@ -17,4 +17,15 @@ if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
 
-export * from "@prisma/client";
+export { PrismaClient, Role, SourceStatus, QuestionType } from "@prisma/client";
+export type {
+  User,
+  Account,
+  Session,
+  VerificationToken,
+  Library,
+  Source,
+  Question,
+  Attempt,
+  AttemptAnswer,
+} from "@prisma/client";
