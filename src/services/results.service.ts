@@ -1,0 +1,135 @@
+import { prisma } from "@/lib/db/prisma";
+
+export class NotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+export class ForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
+export interface AttemptDetailAnswer {
+  questionId: string;
+  questionText: string;
+  questionType: string;
+  options: Array<{ id: string; text: string }>;
+  selectedAnswer: string;
+  correctAnswer: string;
+  isCorrect: boolean;
+  explanation: string | null;
+}
+
+export interface AttemptDetailResult {
+  id: string;
+  libraryId: string;
+  libraryName: string;
+  libraryTopic: string | null;
+  score: number;
+  totalQuestions: number;
+  correctCount: number;
+  incorrectCount: number;
+  percentage: number;
+  startedAt: Date;
+  completedAt: Date | null;
+  durationSeconds: number;
+  answers: AttemptDetailAnswer[];
+}
+
+/**
+ * Retrieves the comprehensive results of an attempt including question explanations.
+ */
+export async function getAttemptDetails(
+  attemptId: string,
+  userId: string,
+): Promise<AttemptDetailResult> {
+  const attempt = await prisma.attempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      library: true,
+      answers: {
+        include: {
+          question: true,
+        },
+        orderBy: {
+          question: {
+            orderIndex: "asc",
+          },
+        },
+      },
+    },
+  });
+
+  if (!attempt) {
+    throw new NotFoundError("Lượt làm bài không tồn tại.");
+  }
+
+  if (attempt.userId !== userId) {
+    throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
+  }
+
+  const durationSeconds = attempt.completedAt
+    ? Math.max(
+        0,
+        Math.round(
+          (attempt.completedAt.getTime() - attempt.startedAt.getTime()) / 1000,
+        ),
+      )
+    : 0;
+
+  const percentage =
+    attempt.totalQuestions > 0
+      ? Math.round((attempt.correctCount / attempt.totalQuestions) * 100)
+      : 0;
+
+  const answers: AttemptDetailAnswer[] = attempt.answers.map((a) => ({
+    questionId: a.questionId,
+    questionText: a.question.text,
+    questionType: a.question.type,
+    options: a.question.options as Array<{ id: string; text: string }>,
+    selectedAnswer: a.selectedAnswer,
+    correctAnswer: a.question.correctAnswer,
+    isCorrect: a.isCorrect,
+    explanation: a.question.explanation,
+  }));
+
+  return {
+    id: attempt.id,
+    libraryId: attempt.libraryId,
+    libraryName: attempt.library.name,
+    libraryTopic: attempt.library.topic,
+    score: attempt.score,
+    totalQuestions: attempt.totalQuestions,
+    correctCount: attempt.correctCount,
+    incorrectCount: attempt.totalQuestions - attempt.correctCount,
+    percentage,
+    startedAt: attempt.startedAt,
+    completedAt: attempt.completedAt,
+    durationSeconds,
+    answers,
+  };
+}
+
+/**
+ * Retrieves attempt history for a user.
+ */
+export async function getUserAttemptHistory(userId: string) {
+  return prisma.attempt.findMany({
+    where: { userId },
+    include: {
+      library: {
+        select: {
+          id: true,
+          name: true,
+          topic: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
