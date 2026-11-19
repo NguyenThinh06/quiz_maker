@@ -168,44 +168,36 @@ export function TemplateGuide() {
         {/* TAB 1: JSON */}
         {activeTab === "json" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-primary/10 border-2 border-foreground/30 p-3 rounded">
-              <div className="text-xs sm:text-sm font-semibold">
-                💡 <strong>Đặc điểm:</strong> Xử lý tức thì 100%, không cần chờ
-                đợi OCR. Hỗ trợ cả câu hỏi Trắc nghiệm{" "}
-                <code>MULTIPLE_CHOICE</code> và Đúng/Sai <code>TRUE_FALSE</code>
-                .
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCopy(JSON_TEMPLATE, "JSON")}
-                  className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  {copied ? (
-                    <Check className="mr-1.5 h-4 w-4 text-success" />
-                  ) : (
-                    <Copy className="mr-1.5 h-4 w-4" />
-                  )}
-                  Sao chép JSON
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    handleDownload(
-                      "quiz_template.json",
-                      JSON_TEMPLATE,
-                      "application/json",
-                    )
-                  }
-                  className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                >
-                  <Download className="mr-1.5 h-4 w-4" />
-                  Tải file JSON mẫu
-                </Button>
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 bg-primary/10 border-2 border-foreground/30 p-3 rounded">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopy(JSON_TEMPLATE, "JSON")}
+                className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                {copied ? (
+                  <Check className="mr-1.5 h-4 w-4 text-success" />
+                ) : (
+                  <Copy className="mr-1.5 h-4 w-4" />
+                )}
+                Sao chép JSON
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  handleDownload(
+                    "quiz_template.json",
+                    JSON_TEMPLATE,
+                    "application/json",
+                  )
+                }
+                className="bg-primary text-foreground border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Download className="mr-1.5 h-4 w-4" />
+                Tải file JSON mẫu
+              </Button>
             </div>
 
             <pre className="max-h-72 overflow-y-auto rounded border-2 border-foreground bg-muted p-4 font-mono text-xs font-bold leading-relaxed">
