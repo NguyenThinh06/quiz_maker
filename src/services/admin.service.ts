@@ -81,3 +81,35 @@ export async function setUserBlockStatus(
     data: { isBlocked },
   });
 }
+
+export async function updateUserRole(
+  adminUserId: string,
+  targetUserId: string,
+  role: Role,
+) {
+  await ensureAdmin(adminUserId);
+
+  if (adminUserId === targetUserId && role !== Role.ADMIN) {
+    throw new Error("Không thể tự hạ quyền quản trị viên của chính mình.");
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+  });
+
+  if (!target) {
+    throw new NotFoundError("Người dùng không tồn tại.");
+  }
+
+  return prisma.user.update({
+    where: { id: targetUserId },
+    data: { role },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      isBlocked: true,
+    },
+  });
+}

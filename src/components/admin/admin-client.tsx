@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   UserCheck,
   UserX,
+  UserCog,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +66,82 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
   const [successMessage, setSuccessMessage] = React.useState("");
+
+  // Role management state
+  const [roleUser, setRoleUser] = React.useState<UserItem | null>(null);
+  const [isRoleDialogOpen, setIsRoleDialogOpen] = React.useState(false);
+  const [selectedRole, setSelectedRole] = React.useState<"USER" | "ADMIN">(
+    "USER",
+  );
+
+  // Filter & Search state
+  const [filterRole, setFilterRole] = React.useState<
+    "ALL" | "USER" | "ADMIN" | "BLOCKED"
+  >("ALL");
+  const [searchQuery, setSearchQuery] = React.useState("");
+
+  const handleOpenRoleDialog = (user: UserItem) => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    setRoleUser(user);
+    setSelectedRole(user.role === "ADMIN" ? "USER" : "ADMIN");
+    setIsRoleDialogOpen(true);
+  };
+
+  const handleUpdateRole = async () => {
+    if (!roleUser) return;
+
+    setIsSubmitting(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const res = await fetch(`/api/admin/users/${roleUser.id}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: selectedRole }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Không thể cập nhật phân quyền người dùng.",
+        );
+      }
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === roleUser.id ? { ...u, role: selectedRole } : u,
+        ),
+      );
+
+      setSuccessMessage(
+        `Đã phân quyền tài khoản ${roleUser.email || roleUser.name} thành ${
+          selectedRole === "ADMIN" ? "Quản trị viên" : "Giáo viên"
+        }.`,
+      );
+      setIsRoleDialogOpen(false);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Lỗi thao tác.";
+      setErrorMessage(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const filteredUsers = React.useMemo(() => {
+    return users.filter((u) => {
+      if (filterRole === "USER" && u.role !== "USER") return false;
+      if (filterRole === "ADMIN" && u.role !== "ADMIN") return false;
+      if (filterRole === "BLOCKED" && !u.isBlocked) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        (u.name && u.name.toLowerCase().includes(q)) ||
+        (u.email && u.email.toLowerCase().includes(q))
+      );
+    });
+  }, [users, filterRole, searchQuery]);
 
   const handleOpenToggle = (user: UserItem) => {
     setErrorMessage("");
@@ -184,14 +262,88 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
 
       {/* Users Table */}
       <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
-        <CardHeader className="border-b-2 border-foreground pb-4">
-          <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Danh sách tài khoản ({users.length})
-          </CardTitle>
-          <CardDescription className="text-xs sm:text-sm font-medium">
-            Danh sách tất cả giáo viên và quản trị viên đã tham gia Quiz Maker.
-          </CardDescription>
+        <CardHeader className="border-b-2 border-foreground pb-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Quản lý phân quyền &amp; Kiểm soát tài khoản (
+                {filteredUsers.length})
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm font-medium">
+                Phân bổ vai trò Quản trị viên / Giáo viên và khóa tài khoản khi
+                cần thiết.
+              </CardDescription>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative min-w-[220px]">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Tìm tên hoặc email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 border-2 border-foreground bg-background text-xs font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              />
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              type="button"
+              variant={filterRole === "ALL" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilterRole("ALL")}
+              className={`border-2 border-foreground font-black text-xs ${
+                filterRole === "ALL"
+                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  : ""
+              }`}
+            >
+              Tất cả ({users.length})
+            </Button>
+            <Button
+              type="button"
+              variant={filterRole === "USER" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilterRole("USER")}
+              className={`border-2 border-foreground font-black text-xs ${
+                filterRole === "USER"
+                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  : ""
+              }`}
+            >
+              Giáo viên ({users.filter((u) => u.role === "USER").length})
+            </Button>
+            <Button
+              type="button"
+              variant={filterRole === "ADMIN" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilterRole("ADMIN")}
+              className={`border-2 border-foreground font-black text-xs ${
+                filterRole === "ADMIN"
+                  ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  : ""
+              }`}
+            >
+              Quản trị viên ({users.filter((u) => u.role === "ADMIN").length})
+            </Button>
+            <Button
+              type="button"
+              variant={filterRole === "BLOCKED" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilterRole("BLOCKED")}
+              className={`border-2 border-foreground font-black text-xs ${
+                filterRole === "BLOCKED"
+                  ? "bg-destructive text-white shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  : ""
+              }`}
+            >
+              Đang bị khóa ({users.filter((u) => u.isBlocked).length})
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="p-0 overflow-x-auto">
@@ -222,7 +374,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((u) => {
+              {filteredUsers.map((u) => {
                 const isSelf = u.id === currentUserId;
                 return (
                   <TableRow
@@ -251,7 +403,7 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                             : "bg-background"
                         }`}
                       >
-                        {u.role}
+                        {u.role === "ADMIN" ? "Quản trị viên" : "Giáo viên"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center font-bold">
@@ -275,23 +427,45 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                       {new Date(u.createdAt).toLocaleDateString("vi-VN")}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant={u.isBlocked ? "default" : "destructive"}
-                        disabled={isSelf}
-                        onClick={() => handleOpenToggle(u)}
-                        className="font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] text-xs"
-                      >
-                        {u.isBlocked ? (
-                          <>
-                            <Unlock className="mr-1 h-3.5 w-3.5" /> Mở khóa
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="mr-1 h-3.5 w-3.5" /> Khóa
-                          </>
-                        )}
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isSelf}
+                          onClick={() => handleOpenRoleDialog(u)}
+                          className="font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] text-xs hover:bg-accent"
+                          title={
+                            isSelf
+                              ? "Không thể tự đổi quyền của chính mình"
+                              : "Phân quyền người dùng"
+                          }
+                        >
+                          <UserCog className="mr-1 h-3.5 w-3.5" />
+                          Phân quyền
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={u.isBlocked ? "default" : "destructive"}
+                          disabled={isSelf}
+                          onClick={() => handleOpenToggle(u)}
+                          className="font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] text-xs"
+                          title={
+                            isSelf
+                              ? "Không thể tự khóa tài khoản của chính mình"
+                              : undefined
+                          }
+                        >
+                          {u.isBlocked ? (
+                            <>
+                              <Unlock className="mr-1 h-3.5 w-3.5" /> Mở khóa
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="mr-1 h-3.5 w-3.5" /> Khóa
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -354,6 +528,84 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
                 : selectedUser?.isBlocked
                   ? "Xác nhận mở khóa"
                   : "Xác nhận khóa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Role Management Dialog */}
+      <Dialog
+        open={isRoleDialogOpen}
+        onOpenChange={(open) => !open && setIsRoleDialogOpen(false)}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2">
+              <UserCog className="h-5 w-5 text-primary" />
+              Phân quyền người dùng
+            </DialogTitle>
+            <DialogDescription className="font-medium text-sm pt-2">
+              Thay đổi vai trò cho tài khoản{" "}
+              <strong>{roleUser?.email || roleUser?.name}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4 space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider block">
+              Chọn vai trò mới:
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedRole("USER")}
+                className={`p-3 border-2 text-left rounded cursor-pointer transition ${
+                  selectedRole === "USER"
+                    ? "border-foreground bg-primary/20 font-black shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                    : "border-foreground/40 bg-background hover:bg-muted font-bold"
+                }`}
+              >
+                <div className="text-sm font-black uppercase">Giáo viên</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">
+                  Tạo thư viện, tải tài liệu &amp; làm bài thi.
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedRole("ADMIN")}
+                className={`p-3 border-2 text-left rounded cursor-pointer transition ${
+                  selectedRole === "ADMIN"
+                    ? "border-foreground bg-destructive/15 font-black shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                    : "border-foreground/40 bg-background hover:bg-muted font-bold"
+                }`}
+              >
+                <div className="text-sm font-black uppercase text-destructive">
+                  Quản trị viên
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">
+                  Toàn quyền quản lý người dùng &amp; hệ thống.
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setIsRoleDialogOpen(false)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy bỏ
+            </Button>
+            <Button
+              type="button"
+              disabled={isSubmitting || selectedRole === roleUser?.role}
+              onClick={handleUpdateRole}
+              className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              {isSubmitting ? "Đang lưu..." : "Xác nhận phân quyền"}
             </Button>
           </DialogFooter>
         </DialogContent>

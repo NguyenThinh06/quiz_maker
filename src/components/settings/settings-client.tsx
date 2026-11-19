@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { useTheme } from "@/hooks/use-theme";
 import {
   ArrowLeft,
   User,
@@ -15,6 +16,12 @@ import {
   LogOut,
   Save,
   Layers,
+  Sun,
+  Moon,
+  Laptop,
+  ShieldAlert,
+  UserCog,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +56,7 @@ interface SettingsClientProps {
 
 export function SettingsClient({ user }: SettingsClientProps) {
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
   const [name, setName] = React.useState(user.name || "");
   const [isSaving, setIsSaving] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState("");
@@ -109,10 +117,10 @@ export function SettingsClient({ user }: SettingsClientProps) {
           </Button>
           <h1 className="mt-2 text-2xl sm:text-3xl font-black uppercase tracking-tight flex items-center gap-2">
             <User className="h-7 w-7 text-primary" />
-            Cài đặt tài khoản
+            Cài đặt
           </h1>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-            Quản lý thông tin cá nhân và xem thống kê hoạt động của bạn.
+            Cài đặt giao diện, thông tin người dùng và quyền hạn hệ thống.
           </p>
         </div>
 
@@ -139,12 +147,178 @@ export function SettingsClient({ user }: SettingsClientProps) {
         </div>
       )}
 
-      {/* Profile Form Card */}
       <div className="space-y-6">
+        {/* 1. Theme Setting Card */}
+        <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+          <CardHeader className="border-b-2 border-foreground pb-4">
+            <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
+              <Sun className="h-5 w-5 text-primary" />
+              Cài đặt giao diện &amp; Chế độ nền
+            </CardTitle>
+            <CardDescription className="text-xs font-medium">
+              Tùy chỉnh chế độ hiển thị sáng hoặc tối theo sở thích cá nhân.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Light Mode */}
+              <button
+                type="button"
+                onClick={(e) => setTheme("light", { origin: e.currentTarget })}
+                className={`p-4 rounded border-3 text-left transition cursor-pointer flex flex-col justify-between ${
+                  theme === "light"
+                    ? "border-foreground bg-primary/20 shadow-[4px_4px_0px_hsl(var(--shadow-color))] ring-2 ring-foreground"
+                    : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded border-2 border-foreground bg-white text-foreground">
+                    <Sun className="h-5 w-5 text-amber-500" />
+                  </div>
+                  {theme === "light" && (
+                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                      <Check className="mr-1 h-3 w-3" /> Đang dùng
+                    </Badge>
+                  )}
+                </div>
+                <div>
+                  <div className="font-black text-sm uppercase">
+                    Nền Sáng (Light)
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Tông màu kem ấm, độ tương phản sắc nét Neobrutalism.
+                  </p>
+                </div>
+              </button>
+
+              {/* Dark Mode */}
+              <button
+                type="button"
+                onClick={(e) => setTheme("dark", { origin: e.currentTarget })}
+                className={`p-4 rounded border-3 text-left transition cursor-pointer flex flex-col justify-between ${
+                  theme === "dark"
+                    ? "border-foreground bg-primary/20 shadow-[4px_4px_0px_hsl(var(--shadow-color))] ring-2 ring-foreground"
+                    : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded border-2 border-foreground bg-zinc-900 text-white">
+                    <Moon className="h-5 w-5 text-yellow-300" />
+                  </div>
+                  {theme === "dark" && (
+                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                      <Check className="mr-1 h-3 w-3" /> Đang dùng
+                    </Badge>
+                  )}
+                </div>
+                <div>
+                  <div className="font-black text-sm uppercase">
+                    Nền Tối (Dark)
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Tông màu đen xám, êm dịu cho mắt khi làm việc ban đêm.
+                  </p>
+                </div>
+              </button>
+
+              {/* System Mode */}
+              <button
+                type="button"
+                onClick={(e) => setTheme("system", { origin: e.currentTarget })}
+                className={`p-4 rounded border-3 text-left transition cursor-pointer flex flex-col justify-between ${
+                  theme === "system"
+                    ? "border-foreground bg-primary/20 shadow-[4px_4px_0px_hsl(var(--shadow-color))] ring-2 ring-foreground"
+                    : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded border-2 border-foreground bg-muted text-foreground">
+                    <Laptop className="h-5 w-5" />
+                  </div>
+                  {theme === "system" && (
+                    <Badge className="bg-primary text-foreground border border-foreground text-[10px] font-black uppercase">
+                      <Check className="mr-1 h-3 w-3" /> Đang dùng
+                    </Badge>
+                  )}
+                </div>
+                <div>
+                  <div className="font-black text-sm uppercase">
+                    Theo hệ thống
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Tự động đồng bộ theo cài đặt giao diện của thiết bị.
+                  </p>
+                </div>
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 2. Admin Panel Section (Only for ADMIN role) */}
+        {user.role === "ADMIN" && (
+          <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+            <CardHeader className="border-b-2 border-foreground pb-4 bg-destructive/10">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl font-black uppercase flex items-center gap-2 text-destructive">
+                  <ShieldAlert className="h-6 w-6" />
+                  Panel Cài đặt Quản trị viên (Admin Panel)
+                </CardTitle>
+                <Badge className="bg-destructive text-white border border-foreground text-xs font-black uppercase">
+                  Dành riêng cho Admin
+                </Badge>
+              </div>
+              <CardDescription className="text-xs sm:text-sm font-medium">
+                Khu vực quản lý cấp cao: phân bổ vai trò người dùng và kiểm soát
+                an toàn hệ thống.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 border-2 border-foreground bg-muted/30">
+                  <div className="flex items-center gap-2 font-black text-sm uppercase mb-1">
+                    <UserCog className="h-4 w-4 text-primary" /> Phân quyền
+                    người dùng
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Thay đổi quyền hạn tài khoản giữa Giáo viên (USER) và Quản
+                    trị viên (ADMIN) linh hoạt.
+                  </p>
+                </div>
+
+                <div className="p-4 border-2 border-foreground bg-muted/30">
+                  <div className="flex items-center gap-2 font-black text-sm uppercase mb-1">
+                    <Shield className="h-4 w-4 text-destructive" /> Kiểm soát
+                    tài khoản
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Khóa hoặc mở khóa quyền truy cập của người dùng khi cần kiểm
+                    duyệt hoặc bảo mật.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <Button
+                  asChild
+                  className="bg-destructive text-white border-2 border-foreground font-black uppercase text-xs shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
+                >
+                  <Link href="/admin">
+                    <ShieldAlert className="mr-1.5 h-4 w-4" /> Mở Bảng Quản trị
+                    &amp; Phân quyền người dùng
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 3. Profile Form Card */}
         <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <CardHeader className="border-b-2 border-foreground pb-4">
             <CardTitle className="text-xl font-black uppercase">
-              Thông tin cá nhân
+              Thông tin người dùng
             </CardTitle>
             <CardDescription className="text-xs font-medium">
               Cập nhật tên hiển thị của bạn trên hệ thống bài kiểm tra.
@@ -206,7 +380,7 @@ export function SettingsClient({ user }: SettingsClientProps) {
           </CardContent>
         </Card>
 
-        {/* Activity & Statistics Card */}
+        {/* 4. Activity & Statistics Card */}
         <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <CardHeader className="border-b-2 border-foreground pb-4">
             <CardTitle className="text-xl font-black uppercase">
@@ -259,7 +433,7 @@ export function SettingsClient({ user }: SettingsClientProps) {
           </CardContent>
         </Card>
 
-        {/* Sign Out Card */}
+        {/* 5. Sign Out Card */}
         <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg font-black uppercase text-destructive">

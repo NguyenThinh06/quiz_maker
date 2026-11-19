@@ -45,6 +45,47 @@
     --radius: 4px;
     --border-width: 2px;
   }
+
+  .dark {
+    --background: #18181b;
+    --foreground: #f4f4f5;
+
+    --card: #27272a;
+    --card-foreground: #f4f4f5;
+
+    --popover: #27272a;
+    --popover-foreground: #f4f4f5;
+
+    --primary: #facc15;
+    --primary-foreground: #000000;
+
+    --secondary: #3f3f46;
+    --secondary-foreground: #f4f4f5;
+
+    --muted: #27272a;
+    --muted-foreground: #a1a1aa;
+
+    --accent: #fb923c;
+    --accent-foreground: #000000;
+
+    --destructive: #f87171;
+    --destructive-foreground: #000000;
+
+    --success: #4ade80;
+    --success-foreground: #000000;
+
+    --warning: #fbbf24;
+    --warning-foreground: #000000;
+
+    --info: #38bdf8;
+    --info-foreground: #000000;
+
+    --border: #f4f4f5;
+    --input: #f4f4f5;
+    --ring: #facc15;
+
+    --shadow-color: 0 0% 100%;
+  }
 }
 
 @theme inline {

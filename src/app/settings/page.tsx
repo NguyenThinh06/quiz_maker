@@ -4,8 +4,8 @@ import { prisma } from "@/lib/db/prisma";
 import { SettingsClient } from "@/components/settings/settings-client";
 
 export const metadata = {
-  title: "Cài đặt tài khoản - Quiz Maker",
-  description: "Quản lý hồ sơ người dùng và cài đặt tài khoản.",
+  title: "Cài đặt - Quiz Maker",
+  description: "Cài đặt giao diện, hồ sơ cá nhân và quản trị hệ thống.",
 };
 
 export default async function SettingsPage() {
