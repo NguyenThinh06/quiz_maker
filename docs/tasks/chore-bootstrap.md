@@ -18,14 +18,16 @@
 - Nhánh: chore/bootstrap
 - Đã xong: nền tảng Next/TS/Tailwind, trang chủ, health, bộ test, CI,
   Compose, env example, README, AGENTS và ảnh desktop/mobile.
-- Đang dở: Docker build/khởi động dịch vụ; publish nhánh và mở PR.
+- Đang dở: publish nhánh và mở PR (cần đăng nhập Git).
 - Test hiện tại: npm ci, format, lint, typecheck, unit (1), build,
   e2e Chromium desktop/mobile (2) và Compose config đều pass.
+  Docker build/up --wait pass; Postgres/MinIO healthy, SQL query thành công,
+  MinIO health trả HTTP 200. Hai dịch vụ đang chạy với env example local.
 - Lệnh đã chạy: git status, git branch -a, git log --oneline -20;
   git ls-remote; npm view để chọn phiên bản stable hiện hành.
 - Quyết định: Node 24 LTS cho CI; npm và lockfile; health là liveness,
   không giả lập kiểm tra DB/storage. Chỉ trang chờ, chưa mở luồng nghiệp vụ.
-- Việc còn lại: xác nhận runtime Compose, publish, mở PR với nội dung
+- Việc còn lại: publish, mở PR với nội dung
   `docs/bootstrap-pr.md`, nhãn agent:codex, chờ CI và người điều hành merge.
 - Câu hỏi chưa giải quyết: Git HTTPS local chưa được xác thực; connector
   create_tree trả 409 vì remote chưa có commit. Chưa có PR/CI GitHub.
@@ -48,3 +50,6 @@ merge; chưa bắt đầu db-schema khi bootstrap chưa tích hợp vào dev.
 ## Nhật ký bàn giao
 
 - 2026-11-20: codex nhận task mới theo xác nhận của người điều hành.
+- 2026-11-20 00:44 +07: codex hoàn tất bootstrap local và runtime Compose.
+  Commit ứng dụng: bf38190. Push mốc dev thất bại vì Git chưa xác thực;
+  chưa có thay đổi remote, PR hay CI. Đã gửi yêu cầu đăng nhập cho người điều hành.

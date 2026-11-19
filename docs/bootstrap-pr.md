@@ -19,7 +19,8 @@ Compose cung cấp Postgres và MinIO local; chưa có schema/auth/OCR/nghiệp 
 - [x] `docker compose --env-file .env.example config --quiet`
 - [x] README, spec, handoff và `.env.example` đã cập nhật.
 - [x] Không commit `.env`, thông tin xác thực thật, node_modules hay build output.
-- [ ] Khởi động Postgres/MinIO: chưa xác minh vì Docker daemon local chưa chạy.
+- [x] `docker compose --env-file .env.example up -d --build --wait`:
+      Postgres và MinIO healthy; SQL query thành công, MinIO health HTTP 200.
 - [ ] CI trên GitHub: chờ publish nhánh và mở PR.
 
 Ảnh: [desktop](screenshots/bootstrap-desktop.png),
@@ -29,7 +30,7 @@ Compose cung cấp Postgres và MinIO local; chưa có schema/auth/OCR/nghiệp 
 
 Không có migration. Health chỉ là liveness của web. Chưa kết nối DB/storage.
 MinIO bản vá mới nhất phải build source, nên lần đầu khởi động cần mạng và thời
-gian compile. Cần kiểm tra runtime Compose trước khi dùng cho feature DB/upload.
+gian compile (lần kiểm thử đầu khoảng 4 phút cho MinIO).
 Không deploy. Bộ lint Next hiện yêu cầu TypeScript 6 / ESLint 9; đã dùng stable
 mới nhất trong phạm vi peer dependency tương thích, không ép cài peer lỗi.
 
@@ -53,7 +54,7 @@ Các domain dùng cho package/browser/source/documentation:
 `github.com`, `api.github.com`, `raw.githubusercontent.com`, `nextjs.org`,
 `playwright.dev`, `hub.docker.com`.
 Docker build cần Docker Hub, `dl-cdn.alpinelinux.org`, `proxy.golang.org`,
-`sum.golang.org` và GitHub; chưa thực thi Docker build tại máy này.
+`sum.golang.org` và GitHub; Docker build đã chạy thành công tại máy này.
 
 ## Review và merge
 
