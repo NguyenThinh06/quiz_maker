@@ -21,9 +21,10 @@ import {
   ArrowRight,
   FileText,
   CheckCircle2,
-  GraduationCap,
   Play,
   Layers,
+  LogIn,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,6 +113,7 @@ interface DashboardClientProps {
   initialAttempts?: AttemptItem[];
   userEmail?: string | null;
   userProfile?: UserProfile | null;
+  isLoggedIn?: boolean;
 }
 
 export function DashboardClient({
@@ -121,11 +123,25 @@ export function DashboardClient({
   initialAttempts = [],
   userEmail,
   userProfile,
+  isLoggedIn = true,
 }: DashboardClientProps) {
   const router = useRouter();
 
   // Active Tab
   const [activeTab, setActiveTab] = React.useState<string>("home");
+
+  // Auth requirement modal
+  const [isAuthModalOpen, setIsAuthModalOpen] = React.useState(false);
+
+  const requireAuth = (callback?: () => void) => {
+    if (!isLoggedIn) {
+      setIsAuthModalOpen(true);
+      toast.error("Bạn phải đăng nhập để sử dụng tính năng này!");
+      return false;
+    }
+    callback?.();
+    return true;
+  };
 
   // State
   const [libraries, setLibraries] =
@@ -555,26 +571,68 @@ export function DashboardClient({
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header Bar */}
       <header className="border-b-3 border-foreground pb-6">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl flex items-center gap-2">
-            <GraduationCap className="h-8 w-8 text-primary" />
-            Bảng điều khiển
-          </h1>
-          <Badge
-            variant="secondary"
-            className="border-2 border-foreground font-black uppercase"
-          >
-            {userEmail ? userEmail.split("@")[0] : "Giáo viên"}
-          </Badge>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
+              Bảng điều khiển
+            </h1>
+            {isLoggedIn ? (
+              <Badge
+                variant="secondary"
+                className="border-2 border-foreground font-black uppercase text-xs"
+              >
+                {userEmail ? userEmail.split("@")[0] : "Giáo viên"}
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="border-2 border-foreground font-black uppercase bg-muted/60 text-xs"
+              >
+                Khách
+              </Badge>
+            )}
+          </div>
+
+          <div>
+            {!isLoggedIn ? (
+              <Button
+                asChild
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-sm px-4 py-2"
+              >
+                <Link href="/login">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Đăng nhập
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+              >
+                <Link href="/settings">
+                  <Settings className="mr-1.5 h-4 w-4" />
+                  Cài đặt
+                </Link>
+              </Button>
+            )}
+          </div>
         </div>
-        <p className="mt-1 text-sm font-medium text-foreground/80">
-          Hệ thống quản lý thư viện câu hỏi, bóc tách tài liệu và ôn luyện kiểm
-          tra.
-        </p>
       </header>
 
       {/* Main Tabs Navigation */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => {
+          if (val === "settings" && !isLoggedIn) {
+            requireAuth();
+            return;
+          }
+          setActiveTab(val);
+        }}
+        className="mt-8"
+      >
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
           <TabsTrigger
             value="home"
@@ -611,8 +669,8 @@ export function DashboardClient({
         {/* -------------------- TAB 1: HOME (TỔNG QUAN) -------------------- */}
         <TabsContent value="home" className="mt-6 space-y-8">
           {/* Welcome Banner Card */}
-          <div className="border-3 border-foreground bg-card p-6 sm:p-8 rounded shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex-1 space-y-3">
+          <div className="border-3 border-foreground bg-card p-6 sm:p-8 rounded shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
+            <div className="space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-primary/20 px-3 py-1 text-xs font-black uppercase tracking-wider text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
                 Trung tâm khảo thí &amp; chuẩn bị đề thi
@@ -620,11 +678,6 @@ export function DashboardClient({
               <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
                 Xin chào{userEmail ? `, ${userEmail.split("@")[0]}` : ""}! 👋
               </h2>
-              <p className="text-sm sm:text-base font-medium text-muted-foreground leading-relaxed">
-                Tất cả công cụ chuẩn bị bài kiểm tra của bạn đã sẵn sàng. Bạn có
-                thể tạo thư viện đề thi, chuẩn bị câu hỏi trắc nghiệm từ Excel,
-                JSON, CSV và xem lại chi tiết kết quả những lần làm bài.
-              </p>
 
               {/* Quick Metrics Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
@@ -661,11 +714,6 @@ export function DashboardClient({
                   </p>
                 </div>
               </div>
-            </div>
-
-            {/* Illustration Graphic */}
-            <div className="hidden lg:flex h-36 w-36 shrink-0 items-center justify-center rounded-2xl border-3 border-foreground bg-primary shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
-              <GraduationCap className="h-20 w-20 text-black" />
             </div>
           </div>
 
@@ -721,11 +769,13 @@ export function DashboardClient({
               {/* Button 3: Làm bài kiểm tra */}
               <div
                 onClick={() => {
-                  if (libraries.length > 0) {
-                    setIsQuizSelectOpen(true);
-                  } else {
-                    setActiveTab("libraries");
-                  }
+                  requireAuth(() => {
+                    if (libraries.length > 0) {
+                      setIsQuizSelectOpen(true);
+                    } else {
+                      setActiveTab("libraries");
+                    }
+                  });
                 }}
                 className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-info/15 transition-all cursor-pointer flex flex-col justify-between"
               >
@@ -747,7 +797,13 @@ export function DashboardClient({
 
               {/* Button 4: Review Attempts */}
               <div
-                onClick={() => setActiveTab("attempts")}
+                onClick={() => {
+                  if (!isLoggedIn) {
+                    requireAuth();
+                    return;
+                  }
+                  setActiveTab("attempts");
+                }}
                 className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-success/15 transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between mb-4">
@@ -861,10 +917,12 @@ export function DashboardClient({
               </p>
             </div>
             <Button
-              onClick={() => {
-                setErrorMessage("");
-                setIsCreateOpen(true);
-              }}
+              onClick={() =>
+                requireAuth(() => {
+                  setErrorMessage("");
+                  setIsCreateOpen(true);
+                })
+              }
               className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -917,10 +975,12 @@ export function DashboardClient({
                 </div>
                 {!search && (
                   <Button
-                    onClick={() => {
-                      setErrorMessage("");
-                      setIsCreateOpen(true);
-                    }}
+                    onClick={() =>
+                      requireAuth(() => {
+                        setErrorMessage("");
+                        setIsCreateOpen(true);
+                      })
+                    }
                     className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                   >
                     <Plus className="mr-2 h-4 w-4" />
@@ -969,7 +1029,12 @@ export function DashboardClient({
                           asChild
                           className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         >
-                          <Link href={`/library/${lib.id}`}>
+                          <Link
+                            href={`/library/${lib.id}`}
+                            onClick={(e) => {
+                              if (!requireAuth()) e.preventDefault();
+                            }}
+                          >
                             <BookOpen className="mr-2 h-4 w-4" /> Soạn &amp;
                             Quản lý câu hỏi
                           </Link>
@@ -981,7 +1046,12 @@ export function DashboardClient({
                             variant="secondary"
                             className="w-full font-bold uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                           >
-                            <Link href={`/quiz/take/${lib.id}`}>
+                            <Link
+                              href={`/quiz/take/${lib.id}`}
+                              onClick={(e) => {
+                                if (!requireAuth()) e.preventDefault();
+                              }}
+                            >
                               <Play className="mr-2 h-4 w-4 fill-current" /> Làm
                               bài thi
                             </Link>
@@ -996,12 +1066,14 @@ export function DashboardClient({
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            setEditingLib(lib);
-                            setEditName(lib.name);
-                            setEditTopic(lib.topic || "");
-                            setEditDescription(lib.description || "");
-                          }}
+                          onClick={() =>
+                            requireAuth(() => {
+                              setEditingLib(lib);
+                              setEditName(lib.name);
+                              setEditTopic(lib.topic || "");
+                              setEditDescription(lib.description || "");
+                            })
+                          }
                           className="h-8 w-8 hover:bg-accent border border-foreground/20"
                           title="Chỉnh sửa thông tin"
                         >
@@ -1010,7 +1082,7 @@ export function DashboardClient({
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => setDeletingLib(lib)}
+                          onClick={() => requireAuth(() => setDeletingLib(lib))}
                           className="h-8 w-8 text-destructive hover:bg-destructive/10 border border-foreground/20"
                           title="Xóa thư viện"
                         >
@@ -1045,7 +1117,7 @@ export function DashboardClient({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={handleSelectAllDashboardSources}
+                    onClick={() => requireAuth(handleSelectAllDashboardSources)}
                     className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   >
                     {selectedDashboardSourceIds.length === sources.length
@@ -1057,7 +1129,9 @@ export function DashboardClient({
                       type="button"
                       variant="destructive"
                       size="sm"
-                      onClick={() => setIsDeleteSelectedSourcesOpen(true)}
+                      onClick={() =>
+                        requireAuth(() => setIsDeleteSelectedSourcesOpen(true))
+                      }
                       className="border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                     >
                       <Trash2 className="mr-1.5 h-4 w-4" />
@@ -1070,7 +1144,12 @@ export function DashboardClient({
                 asChild
                 className="bg-accent text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent/90"
               >
-                <Link href="/import">
+                <Link
+                  href="/import"
+                  onClick={(e) => {
+                    if (!requireAuth()) e.preventDefault();
+                  }}
+                >
                   <Plus className="mr-2 h-4 w-4" />
                   Tải tài liệu mới
                 </Link>
@@ -1097,7 +1176,12 @@ export function DashboardClient({
                   asChild
                   className="bg-primary text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                 >
-                  <Link href="/import">
+                  <Link
+                    href="/import"
+                    onClick={(e) => {
+                      if (!requireAuth()) e.preventDefault();
+                    }}
+                  >
                     <UploadCloud className="mr-2 h-4 w-4" /> Tải tài liệu ngay
                   </Link>
                 </Button>
@@ -1121,7 +1205,9 @@ export function DashboardClient({
                           type="checkbox"
                           checked={selectedDashboardSourceIds.includes(s.id)}
                           onChange={() =>
-                            handleToggleDashboardSourceSelect(s.id)
+                            requireAuth(() =>
+                              handleToggleDashboardSourceSelect(s.id),
+                            )
                           }
                           className="h-4 w-4 rounded border-2 border-foreground accent-primary cursor-pointer shrink-0"
                           title="Chọn tài liệu này"
@@ -1156,7 +1242,9 @@ export function DashboardClient({
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => setDeletingDashboardSource(s)}
+                          onClick={() =>
+                            requireAuth(() => setDeletingDashboardSource(s))
+                          }
                           className="h-6 w-6 border border-foreground hover:bg-destructive hover:text-white shrink-0"
                           title="Xóa tài liệu này"
                         >
@@ -1184,7 +1272,12 @@ export function DashboardClient({
                       variant="outline"
                       className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                     >
-                      <Link href={`/ocr/preview/${s.id}`}>
+                      <Link
+                        href={`/ocr/preview/${s.id}`}
+                        onClick={(e) => {
+                          if (!requireAuth()) e.preventDefault();
+                        }}
+                      >
                         <Eye className="mr-1.5 h-3.5 w-3.5" /> Xem trước
                       </Link>
                     </Button>
@@ -1192,7 +1285,11 @@ export function DashboardClient({
                     {s.status === "COMPLETED" && (
                       <Button
                         size="sm"
-                        onClick={() => openCreateWithSource(s.id, s.fileName)}
+                        onClick={() =>
+                          requireAuth(() =>
+                            openCreateWithSource(s.id, s.fileName),
+                          )
+                        }
                         className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs"
                       >
                         <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Tạo thư viện
@@ -1226,7 +1323,7 @@ export function DashboardClient({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleSelectAllDashboardAttempts}
+                  onClick={() => requireAuth(handleSelectAllDashboardAttempts)}
                   className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 >
                   {selectedDashboardAttemptIds.length === attempts.length
@@ -1238,7 +1335,9 @@ export function DashboardClient({
                     type="button"
                     variant="destructive"
                     size="sm"
-                    onClick={() => setIsDeleteSelectedAttemptsOpen(true)}
+                    onClick={() =>
+                      requireAuth(() => setIsDeleteSelectedAttemptsOpen(true))
+                    }
                     className="border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                   >
                     <Trash2 className="mr-1.5 h-4 w-4" />
@@ -1295,7 +1394,9 @@ export function DashboardClient({
                             type="checkbox"
                             checked={selectedDashboardAttemptIds.includes(a.id)}
                             onChange={() =>
-                              handleToggleDashboardAttemptSelect(a.id)
+                              requireAuth(() =>
+                                handleToggleDashboardAttemptSelect(a.id),
+                              )
                             }
                             className="h-4 w-4 rounded border-2 border-foreground accent-primary cursor-pointer shrink-0"
                             title="Chọn bài thi này"
@@ -1322,7 +1423,9 @@ export function DashboardClient({
                           <Button
                             variant="outline"
                             size="icon"
-                            onClick={() => setDeletingDashboardAttempt(a)}
+                            onClick={() =>
+                              requireAuth(() => setDeletingDashboardAttempt(a))
+                            }
                             className="h-6 w-6 border border-foreground hover:bg-destructive hover:text-white shrink-0"
                             title="Xóa bài làm này"
                           >
@@ -1372,7 +1475,12 @@ export function DashboardClient({
                         asChild
                         className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
                       >
-                        <Link href={`/quiz/results/${a.id}`}>
+                        <Link
+                          href={`/quiz/results/${a.id}`}
+                          onClick={(e) => {
+                            if (!requireAuth()) e.preventDefault();
+                          }}
+                        >
                           <Eye className="mr-1.5 h-4 w-4" /> Xem lại kết quả
                           &amp; Giải thích
                         </Link>
@@ -1383,7 +1491,12 @@ export function DashboardClient({
                         size="sm"
                         className="w-full border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                       >
-                        <Link href={`/quiz/take/${a.libraryId}`}>
+                        <Link
+                          href={`/quiz/take/${a.libraryId}`}
+                          onClick={(e) => {
+                            if (!requireAuth()) e.preventDefault();
+                          }}
+                        >
                           <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Thi lại đề
                           này
                         </Link>
@@ -1695,6 +1808,10 @@ export function DashboardClient({
                   <div
                     key={lib.id}
                     onClick={() => {
+                      if (!requireAuth()) {
+                        setIsQuizSelectOpen(false);
+                        return;
+                      }
                       setIsQuizSelectOpen(false);
                       router.push(`/quiz/take/${lib.id}`);
                     }}
@@ -1887,6 +2004,46 @@ export function DashboardClient({
               className="bg-destructive text-white font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
             >
               {isDeletingAttempts ? "Đang xóa..." : "Xác nhận xóa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* -------------------- LOGIN REQUIRED MODAL -------------------- */}
+      <Dialog open={isAuthModalOpen} onOpenChange={setIsAuthModalOpen}>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-destructive mb-1">
+              <ShieldAlert className="h-6 w-6 text-destructive" />
+              <span className="text-xs font-black uppercase tracking-wider text-destructive">
+                Bảo mật &amp; Quyền truy cập
+              </span>
+            </div>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tight">
+              Yêu cầu đăng nhập
+            </DialogTitle>
+            <DialogDescription className="text-sm font-medium text-foreground/80 leading-relaxed pt-2">
+              Bạn phải đăng nhập để sử dụng tính năng này! Vui lòng đăng nhập
+              với tài khoản của bạn để tạo đề, tải tài liệu hoặc tham gia kiểm
+              tra.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-6 flex-col sm:flex-row gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAuthModalOpen(false)}
+              className="w-full sm:w-auto border-2 border-foreground font-bold"
+            >
+              Để sau
+            </Button>
+            <Button
+              asChild
+              className="w-full sm:w-auto bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+            >
+              <Link href="/login">
+                <LogIn className="mr-2 h-4 w-4" />
+                Đăng nhập ngay
+              </Link>
             </Button>
           </DialogFooter>
         </DialogContent>

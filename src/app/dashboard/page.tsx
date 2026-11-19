@@ -1,5 +1,4 @@
 import { auth } from "@/lib/auth/auth";
-import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getLibraries } from "@/services/library.service";
 import { getSourcesByUser } from "@/services/source.service";
@@ -16,7 +15,17 @@ export default async function DashboardPage() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/dashboard");
+    return (
+      <DashboardClient
+        initialLibraries={[]}
+        initialSources={[]}
+        availableSources={[]}
+        initialAttempts={[]}
+        userEmail={null}
+        userProfile={null}
+        isLoggedIn={false}
+      />
+    );
   }
 
   const [libraries, sources, attempts, userProfile] = await Promise.all([
@@ -53,6 +62,7 @@ export default async function DashboardPage() {
       initialAttempts={attempts}
       userEmail={session.user.email}
       userProfile={userProfile}
+      isLoggedIn={true}
     />
   );
 }

@@ -37,9 +37,8 @@ export function evaluateRouteAccess(
     return { allow: true };
   }
 
-  // 3. Protected user routes
+  // 3. Protected user routes (dashboard is open to guests with login prompts on actions)
   const isProtectedRoute =
-    pathname.startsWith("/dashboard") ||
     pathname.startsWith("/library") ||
     pathname.startsWith("/import") ||
     pathname.startsWith("/ocr") ||
