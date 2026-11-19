@@ -12,3 +12,8 @@ next-env.d.ts
 .pytest_cache/
 __pycache__/
 *.pyc
+
+# Large ML weights & temp clones
+*.pth
+worker/models/*.pth
+tmp_deepdoc/

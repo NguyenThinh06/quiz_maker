@@ -43,7 +43,12 @@
 - Agent hiện tại: agy
 - Nhánh: feature/ocr-worker
 - Đã xong:
-  - Khởi tạo `worker/` với FastAPI, Tesseract bóc tách PDF/ảnh hỗ trợ `vie`, `fra`, `eng`.
+  - Tích hợp model DeepDoc + VietOCR AI (`hoaivannguyen/deepdoc_vietocr`):
+    - Text Detection bằng DBNet ONNX (`worker/models/det.onnx`) kết hợp tiền xử lý và hậu xử lý `DBPostProcess`.
+    - Text Recognition bằng VietOCR (`vgg_seq2seq`) tối ưu chuyên biệt cho chữ viết và văn bản tiếng Việt.
+    - Xử lý PDF đa trang qua `pdfplumber` với cơ chế bóc tách từng trang ở độ phân giải cao và gộp văn bản.
+    - Cập nhật `docker/ocr.Dockerfile` tải weights tự động và cài đặt các phụ thuộc OpenCV / ONNX / Torch / VietOCR.
+    - Cập nhật `worker/tests/test_worker.py` (5/5 tests passed).
   - Tạo `docker/ocr.Dockerfile` và cấu hình service `ocr-worker` trong `compose.yaml`.
   - Xây dựng `src/services/ocr.service.ts` với parser nhận diện câu hỏi trắc nghiệm, tích hợp gọi worker OCR (kèm fallback an toàn) và transaction tạo thư viện từ OCR.
   - Xây dựng API routes: `src/app/api/sources/[id]/ocr/route.ts` (POST, GET, PUT) và `src/app/api/sources/[id]/create-library/route.ts` (POST).

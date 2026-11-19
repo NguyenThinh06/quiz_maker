@@ -69,7 +69,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
   const [errorMessage, setErrorMessage] = React.useState(
     initialSource.errorMessage || "",
   );
-  const [language, setLanguage] = React.useState("vie+fra");
+  const [language, setLanguage] = React.useState("vie");
 
   // Create Library Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
@@ -268,9 +268,9 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               Tài liệu chưa được nhận dạng OCR
             </CardTitle>
             <CardDescription className="text-base font-medium">
-              Nhấn nút bên dưới để khởi động worker nhận dạng quang học
-              (Tesseract OCR) trích xuất toàn bộ văn bản và câu hỏi từ tài liệu
-              này.
+              Khởi động worker nhận dạng quang học DeepDoc + VietOCR AI để bóc
+              tách chính xác toàn bộ văn bản và câu hỏi từ tài liệu PDF hoặc
+              hình ảnh này.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center gap-4 pt-4">
@@ -284,8 +284,8 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                 onChange={(e) => setLanguage(e.target.value)}
                 className="border-2 border-foreground bg-background px-3 py-1.5 font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
+                <option value="vie">Tiếng Việt (DeepDoc + VietOCR AI)</option>
                 <option value="vie+fra">Tiếng Việt &amp; Tiếng Pháp</option>
-                <option value="vie">Tiếng Việt (vie)</option>
                 <option value="fra">Tiếng Pháp (fra)</option>
                 <option value="eng">Tiếng Anh (eng)</option>
               </select>
