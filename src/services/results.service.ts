@@ -133,3 +133,40 @@ export async function getUserAttemptHistory(userId: string) {
     orderBy: { createdAt: "desc" },
   });
 }
+
+/**
+ * Deletes a single attempt belonging to the user.
+ */
+export async function deleteAttempt(attemptId: string, userId: string) {
+  const attempt = await prisma.attempt.findUnique({
+    where: { id: attemptId },
+    select: { id: true, userId: true },
+  });
+
+  if (!attempt) {
+    throw new NotFoundError("Lượt làm bài không tồn tại.");
+  }
+
+  if (attempt.userId !== userId) {
+    throw new ForbiddenError("Bạn không có quyền xóa lượt làm bài này.");
+  }
+
+  return prisma.attempt.delete({
+    where: { id: attemptId },
+  });
+}
+
+/**
+ * Deletes multiple attempts belonging to the user.
+ */
+export async function deleteAttempts(
+  attemptIds: string[],
+  userId: string,
+): Promise<{ count: number }> {
+  return prisma.attempt.deleteMany({
+    where: {
+      id: { in: attemptIds },
+      userId,
+    },
+  });
+}

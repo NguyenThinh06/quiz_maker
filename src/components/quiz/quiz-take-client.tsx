@@ -54,7 +54,8 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
   // Pre-exam setup states
   const [isStarted, setIsStarted] = React.useState<boolean>(false);
   const [timeLimitMinutes, setTimeLimitMinutes] = React.useState<number>(15);
-  const [customMinutesInput, setCustomMinutesInput] = React.useState<string>("15");
+  const [customMinutesInput, setCustomMinutesInput] =
+    React.useState<string>("15");
   const [isCustomTime, setIsCustomTime] = React.useState<boolean>(false);
   const [shuffleQuestions, setShuffleQuestions] = React.useState<boolean>(true);
   const [shuffleOptions, setShuffleOptions] = React.useState<boolean>(false);
@@ -63,14 +64,16 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
   const [activeQuestions, setActiveQuestions] =
     React.useState<QuizQuestionSafe[]>(questions);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
-  const [activeQuestionIndex, setActiveQuestionIndex] = React.useState<number>(0);
+  const [activeQuestionIndex, setActiveQuestionIndex] =
+    React.useState<number>(0);
   const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
   const [startedAt, setStartedAt] = React.useState<Date>(new Date());
   const [remainingSeconds, setRemainingSeconds] = React.useState<number>(0);
   const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0);
-  const [isTimeOutModalOpen, setIsTimeOutModalOpen] = React.useState<boolean>(false);
+  const [isTimeOutModalOpen, setIsTimeOutModalOpen] =
+    React.useState<boolean>(false);
 
   const totalQuestions = activeQuestions.length;
   const answeredCount = Object.keys(answers).length;
@@ -299,7 +302,8 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
                     Xáo trộn thứ tự câu hỏi
                   </span>
                   <span className="text-[11px] text-muted-foreground font-medium">
-                    Thứ tự các câu hỏi sẽ được đảo ngẫu nhiên trong mỗi lượt làm bài.
+                    Thứ tự các câu hỏi sẽ được đảo ngẫu nhiên trong mỗi lượt làm
+                    bài.
                   </span>
                 </div>
               </label>
@@ -316,7 +320,8 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
                     Xáo trộn thứ tự đáp án (A, B, C, D)
                   </span>
                   <span className="text-[11px] text-muted-foreground font-medium">
-                    Vị trí các lựa chọn trong từng câu trắc nghiệm sẽ được đảo ngẫu nhiên.
+                    Vị trí các lựa chọn trong từng câu trắc nghiệm sẽ được đảo
+                    ngẫu nhiên.
                   </span>
                 </div>
               </label>
@@ -488,9 +493,9 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm font-medium leading-relaxed">
               <strong>Điều kiện làm bài:</strong> Bài thi ghi nhận kết quả tự
-              động khi bạn nộp bài. Hãy tích chọn câu trả lời chính xác nhất
-              cho từng câu hỏi. Bạn có thể sử dụng bảng câu hỏi bên trái để
-              di chuyển nhanh.
+              động khi bạn nộp bài. Hãy tích chọn câu trả lời chính xác nhất cho
+              từng câu hỏi. Bạn có thể sử dụng bảng câu hỏi bên trái để di
+              chuyển nhanh.
             </div>
           </div>
 
@@ -500,7 +505,8 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               Phần trắc nghiệm
             </h2>
             <p className="mt-1 text-xs sm:text-sm font-semibold text-muted-foreground">
-              {library.name} • Tổng cộng {totalQuestions} câu hỏi • Thang điểm 10
+              {library.name} • Tổng cộng {totalQuestions} câu hỏi • Thang điểm
+              10
             </p>
           </div>
 
@@ -699,7 +705,9 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               onClick={handleSubmitQuiz}
               className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
-              {isSubmitting ? "Đang chấm điểm..." : "Nộp bài và xem kết quả ngay"}
+              {isSubmitting
+                ? "Đang chấm điểm..."
+                : "Nộp bài và xem kết quả ngay"}
             </Button>
           </DialogFooter>
         </DialogContent>

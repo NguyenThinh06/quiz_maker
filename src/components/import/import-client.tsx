@@ -75,6 +75,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   const [isCreatingLib, setIsCreatingLib] = React.useState(false);
   const [createLibError, setCreateLibError] = React.useState("");
 
+  // Delete states
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = React.useState(false);
+  const [deletingSingleSource, setDeletingSingleSource] = React.useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [isDeletingSources, setIsDeletingSources] = React.useState(false);
+
   const handleToggleSelect = (id: string) => {
     setSelectedSourceIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -175,6 +183,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
 
   const validateAndSetFile = (file: File) => {
     const validExtensions = [
+      ".xlsx",
+      ".xls",
       ".pdf",
       ".json",
       ".csv",
@@ -190,7 +200,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
 
     if (!hasValidExt) {
       toast.error(
-        "Hỗ trợ các định dạng: PDF, JSON, CSV, Markdown (.md, .txt) hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
+        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), PDF, JSON, CSV, Markdown (.md, .txt) hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
       );
       return;
     }
@@ -245,9 +255,41 @@ export function ImportClient({ initialSources }: ImportClientProps) {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
+  const handleDeleteSelectedSources = async () => {
+    if (selectedSourceIds.length === 0) return;
+    setIsDeletingSources(true);
     try {
-      const res = await fetch(`/api/sources/${id}`, {
+      const res = await fetch("/api/sources", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceIds: selectedSourceIds }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Xóa danh sách tài liệu thất bại.");
+      }
+
+      toast.success(
+        `Đã xóa thành công ${data.count || selectedSourceIds.length} tài liệu.`,
+      );
+      setSources((prev) =>
+        prev.filter((s) => !selectedSourceIds.includes(s.id)),
+      );
+      setSelectedSourceIds([]);
+      setIsDeleteConfirmOpen(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Lỗi khi xóa tài liệu.");
+    } finally {
+      setIsDeletingSources(false);
+    }
+  };
+
+  const handleConfirmSingleDelete = async () => {
+    if (!deletingSingleSource) return;
+    setIsDeletingSources(true);
+    try {
+      const res = await fetch(`/api/sources/${deletingSingleSource.id}`, {
         method: "DELETE",
       });
 
@@ -256,13 +298,42 @@ export function ImportClient({ initialSources }: ImportClientProps) {
         throw new Error(data.error || "Xóa thất bại");
       }
 
-      toast.success(`Đã xóa tài liệu ${name}`);
-      setSources((prev) => prev.filter((s) => s.id !== id));
+      toast.success(`Đã xóa tài liệu ${deletingSingleSource.name}`);
+      setSources((prev) =>
+        prev.filter((s) => s.id !== deletingSingleSource.id),
+      );
+      setSelectedSourceIds((prev) =>
+        prev.filter((id) => id !== deletingSingleSource.id),
+      );
+      setDeletingSingleSource(null);
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Không thể xóa tài liệu",
       );
+    } finally {
+      setIsDeletingSources(false);
     }
+  };
+
+  const formatMimeType = (mimeType: string, fileName: string) => {
+    const lower = fileName.toLowerCase();
+    if (
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+      lower.endsWith(".xlsx")
+    ) {
+      return "Excel (.xlsx)";
+    }
+    if (mimeType === "application/vnd.ms-excel" || lower.endsWith(".xls")) {
+      return "Excel (.xls)";
+    }
+    if (mimeType === "application/pdf") return "PDF";
+    if (mimeType === "application/json") return "JSON";
+    if (mimeType === "text/csv") return "CSV";
+    if (mimeType === "text/markdown" || mimeType === "text/plain")
+      return "Văn bản";
+    if (mimeType.startsWith("image/")) return "Hình ảnh";
+    return mimeType;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -329,8 +400,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Tải lên đề thi, giáo trình, ảnh chụp tài liệu (PDF, PNG, JPEG) hoặc
-          file JSON câu hỏi để tạo bài kiểm tra.
+          Tải lên đề thi, giáo trình, ảnh chụp tài liệu (PDF, PNG, JPEG), file
+          Excel (.xlsx, .xls), JSON hoặc CSV để tạo bài kiểm tra.
         </p>
       </header>
 
@@ -350,14 +421,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Kéo thả tài liệu vào đây hoặc chọn từ máy
           </h2>
           <p className="mt-2 text-sm font-medium text-foreground/80">
-            Hỗ trợ file PDF, JSON hoặc ảnh (PNG, JPEG, WebP) dung lượng tối đa
-            10MB.
+            Hỗ trợ file Excel (.xlsx, .xls), PDF, JSON, CSV, Markdown hoặc ảnh
+            (PNG, JPEG, WebP) dung lượng tối đa 10MB.
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.json,.csv,.txt,.md,application/json,text/csv,text/plain,text/markdown,image/png,image/jpeg,image/webp"
+            accept=".xlsx,.xls,.pdf,.json,.csv,.txt,.md,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv,text/plain,text/markdown,image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"
@@ -435,15 +506,27 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                   : "Chọn tất cả"}
               </Button>
               {selectedSourceIds.length > 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleOpenCreateLibrary}
-                  className="bg-primary text-black border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
-                >
-                  <Sparkles className="mr-1.5 h-4 w-4" />
-                  Tạo thư viện từ {selectedSourceIds.length} tài liệu đã chọn
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setIsDeleteConfirmOpen(true)}
+                    className="border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <Trash2 className="mr-1.5 h-4 w-4" />
+                    Xóa {selectedSourceIds.length} tài liệu đã chọn
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleOpenCreateLibrary}
+                    className="bg-primary text-black border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                  >
+                    <Sparkles className="mr-1.5 h-4 w-4" />
+                    Tạo thư viện từ {selectedSourceIds.length} tài liệu đã chọn
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -488,7 +571,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                   </CardTitle>
                   <CardDescription className="text-xs font-medium text-foreground/70">
                     Kích thước: {formatFileSize(s.fileSize)} • Định dạng:{" "}
-                    {s.mimeType}
+                    {formatMimeType(s.mimeType, s.fileName)}
                   </CardDescription>
                 </CardHeader>
 
@@ -518,7 +601,9 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleDelete(s.id, s.fileName)}
+                    onClick={() =>
+                      setDeletingSingleSource({ id: s.id, name: s.fileName })
+                    }
                     className="h-8 w-8 border-2 border-foreground hover:bg-destructive hover:text-white"
                     title="Xóa tài liệu"
                   >
@@ -605,6 +690,82 @@ export function ImportClient({ initialSources }: ImportClientProps) {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Xác nhận xóa tài liệu đã chọn
+            </DialogTitle>
+            <DialogDescription className="font-medium text-foreground/80">
+              Bạn có chắc chắn muốn xóa {selectedSourceIds.length} tài liệu đã
+              chọn không? Các tệp tin lưu trên kho lưu trữ sẽ bị xóa vĩnh viễn.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingSources}
+              onClick={() => setIsDeleteConfirmOpen(false)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isDeletingSources}
+              onClick={handleDeleteSelectedSources}
+              className="border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              {isDeletingSources ? "Đang xóa..." : "Xóa vĩnh viễn"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Single Delete Confirm Dialog */}
+      <Dialog
+        open={!!deletingSingleSource}
+        onOpenChange={(open) => !open && setDeletingSingleSource(null)}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Xóa tài liệu
+            </DialogTitle>
+            <DialogDescription className="font-medium text-foreground/80">
+              Bạn có chắc chắn muốn xóa tài liệu &quot;
+              {deletingSingleSource?.name}&quot; không? Hành động này không thể
+              hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingSources}
+              onClick={() => setDeletingSingleSource(null)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isDeletingSources}
+              onClick={handleConfirmSingleDelete}
+              className="border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              {isDeletingSources ? "Đang xóa..." : "Xác nhận xóa"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

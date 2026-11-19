@@ -55,7 +55,10 @@ export interface SettingsClientProps {
   embedded?: boolean;
 }
 
-export function SettingsClient({ user, embedded = false }: SettingsClientProps) {
+export function SettingsClient({
+  user,
+  embedded = false,
+}: SettingsClientProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [name, setName] = React.useState(user.name || "");

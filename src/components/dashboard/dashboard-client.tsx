@@ -46,6 +46,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { toast } from "sonner";
 
 import {
   SettingsClient,
@@ -129,12 +130,31 @@ export function DashboardClient({
   // State
   const [libraries, setLibraries] =
     React.useState<LibraryItem[]>(initialLibraries);
-  const [sources] = React.useState<SourceItem[]>(
+  const [sources, setSources] = React.useState<SourceItem[]>(
     initialSources.length > 0
       ? initialSources
       : (availableSources as unknown as SourceItem[]),
   );
-  const [attempts] = React.useState<AttemptItem[]>(initialAttempts);
+  const [attempts, setAttempts] =
+    React.useState<AttemptItem[]>(initialAttempts);
+
+  // Source selection and deletion states
+  const [selectedDashboardSourceIds, setSelectedDashboardSourceIds] =
+    React.useState<string[]>([]);
+  const [deletingDashboardSource, setDeletingDashboardSource] =
+    React.useState<SourceItem | null>(null);
+  const [isDeleteSelectedSourcesOpen, setIsDeleteSelectedSourcesOpen] =
+    React.useState(false);
+  const [isDeletingSources, setIsDeletingSources] = React.useState(false);
+
+  // Attempt selection and deletion states
+  const [selectedDashboardAttemptIds, setSelectedDashboardAttemptIds] =
+    React.useState<string[]>([]);
+  const [deletingDashboardAttempt, setDeletingDashboardAttempt] =
+    React.useState<AttemptItem | null>(null);
+  const [isDeleteSelectedAttemptsOpen, setIsDeleteSelectedAttemptsOpen] =
+    React.useState(false);
+  const [isDeletingAttempts, setIsDeletingAttempts] = React.useState(false);
 
   const [search, setSearch] = React.useState("");
   const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc");
@@ -163,6 +183,167 @@ export function DashboardClient({
 
   // Quick Quiz Select Modal
   const [isQuizSelectOpen, setIsQuizSelectOpen] = React.useState(false);
+
+  // Handlers for Sources in Dashboard
+  const handleToggleDashboardSourceSelect = (id: string) => {
+    setSelectedDashboardSourceIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleSelectAllDashboardSources = () => {
+    if (selectedDashboardSourceIds.length === sources.length) {
+      setSelectedDashboardSourceIds([]);
+    } else {
+      setSelectedDashboardSourceIds(sources.map((s) => s.id));
+    }
+  };
+
+  const handleDeleteSelectedSources = async () => {
+    if (selectedDashboardSourceIds.length === 0) return;
+    setIsDeletingSources(true);
+    try {
+      const res = await fetch("/api/sources", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceIds: selectedDashboardSourceIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Xóa danh sách tài liệu thất bại.");
+      }
+      toast.success(
+        `Đã xóa ${data.count || selectedDashboardSourceIds.length} tài liệu thành công.`,
+      );
+      setSources((prev) =>
+        prev.filter((s) => !selectedDashboardSourceIds.includes(s.id)),
+      );
+      setSelectedDashboardSourceIds([]);
+      setIsDeleteSelectedSourcesOpen(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Lỗi khi xóa tài liệu.");
+    } finally {
+      setIsDeletingSources(false);
+    }
+  };
+
+  const handleConfirmSingleDeleteSource = async () => {
+    if (!deletingDashboardSource) return;
+    setIsDeletingSources(true);
+    try {
+      const res = await fetch(`/api/sources/${deletingDashboardSource.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Xóa thất bại");
+      }
+      toast.success(`Đã xóa tài liệu ${deletingDashboardSource.fileName}`);
+      setSources((prev) =>
+        prev.filter((s) => s.id !== deletingDashboardSource.id),
+      );
+      setSelectedDashboardSourceIds((prev) =>
+        prev.filter((id) => id !== deletingDashboardSource.id),
+      );
+      setDeletingDashboardSource(null);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Lỗi khi xóa tài liệu.");
+    } finally {
+      setIsDeletingSources(false);
+    }
+  };
+
+  // Handlers for Attempts in Dashboard
+  const handleToggleDashboardAttemptSelect = (id: string) => {
+    setSelectedDashboardAttemptIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleSelectAllDashboardAttempts = () => {
+    if (selectedDashboardAttemptIds.length === attempts.length) {
+      setSelectedDashboardAttemptIds([]);
+    } else {
+      setSelectedDashboardAttemptIds(attempts.map((a) => a.id));
+    }
+  };
+
+  const handleDeleteSelectedAttempts = async () => {
+    if (selectedDashboardAttemptIds.length === 0) return;
+    setIsDeletingAttempts(true);
+    try {
+      const res = await fetch("/api/attempts", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attemptIds: selectedDashboardAttemptIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Xóa lịch sử làm bài thất bại.");
+      }
+      toast.success(
+        `Đã xóa ${data.count || selectedDashboardAttemptIds.length} bài thi khỏi lịch sử.`,
+      );
+      setAttempts((prev) =>
+        prev.filter((a) => !selectedDashboardAttemptIds.includes(a.id)),
+      );
+      setSelectedDashboardAttemptIds([]);
+      setIsDeleteSelectedAttemptsOpen(false);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Lỗi xóa lịch sử làm bài.",
+      );
+    } finally {
+      setIsDeletingAttempts(false);
+    }
+  };
+
+  const handleConfirmSingleDeleteAttempt = async () => {
+    if (!deletingDashboardAttempt) return;
+    setIsDeletingAttempts(true);
+    try {
+      const res = await fetch(`/api/attempts/${deletingDashboardAttempt.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Xóa bài làm thất bại");
+      }
+      toast.success("Đã xóa bài làm thành công.");
+      setAttempts((prev) =>
+        prev.filter((a) => a.id !== deletingDashboardAttempt.id),
+      );
+      setSelectedDashboardAttemptIds((prev) =>
+        prev.filter((id) => id !== deletingDashboardAttempt.id),
+      );
+      setDeletingDashboardAttempt(null);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Lỗi khi xóa bài làm.");
+    } finally {
+      setIsDeletingAttempts(false);
+    }
+  };
+
+  const formatMimeBadge = (mimeType: string, fileName: string) => {
+    const lower = fileName.toLowerCase();
+    if (
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+      lower.endsWith(".xlsx")
+    ) {
+      return "Excel (.xlsx)";
+    }
+    if (mimeType === "application/vnd.ms-excel" || lower.endsWith(".xls")) {
+      return "Excel (.xls)";
+    }
+    if (mimeType === "application/pdf") return "PDF";
+    if (mimeType === "application/json") return "JSON";
+    if (mimeType === "text/csv") return "CSV";
+    if (mimeType === "text/markdown" || mimeType === "text/plain")
+      return "Văn bản";
+    if (mimeType.startsWith("image/")) return "Hình ảnh";
+    return mimeType;
+  };
 
   // Available completed sources for library import
   const completedSources = React.useMemo(() => {
@@ -387,8 +568,8 @@ export function DashboardClient({
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Hệ thống quản lý thư viện câu hỏi, bóc tách tài liệu và ôn luyện
-          kiểm tra.
+          Hệ thống quản lý thư viện câu hỏi, bóc tách tài liệu và ôn luyện kiểm
+          tra.
         </p>
       </header>
 
@@ -854,19 +1035,48 @@ export function DashboardClient({
                 Tài liệu đã tải lên ({sources.length})
               </h2>
               <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                Tài liệu PDF, ảnh scan đề thi, file JSON và CSV đã đưa lên hệ
-                thống.
+                Tài liệu Excel (.xlsx, .xls), PDF, ảnh scan đề thi, JSON và CSV
+                đã đưa lên hệ thống.
               </p>
             </div>
-            <Button
-              asChild
-              className="bg-accent text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent/90"
-            >
-              <Link href="/import">
-                <Plus className="mr-2 h-4 w-4" />
-                Tải tài liệu mới
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {sources.length > 0 && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSelectAllDashboardSources}
+                    className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    {selectedDashboardSourceIds.length === sources.length
+                      ? "Bỏ chọn tất cả"
+                      : "Chọn tất cả"}
+                  </Button>
+                  {selectedDashboardSourceIds.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setIsDeleteSelectedSourcesOpen(true)}
+                      className="border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                    >
+                      <Trash2 className="mr-1.5 h-4 w-4" />
+                      Xóa {selectedDashboardSourceIds.length} tài liệu
+                    </Button>
+                  )}
+                </>
+              )}
+              <Button
+                asChild
+                className="bg-accent text-black font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent/90"
+              >
+                <Link href="/import">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Tải tài liệu mới
+                </Link>
+              </Button>
+            </div>
           </div>
 
           {sources.length === 0 ? (
@@ -880,8 +1090,8 @@ export function DashboardClient({
                     Chưa có tài liệu nào
                   </h3>
                   <p className="text-sm font-medium text-muted-foreground max-w-md">
-                    Tải lên file PDF, hình ảnh đề thi hoặc tệp JSON/CSV để tự
-                    động trích xuất thành ngân hàng câu hỏi.
+                    Tải lên file Excel (.xlsx, .xls), PDF, ảnh đề thi hoặc
+                    JSON/CSV để tự động trích xuất thành ngân hàng câu hỏi.
                   </p>
                 </div>
                 <Button
@@ -899,35 +1109,61 @@ export function DashboardClient({
               {sources.map((s) => (
                 <Card
                   key={s.id}
-                  className="flex flex-col justify-between border-2 border-foreground bg-card p-4 rounded shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                  className={`flex flex-col justify-between border-2 border-foreground p-4 rounded transition-all ${
+                    selectedDashboardSourceIds.includes(s.id)
+                      ? "border-primary bg-primary/10 shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                      : "bg-card shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                  }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <Badge
-                        variant="secondary"
-                        className="border border-foreground font-bold text-[10px] uppercase truncate max-w-[150px]"
-                      >
-                        {s.mimeType}
-                      </Badge>
-                      <Badge
-                        className={`text-[10px] font-black uppercase border border-foreground ${
-                          s.status === "COMPLETED"
-                            ? "bg-success text-black"
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedDashboardSourceIds.includes(s.id)}
+                          onChange={() =>
+                            handleToggleDashboardSourceSelect(s.id)
+                          }
+                          className="h-4 w-4 rounded border-2 border-foreground accent-primary cursor-pointer shrink-0"
+                          title="Chọn tài liệu này"
+                        />
+                        <Badge
+                          variant="secondary"
+                          className="border border-foreground font-bold text-[10px] uppercase truncate max-w-[140px]"
+                        >
+                          {formatMimeBadge(s.mimeType, s.fileName)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Badge
+                          className={`text-[10px] font-black uppercase border border-foreground ${
+                            s.status === "COMPLETED"
+                              ? "bg-success text-black"
+                              : s.status === "PROCESSING"
+                                ? "bg-warning text-black animate-pulse"
+                                : s.status === "FAILED"
+                                  ? "bg-destructive text-white"
+                                  : "bg-muted text-foreground"
+                          }`}
+                        >
+                          {s.status === "COMPLETED"
+                            ? "Hoàn thành"
                             : s.status === "PROCESSING"
-                              ? "bg-warning text-black animate-pulse"
+                              ? "Đang xử lý"
                               : s.status === "FAILED"
-                                ? "bg-destructive text-white"
-                                : "bg-muted text-foreground"
-                        }`}
-                      >
-                        {s.status === "COMPLETED"
-                          ? "Hoàn thành"
-                          : s.status === "PROCESSING"
-                            ? "Đang xử lý"
-                            : s.status === "FAILED"
-                              ? "Thất bại"
-                              : "Chờ xử lý"}
-                      </Badge>
+                                ? "Thất bại"
+                                : "Chờ xử lý"}
+                        </Badge>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setDeletingDashboardSource(s)}
+                          className="h-6 w-6 border border-foreground hover:bg-destructive hover:text-white shrink-0"
+                          title="Xóa tài liệu này"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                     <h3
                       className="mt-2 text-base font-black uppercase truncate flex items-center gap-1.5"
@@ -974,16 +1210,45 @@ export function DashboardClient({
 
         {/* -------------------- TAB 4: ATTEMPTS (LỊCH SỬ THI & REVIEW) -------------------- */}
         <TabsContent value="attempts" className="mt-6 space-y-6">
-          <div className="flex flex-col gap-2 border-b-2 border-foreground/20 pb-4">
-            <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
-              <Award className="h-6 w-6 text-success" />
-              Lịch sử làm bài &amp; Xem lại kết quả ({attempts.length})
-            </h2>
-            <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-              Toàn bộ các bài kiểm tra trắc nghiệm bạn đã tham gia. Nhấn vào
-              &quot;Xem lại kết quả&quot; để đối chiếu bảng câu hỏi và giải
-              thích chi tiết.
-            </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b-2 border-foreground/20 pb-4">
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                <Award className="h-6 w-6 text-success" />
+                Lịch sử làm bài &amp; Xem lại kết quả ({attempts.length})
+              </h2>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground">
+                Toàn bộ các bài kiểm tra trắc nghiệm bạn đã tham gia. Nhấn vào
+                &quot;Xem lại kết quả&quot; để đối chiếu bảng câu hỏi và giải
+                thích chi tiết.
+              </p>
+            </div>
+            {attempts.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSelectAllDashboardAttempts}
+                  className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                >
+                  {selectedDashboardAttemptIds.length === attempts.length
+                    ? "Bỏ chọn tất cả"
+                    : "Chọn tất cả"}
+                </Button>
+                {selectedDashboardAttemptIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setIsDeleteSelectedAttemptsOpen(true)}
+                    className="border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <Trash2 className="mr-1.5 h-4 w-4" />
+                    Xóa {selectedDashboardAttemptIds.length} bài thi đã chọn
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           {attempts.length === 0 ? (
@@ -1019,27 +1284,53 @@ export function DashboardClient({
                 return (
                   <Card
                     key={a.id}
-                    className="flex flex-col justify-between border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                    className={`flex flex-col justify-between border-3 border-foreground transition-all ${
+                      selectedDashboardAttemptIds.includes(a.id)
+                        ? "border-primary bg-primary/10 shadow-[5px_5px_0px_hsl(var(--shadow-color))]"
+                        : "bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                    }`}
                   >
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <Badge
-                          variant="secondary"
-                          className="border border-foreground font-bold text-xs uppercase"
-                        >
-                          {a.library.topic || "Trắc nghiệm"}
-                        </Badge>
-                        <Badge
-                          className={`border border-foreground font-black text-xs uppercase ${
-                            percentage >= 80
-                              ? "bg-success text-black"
-                              : percentage >= 50
-                                ? "bg-warning text-black"
-                                : "bg-destructive text-white"
-                          }`}
-                        >
-                          {percentage}% Đúng
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedDashboardAttemptIds.includes(a.id)}
+                            onChange={() =>
+                              handleToggleDashboardAttemptSelect(a.id)
+                            }
+                            className="h-4 w-4 rounded border-2 border-foreground accent-primary cursor-pointer shrink-0"
+                            title="Chọn bài thi này"
+                          />
+                          <Badge
+                            variant="secondary"
+                            className="border border-foreground font-bold text-xs uppercase"
+                          >
+                            {a.library.topic || "Trắc nghiệm"}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            className={`border border-foreground font-black text-xs uppercase ${
+                              percentage >= 80
+                                ? "bg-success text-black"
+                                : percentage >= 50
+                                  ? "bg-warning text-black"
+                                  : "bg-destructive text-white"
+                            }`}
+                          >
+                            {percentage}% Đúng
+                          </Badge>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setDeletingDashboardAttempt(a)}
+                            className="h-6 w-6 border border-foreground hover:bg-destructive hover:text-white shrink-0"
+                            title="Xóa bài làm này"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                       <CardTitle className="text-lg font-black uppercase line-clamp-1">
                         {a.library.name}
@@ -1438,6 +1729,166 @@ export function DashboardClient({
               className="border-2 border-foreground font-bold text-xs"
             >
               Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* -------------------- BULK DELETE SOURCES MODAL -------------------- */}
+      <Dialog
+        open={isDeleteSelectedSourcesOpen}
+        onOpenChange={setIsDeleteSelectedSourcesOpen}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase text-destructive flex items-center gap-2">
+              <Trash2 className="h-5 w-5" />
+              Xóa tài liệu đã chọn
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold">
+              Hành động này sẽ xóa {selectedDashboardSourceIds.length} tài liệu
+              đã chọn khỏi kho lưu trữ S3 và cơ sở dữ liệu. Không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingSources}
+              onClick={() => setIsDeleteSelectedSourcesOpen(false)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isDeletingSources}
+              onClick={handleDeleteSelectedSources}
+              className="bg-destructive text-white font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
+            >
+              {isDeletingSources ? "Đang xóa..." : "Xác nhận xóa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* -------------------- SINGLE DELETE SOURCE MODAL -------------------- */}
+      <Dialog
+        open={!!deletingDashboardSource}
+        onOpenChange={(open) => !open && setDeletingDashboardSource(null)}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase text-destructive flex items-center gap-2">
+              <Trash2 className="h-5 w-5" />
+              Xác nhận xóa tài liệu
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold">
+              Bạn có chắc chắn muốn xóa tài liệu &quot;
+              {deletingDashboardSource?.fileName}&quot; khỏi hệ thống không?
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingSources}
+              onClick={() => setDeletingDashboardSource(null)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isDeletingSources}
+              onClick={handleConfirmSingleDeleteSource}
+              className="bg-destructive text-white font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
+            >
+              {isDeletingSources ? "Đang xóa..." : "Xác nhận xóa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* -------------------- BULK DELETE ATTEMPTS MODAL -------------------- */}
+      <Dialog
+        open={isDeleteSelectedAttemptsOpen}
+        onOpenChange={setIsDeleteSelectedAttemptsOpen}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase text-destructive flex items-center gap-2">
+              <Trash2 className="h-5 w-5" />
+              Xóa lịch sử làm bài
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold">
+              Bạn có chắc chắn muốn xóa {selectedDashboardAttemptIds.length} bài
+              thi đã chọn khỏi lịch sử làm bài không? Điểm số và chi tiết câu
+              trả lời sẽ bị xóa vĩnh viễn.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingAttempts}
+              onClick={() => setIsDeleteSelectedAttemptsOpen(false)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isDeletingAttempts}
+              onClick={handleDeleteSelectedAttempts}
+              className="bg-destructive text-white font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
+            >
+              {isDeletingAttempts ? "Đang xóa..." : "Xác nhận xóa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* -------------------- SINGLE DELETE ATTEMPT MODAL -------------------- */}
+      <Dialog
+        open={!!deletingDashboardAttempt}
+        onOpenChange={(open) => !open && setDeletingDashboardAttempt(null)}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase text-destructive flex items-center gap-2">
+              <Trash2 className="h-5 w-5" />
+              Xóa lượt làm bài
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold">
+              Bạn có chắc chắn muốn xóa kết quả bài thi &quot;
+              {deletingDashboardAttempt?.library.name}&quot; làm lúc{" "}
+              {deletingDashboardAttempt &&
+                formatDate(deletingDashboardAttempt.startedAt)}{" "}
+              không?
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingAttempts}
+              onClick={() => setDeletingDashboardAttempt(null)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isDeletingAttempts}
+              onClick={handleConfirmSingleDeleteAttempt}
+              className="bg-destructive text-white font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/90"
+            >
+              {isDeletingAttempts ? "Đang xóa..." : "Xác nhận xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -2,12 +2,18 @@ import { describe, it, expect } from "vitest";
 import { uploadSourceInputSchema, MAX_FILE_SIZE } from "./source";
 
 describe("Source Upload Validation Schema", () => {
-  it("validates valid PDF and JSON files", () => {
+  it("validates valid PDF, JSON, CSV and Excel files", () => {
     const validDocs = [
       { fileName: "de_thi_toan.pdf", mimeType: "application/pdf" },
       { fileName: "questions.json", mimeType: "application/json" },
       { fileName: "template.csv", mimeType: "text/csv" },
       { fileName: "notes.md", mimeType: "text/markdown" },
+      {
+        fileName: "questions.xlsx",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      },
+      { fileName: "questions.xls", mimeType: "application/vnd.ms-excel" },
     ];
 
     for (const doc of validDocs) {

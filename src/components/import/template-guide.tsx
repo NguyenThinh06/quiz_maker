@@ -92,6 +92,62 @@ export function TemplateGuide() {
     toast.success(`Đã tải xuống file mẫu: ${filename}`);
   };
 
+  const handleDownloadExcel = async () => {
+    try {
+      const XLSX = await import("xlsx");
+      const data = [
+        [
+          "Câu hỏi",
+          "Loại câu",
+          "Lựa chọn A",
+          "Lựa chọn B",
+          "Lựa chọn C",
+          "Lựa chọn D",
+          "Đáp án đúng",
+          "Lời giải thích",
+        ],
+        [
+          "Thủ đô của Việt Nam là gì?",
+          "MULTIPLE_CHOICE",
+          "Hà Nội",
+          "TP. Hồ Chí Minh",
+          "Đà Nẵng",
+          "Cần Thơ",
+          "A",
+          "Hà Nội là thủ đô của Việt Nam.",
+        ],
+        [
+          "Mặt trời mọc ở hướng Tây đúng hay sai?",
+          "TRUE_FALSE",
+          "Đúng",
+          "Sai",
+          "",
+          "",
+          "false",
+          "Mặt trời mọc ở hướng Đông.",
+        ],
+        [
+          "H2O là công thức hóa học của nước nguyên chất.",
+          "TRUE_FALSE",
+          "Đúng",
+          "Sai",
+          "",
+          "",
+          "true",
+          "H2O gồm 2 nguyên tử H và 1 nguyên tử O.",
+        ],
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Câu hỏi mẫu");
+      XLSX.writeFile(wb, "quiz_template.xlsx");
+      toast.success("Đã tải xuống file Excel (.xlsx) mẫu!");
+    } catch (err) {
+      console.error("Lỗi xuất file Excel:", err);
+      toast.error("Không thể tạo file Excel mẫu.");
+    }
+  };
+
   return (
     <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
       {/* Header */}
@@ -108,7 +164,7 @@ export function TemplateGuide() {
             </p>
           </div>
           <Badge className="border-2 border-foreground bg-secondary font-black text-xs uppercase">
-            Hỗ trợ 3 định dạng
+            Hỗ trợ Excel, CSV, JSON &amp; Markdown
           </Badge>
         </div>
 
@@ -144,7 +200,7 @@ export function TemplateGuide() {
             }`}
           >
             <FileSpreadsheet className="mr-1.5 h-4 w-4" />
-            Excel / CSV (.csv)
+            Excel / CSV (.xlsx, .csv)
           </Button>
 
           <Button
@@ -219,6 +275,15 @@ export function TemplateGuide() {
               >
                 <Copy className="mr-1.5 h-4 w-4" />
                 Sao chép CSV
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleDownloadExcel}
+                className="bg-success text-black border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-success/90"
+              >
+                <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+                Tải file Excel (.xlsx) mẫu
               </Button>
               <Button
                 type="button"
