@@ -43,9 +43,15 @@
   - Xây dựng trang Import tài liệu tại `src/app/import/page.tsx` và `src/components/import/import-client.tsx`.
   - Cập nhật access control cho `/import` và `/ocr`.
   - Cập nhật Dashboard client để giáo viên dễ dàng truy cập Import.
-- Đang dở: Mở PR vào `dev` và chờ review/merge.
+- Đang dở: Đã mở PR vào `dev` (https://github.com/NguyenThinh06/quiz_maker/pull/new/feature/import-upload) và chờ review/merge.
 - Test hiện tại:
+  - `npm run format:check`: PASS.
+  - `npm run lint`: PASS (0 warning).
+  - `npm run typecheck`: PASS.
   - `npm test`: PASS (53 passed across 9 test files).
+  - `npm run build`: PASS (định tuyến `/import`, `/api/sources`, `/api/sources/[id]`).
+  - `npm run test:e2e`: PASS (2/2 desktop & mobile).
+  - `docker compose --env-file .env.example config --quiet`: PASS.
 - Quyết định đã chốt:
   - Tài liệu tải lên S3 lưu với cấu trúc key `sources/{userId}/{uuid}_{filename}` tránh xung đột tên.
   - Metadata lưu contentType, sizeBytes, originalName trong bảng `sources`.
@@ -55,4 +61,5 @@
 ## Nhật ký bàn giao
 
 - 2026-11-20 02:00 +07: agy khởi tạo branch `feature/import-upload` từ `dev` (sau khi PR #6 `feature/question-manual` đã merge).
-- 2026-11-20 02:04 +07: agy hoàn tất upload S3 adapter, source service, API routes, giao diện kéo thả tài liệu và test. Sẵn sàng mở PR.
+- 2026-11-20 02:04 +07: agy hoàn tất upload S3 adapter, source service, API routes, giao diện kéo thả tài liệu và test.
+- 2026-11-20 02:05 +07: agy đẩy commit `0522cf4` lên nhánh `feature/import-upload` và tạo spec handoff hoàn tất. Sẵn sàng merge.
