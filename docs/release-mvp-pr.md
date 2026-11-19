@@ -33,6 +33,9 @@ Hoàn thành toàn diện các bước còn lại từ Bước 8 đến Bước 
 
 6. **Các cải tiến & bổ sung theo yêu cầu người dùng**:
    - **Tải lên tệp JSON chuẩn**: Cho phép tải lên tệp JSON câu hỏi và đáp án, tự động chuyển trạng thái `COMPLETED` để tạo thư viện ngay tức thì.
+   - **Mẫu tệp tin chuẩn (JSON, Excel/CSV, Markdown)**: Bổ sung khu vực hướng dẫn trực quan với 3 tab, xem trước cú pháp, nút sao chép nhanh và tải trực tiếp tệp mẫu `quiz_template.json`, `quiz_template.csv`, `quiz_template.md`.
+   - **Làm lại giao diện Đúng / Sai**: Thiết kế lại hoàn toàn lựa chọn câu hỏi Đúng / Sai thành 2 thẻ chọn to, rõ ràng với icon và badge chuẩn Neobrutalism, loại bỏ lỗi tràn chữ "TRU" / "FAL" và input đè lên chữ.
+   - **Nhập nhiều tài liệu vào một thư viện**: Hỗ trợ chọn nhiều tài liệu (checkbox) để gộp câu hỏi thành 1 thư viện mới trên Dashboard và trang Tải tài liệu, hoặc nhập thêm câu hỏi từ tài liệu đã có ngay trong trang thư viện.
    - **Đổi tên nút thân thiện**: Đổi nút "Tải tài liệu & OCR" thành "Tải tài liệu" trên toàn bộ trang chủ, Dashboard và Import.
    - **Tạo thư viện trực tiếp từ Dashboard**: Bổ sung bảng các tài liệu đã tải lên / OCR kèm nút "Tạo thư viện" ngay trên Dashboard.
    - **Quản lý cài đặt tài khoản người dùng (`/settings`)**: Trang hồ sơ cá nhân cho phép xem email, vai trò, ngày tạo tài khoản, thống kê số lượng tài nguyên đã tạo, cập nhật tên hiển thị và đăng xuất an toàn.
