@@ -2,14 +2,7 @@
 
 import * as React from "react";
 import { useFormStatus } from "react-dom";
-import {
-  RotateCw,
-  Shield,
-  User,
-  ShieldAlert,
-  AlertCircle,
-  Lock,
-} from "lucide-react";
+import { RotateCw, ShieldAlert, AlertCircle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,10 +18,7 @@ import { toast } from "sonner";
 
 interface LoginFormClientProps {
   onGoogleSignIn: () => Promise<void>;
-  onTeacherDemoSignIn: () => Promise<void>;
-  onAdminDemoSignIn: () => Promise<void>;
   error?: string;
-  isGoogleConfigured: boolean;
 }
 
 interface CaptchaChar {
@@ -78,42 +68,9 @@ function GoogleSubmitButton() {
   );
 }
 
-function TeacherDemoSubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      type="submit"
-      disabled={pending}
-      variant="outline"
-      className="w-full border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-    >
-      <User className="mr-1.5 h-4 w-4" />
-      {pending ? "Đang đăng nhập..." : "Giáo viên Demo"}
-    </Button>
-  );
-}
-
-function AdminDemoSubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      type="submit"
-      disabled={pending}
-      variant="outline"
-      className="w-full border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-    >
-      <Shield className="mr-1.5 h-4 w-4" />
-      {pending ? "Đang đăng nhập..." : "Admin Demo"}
-    </Button>
-  );
-}
-
 export function LoginFormClient({
   onGoogleSignIn,
-  onTeacherDemoSignIn,
-  onAdminDemoSignIn,
   error,
-  isGoogleConfigured,
 }: LoginFormClientProps) {
   const [captchaChars, setCaptchaChars] = React.useState<CaptchaChar[]>(() =>
     generateRandomCode(),
@@ -305,51 +262,12 @@ export function LoginFormClient({
         >
           <GoogleSubmitButton />
         </form>
-
-        {!isGoogleConfigured && (
-          <div className="border-2 border-dashed border-foreground/40 bg-muted/60 p-3 text-xs font-semibold text-foreground/80">
-            💡 <strong>Lưu ý chạy Local:</strong> Google OAuth đang dùng khóa
-            mẫu trong <code>.env</code>. Hãy dùng các nút{" "}
-            <strong>Đăng nhập nhanh</strong> bên dưới để sử dụng ngay mà không
-            cần tài khoản Google thật.
-          </div>
-        )}
-
-        {/* Quick Dev Login */}
-        <div className="border-t-2 border-dashed border-foreground/30 pt-4">
-          <span className="block text-center text-xs font-black uppercase text-muted-foreground mb-3">
-            Hoặc dùng tài khoản thử nghiệm nhanh (Local Dev)
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <form
-              action={onTeacherDemoSignIn}
-              onSubmit={(e) => {
-                if (!validateCaptchaOrNotify()) {
-                  e.preventDefault();
-                }
-              }}
-            >
-              <TeacherDemoSubmitButton />
-            </form>
-
-            <form
-              action={onAdminDemoSignIn}
-              onSubmit={(e) => {
-                if (!validateCaptchaOrNotify()) {
-                  e.preventDefault();
-                }
-              }}
-            >
-              <AdminDemoSubmitButton />
-            </form>
-          </div>
-        </div>
       </CardContent>
 
       <CardFooter className="border-t-2 border-foreground pt-4 text-center">
         <p className="w-full text-xs font-semibold text-muted-foreground flex items-center justify-center gap-1.5">
           <ShieldAlert className="h-3.5 w-3.5" />
-          Bảo mật phiên đăng nhập qua Auth.js và CAPTCHA xác thực.
+          Bảo mật phiên đăng nhập qua Google OAuth và CAPTCHA xác thực.
         </p>
       </CardFooter>
     </Card>

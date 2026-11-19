@@ -22,32 +22,10 @@ export default async function LoginPage({
     redirect(callbackUrl || "/dashboard");
   }
 
-  const isGoogleConfigured =
-    Boolean(process.env.AUTH_GOOGLE_ID) &&
-    !process.env.AUTH_GOOGLE_ID?.startsWith("local-");
-
   async function handleGoogleSignIn() {
     "use server";
     await signIn("google", {
       redirectTo: callbackUrl || "/dashboard",
-    });
-  }
-
-  async function handleTeacherDemoSignIn() {
-    "use server";
-    await signIn("dev-login", {
-      email: "giaovien@demo.local",
-      role: "USER",
-      redirectTo: callbackUrl || "/dashboard",
-    });
-  }
-
-  async function handleAdminDemoSignIn() {
-    "use server";
-    await signIn("dev-login", {
-      email: "admin@demo.local",
-      role: "ADMIN",
-      redirectTo: callbackUrl?.includes("/admin") ? callbackUrl : "/admin",
     });
   }
 
@@ -66,13 +44,7 @@ export default async function LoginPage({
         </Button>
       </div>
 
-      <LoginFormClient
-        onGoogleSignIn={handleGoogleSignIn}
-        onTeacherDemoSignIn={handleTeacherDemoSignIn}
-        onAdminDemoSignIn={handleAdminDemoSignIn}
-        error={error}
-        isGoogleConfigured={isGoogleConfigured}
-      />
+      <LoginFormClient onGoogleSignIn={handleGoogleSignIn} error={error} />
     </main>
   );
 }
