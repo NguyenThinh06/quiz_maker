@@ -14,6 +14,7 @@ jobs:
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       AUTH_URL: http://localhost:3000
+      DATABASE_URL: postgresql://quizmaker:local-postgres-example@localhost:5432/quizmaker
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
