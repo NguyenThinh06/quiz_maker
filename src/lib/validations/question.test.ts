@@ -1,0 +1,102 @@
+import { describe, it, expect } from "vitest";
+import { createQuestionSchema, updateQuestionSchema } from "./question";
+import { QuestionType } from "@prisma/client";
+
+describe("Question Validation Schemas", () => {
+  describe("createQuestionSchema", () => {
+    it("validates a standard multiple choice question", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Thủ đô của Việt Nam là gì?",
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "Hà Nội" },
+          { id: "B", text: "TP. Hồ Chí Minh" },
+          { id: "C", text: "Đà Nẵng" },
+          { id: "D", text: "Cần Thơ" },
+        ],
+        correctAnswer: "A",
+        explanation: "Hà Nội là thủ đô của nước CHXHCN Việt Nam.",
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("validates a true/false question", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Mặt trời mọc ở hướng Đông.",
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "true", text: "Đúng" },
+          { id: "false", text: "Sai" },
+        ],
+        correctAnswer: "true",
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("fails when correctAnswer does not match any option ID", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Câu hỏi test",
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "Lựa chọn 1" },
+          { id: "B", text: "Lựa chọn 2" },
+        ],
+        correctAnswer: "C", // Invalid, not in options
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].message).toContain(
+          "Đáp án đúng phải trùng khớp",
+        );
+      }
+    });
+
+    it("fails when there are fewer than 2 options", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Câu hỏi test",
+        options: [{ id: "A", text: "Chỉ 1 lựa chọn" }],
+        correctAnswer: "A",
+      });
+
+      expect(result.success).toBe(false);
+    });
+
+    it("fails when question text is empty", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "   ",
+        options: [
+          { id: "A", text: "Opt 1" },
+          { id: "B", text: "Opt 2" },
+        ],
+        correctAnswer: "A",
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("updateQuestionSchema", () => {
+    it("allows updating only text", () => {
+      const result = updateQuestionSchema.safeParse({
+        text: "Nội dung câu hỏi cập nhật mới",
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("fails if both options and correctAnswer are provided but do not match", () => {
+      const result = updateQuestionSchema.safeParse({
+        options: [
+          { id: "A", text: "Opt 1" },
+          { id: "B", text: "Opt 2" },
+        ],
+        correctAnswer: "Z",
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
+});
