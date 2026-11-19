@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { getAttemptDetails } from "./results.service";
+import {
+  getAttemptDetails,
+  deleteAttempt,
+  deleteAttempts,
+  NotFoundError,
+  ForbiddenError,
+} from "./results.service";
 import { prisma } from "@/lib/db/prisma";
 
 describe("results.service", () => {
@@ -54,5 +60,55 @@ describe("results.service", () => {
     await expect(getAttemptDetails("attempt1", "my_user")).rejects.toThrow(
       "Bạn không có quyền xem kết quả này.",
     );
+  });
+
+  it("deleteAttempt deletes attempt when owned by user", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
+      id: "att-1",
+      userId: "user-1",
+    } as never);
+    vi.spyOn(prisma.attempt, "delete").mockResolvedValueOnce({
+      id: "att-1",
+    } as never);
+
+    const res = await deleteAttempt("att-1", "user-1");
+    expect(res.id).toBe("att-1");
+    expect(prisma.attempt.delete).toHaveBeenCalledWith({
+      where: { id: "att-1" },
+    });
+  });
+
+  it("deleteAttempt throws NotFoundError when attempt does not exist", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce(null);
+
+    await expect(deleteAttempt("att-missing", "user-1")).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+
+  it("deleteAttempt throws ForbiddenError when user does not own attempt", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
+      id: "att-1",
+      userId: "user-2",
+    } as never);
+
+    await expect(deleteAttempt("att-1", "user-1")).rejects.toThrow(
+      ForbiddenError,
+    );
+  });
+
+  it("deleteAttempts bulk deletes attempts for user", async () => {
+    vi.spyOn(prisma.attempt, "deleteMany").mockResolvedValueOnce({
+      count: 3,
+    } as never);
+
+    const res = await deleteAttempts(["att-1", "att-2", "att-3"], "user-1");
+    expect(res.count).toBe(3);
+    expect(prisma.attempt.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ["att-1", "att-2", "att-3"] },
+        userId: "user-1",
+      },
+    });
   });
 });

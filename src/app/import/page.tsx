@@ -4,9 +4,9 @@ import { getSourcesByUser } from "@/services/source.service";
 import { ImportClient } from "@/components/import/import-client";
 
 export const metadata = {
-  title: "Nhập tài liệu & OCR - Quiz Maker",
+  title: "Tải tài liệu - Quiz Maker",
   description:
-    "Tải lên tài liệu PDF hoặc hình ảnh để nhận dạng văn bản và tạo bài kiểm tra.",
+    "Tải lên tài liệu PDF, hình ảnh hoặc tệp JSON để tạo bài kiểm tra.",
 };
 
 export default async function ImportPage() {

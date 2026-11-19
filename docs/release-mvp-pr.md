@@ -31,6 +31,20 @@ Hoàn thành toàn diện các bước còn lại từ Bước 8 đến Bước 
    - Trang đăng nhập `/login` hỗ trợ Google OAuth và chế độ đăng nhập tài khoản thử nghiệm nhanh (Local Dev Login).
    - Hoàn thiện `README.md` và `CHANGELOG.md` chuẩn Keep a Changelog.
 
+6. **Các cải tiến & bổ sung theo yêu cầu người dùng**:
+   - **Tải lên tệp JSON chuẩn**: Cho phép tải lên tệp JSON câu hỏi và đáp án, tự động chuyển trạng thái `COMPLETED` để tạo thư viện ngay tức thì.
+   - **Mẫu tệp tin chuẩn (JSON, Excel/CSV, Markdown)**: Bổ sung khu vực hướng dẫn trực quan với 3 tab, xem trước cú pháp, nút sao chép nhanh và tải trực tiếp tệp mẫu `quiz_template.json`, `quiz_template.csv`, `quiz_template.md`.
+   - **Làm lại giao diện Đúng / Sai**: Thiết kế lại hoàn toàn lựa chọn câu hỏi Đúng / Sai thành 2 thẻ chọn to, rõ ràng với icon và badge chuẩn Neobrutalism, loại bỏ lỗi tràn chữ "TRU" / "FAL" và input đè lên chữ.
+   - **Nhập nhiều tài liệu vào một thư viện**: Hỗ trợ chọn nhiều tài liệu (checkbox) để gộp câu hỏi thành 1 thư viện mới trên Dashboard và trang Tải tài liệu, hoặc nhập thêm câu hỏi từ tài liệu đã có ngay trong trang thư viện.
+   - **Đổi tên nút thân thiện**: Đổi nút "Tải tài liệu & OCR" thành "Tải tài liệu" trên toàn bộ trang chủ, Dashboard và Import.
+   - **Tạo thư viện trực tiếp từ Dashboard**: Bổ sung bảng các tài liệu đã tải lên / OCR kèm nút "Tạo thư viện" ngay trên Dashboard.
+   - **Đổi tên & Nâng cấp trang Cài đặt (`/settings`)**:
+     - Đổi tên từ "Cài đặt tài khoản" thành "Cài đặt" thống nhất toàn hệ thống.
+     - **Cài đặt chế độ nền Sáng / Tối**: Tích hợp Theme Switcher (Sáng / Tối / Tự động theo hệ thống) với hiệu ứng circular reveal và biến CSS Neobrutalism.
+     - **Thông tin người dùng**: Cập nhật tên hiển thị, xem email liên kết, vai trò hệ thống và thống kê hoạt động.
+     - **Panel Quản trị viên (Admin Panel)**: Dành riêng cho tài khoản có vai trò `ADMIN`, tích hợp tính năng **Phân quyền** (thay đổi vai trò giữa Giáo viên và Quản trị viên), **Kiểm soát người dùng** (Khóa/Mở khóa tài khoản) và bộ lọc tìm kiếm người dùng.
+     - **Đăng xuất**: Đăng xuất an toàn qua NextAuth.
+
 ## Kiểm thử
 
 - [x] `npm run format:check` (100% Prettier)

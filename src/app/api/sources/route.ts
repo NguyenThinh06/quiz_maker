@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth/auth";
 import {
   uploadAndCreateSource,
   getSourcesByUser,
+  deleteSources,
 } from "@/services/source.service";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from "@/lib/validations/source";
 
@@ -46,16 +47,33 @@ export async function POST(request: Request) {
       ? libraryId.trim()
       : undefined;
 
+  let mimeType = file.type;
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith(".json")) {
+    mimeType = "application/json";
+  } else if (lowerName.endsWith(".csv")) {
+    mimeType = "text/csv";
+  } else if (lowerName.endsWith(".md")) {
+    mimeType = "text/markdown";
+  } else if (lowerName.endsWith(".txt")) {
+    mimeType = "text/plain";
+  } else if (lowerName.endsWith(".xlsx")) {
+    mimeType =
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  } else if (lowerName.endsWith(".xls")) {
+    mimeType = "application/vnd.ms-excel";
+  }
+
   // Validate mime type
   if (
     !ALLOWED_MIME_TYPES.includes(
-      file.type as (typeof ALLOWED_MIME_TYPES)[number],
+      mimeType as (typeof ALLOWED_MIME_TYPES)[number],
     )
   ) {
     return NextResponse.json(
       {
         error:
-          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF hoặc hình ảnh (PNG, JPEG, WebP)",
+          "Định dạng file không hỗ trợ. Vui lòng tải lên file Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt)",
       },
       { status: 400 },
     );
@@ -76,7 +94,7 @@ export async function POST(request: Request) {
     const source = await uploadAndCreateSource(session.user.id, {
       fileName: file.name,
       fileSize: file.size,
-      mimeType: file.type as (typeof ALLOWED_MIME_TYPES)[number],
+      mimeType: mimeType as (typeof ALLOWED_MIME_TYPES)[number],
       libraryId: libraryIdStr,
       buffer,
     });
@@ -93,5 +111,31 @@ export async function POST(request: Request) {
       },
       { status: 500 },
     );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const sourceIds = Array.isArray(body?.sourceIds) ? body.sourceIds : [];
+
+    if (sourceIds.length === 0) {
+      return NextResponse.json(
+        { error: "Vui lòng chọn ít nhất 1 tài liệu để xóa" },
+        { status: 400 },
+      );
+    }
+
+    const result = await deleteSources(sourceIds, session.user.id);
+    return NextResponse.json({ success: true, count: result.count });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Lỗi xóa danh sách tài liệu.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

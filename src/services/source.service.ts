@@ -1,6 +1,7 @@
 import { prisma, SourceStatus } from "@/lib/db/prisma";
 import { uploadToStorage, deleteFromStorage } from "@/lib/storage/s3";
 import { getLibraryById } from "@/services/library.service";
+import * as XLSX from "xlsx";
 import {
   uploadSourceInputSchema,
   type UploadSourceInput,
@@ -37,6 +38,47 @@ export async function uploadAndCreateSource(
   // Upload to MinIO/S3
   await uploadToStorage(fileKey, buffer, mimeType);
 
+  const isExcel =
+    mimeType ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    mimeType === "application/vnd.ms-excel" ||
+    fileName.toLowerCase().endsWith(".xlsx") ||
+    fileName.toLowerCase().endsWith(".xls");
+
+  const isTextBased =
+    mimeType === "application/json" ||
+    mimeType === "text/csv" ||
+    mimeType === "text/plain" ||
+    mimeType === "text/markdown";
+
+  let rawText: string | null = null;
+  let status: SourceStatus = SourceStatus.PENDING;
+
+  if (isExcel) {
+    try {
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      const sheetsCsv: string[] = [];
+      for (const sheetName of workbook.SheetNames) {
+        const sheet = workbook.Sheets[sheetName];
+        if (sheet) {
+          const csv = XLSX.utils.sheet_to_csv(sheet).trim();
+          if (csv) {
+            sheetsCsv.push(csv);
+          }
+        }
+      }
+      rawText = sheetsCsv.join("\n\n");
+      status = SourceStatus.COMPLETED;
+    } catch (err) {
+      console.warn("Could not parse excel file with XLSX:", err);
+      rawText = null;
+      status = SourceStatus.FAILED;
+    }
+  } else if (isTextBased) {
+    rawText = buffer.toString("utf-8");
+    status = SourceStatus.COMPLETED;
+  }
+
   // Create database record
   return prisma.source.create({
     data: {
@@ -46,7 +88,8 @@ export async function uploadAndCreateSource(
       fileKey,
       fileSize,
       mimeType,
-      status: SourceStatus.PENDING,
+      rawText,
+      status,
     },
   });
 }
@@ -98,4 +141,34 @@ export async function deleteSource(sourceId: string, userId: string) {
   return prisma.source.delete({
     where: { id: sourceId },
   });
+}
+
+export async function deleteSources(
+  sourceIds: string[],
+  userId: string,
+): Promise<{ count: number }> {
+  const sources = await prisma.source.findMany({
+    where: {
+      id: { in: sourceIds },
+      userId,
+    },
+    select: { id: true, fileKey: true },
+  });
+
+  for (const source of sources) {
+    try {
+      await deleteFromStorage(source.fileKey);
+    } catch (err) {
+      console.warn(`Failed to delete S3 file ${source.fileKey}:`, err);
+    }
+  }
+
+  const result = await prisma.source.deleteMany({
+    where: {
+      id: { in: sourceIds },
+      userId,
+    },
+  });
+
+  return { count: result.count };
 }

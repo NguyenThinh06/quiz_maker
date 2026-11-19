@@ -6,6 +6,7 @@ describe("Route Access Control & Authorization", () => {
   describe("Public routes", () => {
     it("allows unauthenticated visitors to access public routes", () => {
       expect(evaluateRouteAccess("/", null)).toEqual({ allow: true });
+      expect(evaluateRouteAccess("/dashboard", null)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/login", undefined)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/api/health", null)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/api/auth/session", null)).toEqual({
@@ -16,12 +17,12 @@ describe("Route Access Control & Authorization", () => {
 
   describe("Protected user routes", () => {
     const protectedPaths = [
-      "/dashboard",
-      "/dashboard/settings",
       "/library",
       "/library/new",
       "/library/123",
       "/quiz/take/456",
+      "/settings",
+      "/import",
     ];
 
     it("redirects unauthenticated visitors to /login with callbackUrl", () => {

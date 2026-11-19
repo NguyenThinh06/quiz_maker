@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { ensureAdmin, setUserBlockStatus } from "./admin.service";
+import {
+  ensureAdmin,
+  setUserBlockStatus,
+  updateUserRole,
+} from "./admin.service";
 import { prisma, Role } from "@/lib/db/prisma";
 
 describe("admin.service", () => {
@@ -59,5 +63,38 @@ describe("admin.service", () => {
 
     const updated = await setUserBlockStatus("admin-1", "user-2", true);
     expect(updated.isBlocked).toBe(true);
+  });
+
+  it("updateUserRole prevents admin from demoting themselves", async () => {
+    vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
+      id: "admin-1",
+      role: Role.ADMIN,
+      isBlocked: false,
+    } as never);
+
+    await expect(
+      updateUserRole("admin-1", "admin-1", Role.USER),
+    ).rejects.toThrow("Không thể tự hạ quyền quản trị viên của chính mình.");
+  });
+
+  it("updateUserRole successfully updates role of target user", async () => {
+    vi.spyOn(prisma.user, "findUnique")
+      .mockResolvedValueOnce({
+        id: "admin-1",
+        role: Role.ADMIN,
+        isBlocked: false,
+      } as never)
+      .mockResolvedValueOnce({
+        id: "user-2",
+        role: Role.USER,
+      } as never);
+
+    vi.spyOn(prisma.user, "update").mockResolvedValueOnce({
+      id: "user-2",
+      role: Role.ADMIN,
+    } as never);
+
+    const updated = await updateUserRole("admin-1", "user-2", Role.ADMIN);
+    expect(updated.role).toBe(Role.ADMIN);
   });
 });

@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 export const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "application/json",
+  "text/csv",
+  "text/plain",
+  "text/markdown",
 ] as const;
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -19,7 +20,7 @@ export const uploadSourceInputSchema = z.object({
     .max(MAX_FILE_SIZE, "File không được vượt quá 10MB"),
   mimeType: z.enum(ALLOWED_MIME_TYPES, {
     message:
-      "Định dạng file không hỗ trợ. Vui lòng tải lên PDF hoặc hình ảnh (PNG, JPEG, WebP)",
+      "Định dạng file không hỗ trợ. Vui lòng tải lên file Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt)",
   }),
   libraryId: z.string().trim().optional().nullable(),
 });
