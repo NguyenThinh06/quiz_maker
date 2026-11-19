@@ -1,0 +1,50 @@
+# chore/bootstrap
+
+## Spec
+
+- Mục tiêu: nền tảng chạy local và CI; chưa triển khai sản phẩm.
+- Phạm vi: cấu hình project Next.js App Router, TypeScript strict, Tailwind v4,
+  ESLint, Prettier, Vitest, Playwright; trang chủ và `/api/health`;
+  Docker Compose PostgreSQL và MinIO; `.env.example`, README, AGENTS,
+  workflow CI và tài liệu bootstrap. Được sửa package.json và globals.css.
+- Không gồm: DB schema, Google Auth, theme/component BoldKit, nghiệp vụ, OCR.
+- Nghiệm thu: install, format, lint, typecheck, unit, build và e2e smoke pass;
+  Compose hợp lệ; PR vào dev, có ảnh desktop/mobile, không tự merge.
+- Người điều hành đã cho phép tạo spec và khởi tạo repo ngày 2026-11-20.
+
+## Trạng thái
+
+- Agent hiện tại: codex
+- Nhánh: chore/bootstrap
+- Đã xong: nền tảng Next/TS/Tailwind, trang chủ, health, bộ test, CI,
+  Compose, env example, README, AGENTS và ảnh desktop/mobile.
+- Đang dở: Docker build/khởi động dịch vụ; publish nhánh và mở PR.
+- Test hiện tại: npm ci, format, lint, typecheck, unit (1), build,
+  e2e Chromium desktop/mobile (2) và Compose config đều pass.
+- Lệnh đã chạy: git status, git branch -a, git log --oneline -20;
+  git ls-remote; npm view để chọn phiên bản stable hiện hành.
+- Quyết định: Node 24 LTS cho CI; npm và lockfile; health là liveness,
+  không giả lập kiểm tra DB/storage. Chỉ trang chờ, chưa mở luồng nghiệp vụ.
+- Việc còn lại: xác nhận runtime Compose, publish, mở PR với nội dung
+  `docs/bootstrap-pr.md`, nhãn agent:codex, chờ CI và người điều hành merge.
+- Câu hỏi chưa giải quyết: Git HTTPS local chưa được xác thực; connector
+  create_tree trả 409 vì remote chưa có commit. Chưa có PR/CI GitHub.
+
+## Tiếp tục publish
+
+Người điều hành đăng nhập Git bằng `git credential-manager github login`.
+Sau đó Codex kiểm tra lại remote trước khi push. Nếu remote vẫn trống:
+
+```sh
+git push origin dev
+git push -u origin chore/bootstrap
+```
+
+Nhánh dev local chỉ trỏ tới commit rỗng khởi tạo, không có mã ứng dụng.
+Không push nhánh bootstrap vào dev/main. Nếu remote đã có commit mới, fetch
+và đồng bộ trước, không force push. Sau PR bootstrap phải chờ người điều hành
+merge; chưa bắt đầu db-schema khi bootstrap chưa tích hợp vào dev.
+
+## Nhật ký bàn giao
+
+- 2026-11-20: codex nhận task mới theo xác nhận của người điều hành.
