@@ -9,6 +9,7 @@ import {
   Trash2,
   Edit3,
   ArrowUpDown,
+  UploadCloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -205,16 +206,28 @@ export function DashboardClient({
             {userEmail || "Giáo viên"}).
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setErrorMessage("");
-            setIsCreateOpen(true);
-          }}
-          className="bg-primary text-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
-        >
-          <Plus className="mr-2 h-5 w-5" />
-          Tạo thư viện mới
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            asChild
+            variant="outline"
+            className="border-2 border-foreground font-bold shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+          >
+            <Link href="/import">
+              <UploadCloud className="mr-2 h-5 w-5" />
+              Nhập tài liệu &amp; OCR
+            </Link>
+          </Button>
+          <Button
+            onClick={() => {
+              setErrorMessage("");
+              setIsCreateOpen(true);
+            }}
+            className="bg-primary text-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+          >
+            <Plus className="mr-2 h-5 w-5" />
+            Tạo thư viện mới
+          </Button>
+        </div>
       </header>
 
       {/* Filter & Search Bar */}

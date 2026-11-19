@@ -41,6 +41,8 @@ export function evaluateRouteAccess(
   const isProtectedRoute =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/library") ||
+    pathname.startsWith("/import") ||
+    pathname.startsWith("/ocr") ||
     pathname.startsWith("/quiz");
 
   if (isProtectedRoute) {
