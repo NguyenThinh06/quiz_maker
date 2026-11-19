@@ -184,11 +184,23 @@ export function QuestionManagerClient({
     setQuestionText(q.text);
     setQuestionType(q.type);
 
-    const parsedOptions = Array.isArray(q.options)
-      ? (q.options as QuestionOptionItem[])
-      : [];
-    setOptions(parsedOptions);
-    setCorrectAnswer(q.correctAnswer);
+    if (q.type === QuestionType.TRUE_FALSE) {
+      const lower = (q.correctAnswer || "true").toLowerCase();
+      setCorrectAnswer(
+        lower.includes("f") || lower === "sai" ? "false" : "true",
+      );
+      setOptions([
+        { id: "true", text: "Đúng" },
+        { id: "false", text: "Sai" },
+      ]);
+    } else {
+      const parsedOptions = Array.isArray(q.options)
+        ? (q.options as QuestionOptionItem[])
+        : [];
+      setOptions(parsedOptions);
+      setCorrectAnswer(q.correctAnswer);
+    }
+
     setExplanation(q.explanation || "");
     setErrorMessage("");
     setIsOpenModal(true);
@@ -643,14 +655,14 @@ export function QuestionManagerClient({
                           ]);
                         }}
                         className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
-                          correctAnswer === "true"
+                          correctAnswer?.toLowerCase() === "true"
                             ? "border-foreground bg-success/20 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
                             : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         }`}
                       >
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
-                            correctAnswer === "true"
+                            correctAnswer?.toLowerCase() === "true"
                               ? "bg-foreground text-background"
                               : "bg-muted text-foreground"
                           }`}
@@ -660,7 +672,7 @@ export function QuestionManagerClient({
                         <div className="flex-1">
                           <div className="text-base font-black uppercase flex items-center gap-2">
                             <span>ĐÚNG (True)</span>
-                            {correctAnswer === "true" && (
+                            {correctAnswer?.toLowerCase() === "true" && (
                               <Badge className="bg-success text-foreground border border-foreground text-[10px] font-black uppercase">
                                 Đáp án đúng
                               </Badge>
@@ -683,14 +695,14 @@ export function QuestionManagerClient({
                           ]);
                         }}
                         className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
-                          correctAnswer === "false"
+                          correctAnswer?.toLowerCase() === "false"
                             ? "border-foreground bg-destructive/15 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
                             : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                         }`}
                       >
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
-                            correctAnswer === "false"
+                            correctAnswer?.toLowerCase() === "false"
                               ? "bg-foreground text-background"
                               : "bg-muted text-foreground"
                           }`}
@@ -700,7 +712,7 @@ export function QuestionManagerClient({
                         <div className="flex-1">
                           <div className="text-base font-black uppercase flex items-center gap-2">
                             <span>SAI (False)</span>
-                            {correctAnswer === "false" && (
+                            {correctAnswer?.toLowerCase() === "false" && (
                               <Badge className="bg-destructive text-white border border-foreground text-[10px] font-black uppercase">
                                 Đáp án đúng
                               </Badge>
@@ -730,7 +742,7 @@ export function QuestionManagerClient({
                             id={`opt-${opt.id}`}
                             className="border-2 border-foreground h-5 w-5"
                           />
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded border-2 border-foreground bg-foreground font-black text-white text-sm">
+                          <span className="flex min-w-8 h-8 px-2 shrink-0 items-center justify-center rounded border-2 border-foreground bg-foreground font-black text-white text-sm">
                             {opt.id}
                           </span>
                           <Input

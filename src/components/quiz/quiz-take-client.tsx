@@ -213,13 +213,18 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className={`flex h-7 w-7 items-center justify-center border-2 border-foreground text-xs font-black uppercase ${
+                    className={`flex min-w-7 h-7 px-1.5 items-center justify-center border-2 border-foreground text-xs font-black uppercase ${
                       isSelected
                         ? "bg-foreground text-background"
                         : "bg-muted text-foreground"
                     }`}
                   >
-                    {opt.id}
+                    {currentQuestion.type === "TRUE_FALSE"
+                      ? opt.id.toLowerCase() === "true" ||
+                        opt.id.toLowerCase() === "đúng"
+                        ? "Đ"
+                        : "S"
+                      : opt.id}
                   </span>
                   <span className="text-sm sm:text-base">{opt.text}</span>
                 </div>
