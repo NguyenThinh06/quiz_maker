@@ -1182,15 +1182,17 @@ export function DashboardClient({
 
             {/* Optional Source Import */}
             {completedSources.length > 0 && (
-              <div className="border-2 border-primary/60 bg-primary/10 p-3 rounded">
-                <div className="flex items-center justify-between pb-1.5">
+              <div className="border-2 border-foreground bg-muted p-3.5 rounded-lg space-y-2">
+                <div className="flex items-center justify-between pb-2 border-b border-foreground/15">
                   <label className="flex items-center gap-1.5 text-xs font-black uppercase text-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Sparkles className="h-4 w-4 text-foreground" />
                     Nhập câu hỏi từ tài liệu ({selectedSourceIds.length}/
                     {completedSources.length})
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       if (
                         selectedSourceIds.length === completedSources.length
@@ -1200,18 +1202,18 @@ export function DashboardClient({
                         setSelectedSourceIds(completedSources.map((s) => s.id));
                       }
                     }}
-                    className="text-[11px] font-bold text-primary underline hover:text-primary/80"
+                    className="h-6 px-2 text-[11px] font-bold border border-foreground"
                   >
                     {selectedSourceIds.length === completedSources.length
-                      ? "Bỏ chọn tất cả"
+                      ? "Bỏ chọn"
                       : "Chọn tất cả"}
-                  </button>
+                  </Button>
                 </div>
                 <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                   {completedSources.map((s) => (
                     <label
                       key={s.id}
-                      className="flex items-center gap-2 p-1.5 border border-foreground/30 bg-background rounded text-xs cursor-pointer hover:bg-accent/40"
+                      className="flex items-center gap-2.5 p-2 border border-foreground/25 bg-card rounded text-xs cursor-pointer hover:bg-accent/20 transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -1228,7 +1230,7 @@ export function DashboardClient({
                         className="h-4 w-4 rounded border-2 border-foreground accent-primary"
                       />
                       <span
-                        className="truncate font-semibold flex-1"
+                        className="truncate font-bold flex-1 text-foreground"
                         title={s.fileName}
                       >
                         {s.fileName}

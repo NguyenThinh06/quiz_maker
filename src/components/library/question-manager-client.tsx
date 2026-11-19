@@ -916,7 +916,7 @@ export function QuestionManagerClient({
                           );
                         }
                       }}
-                      className="text-xs font-black uppercase text-primary hover:underline cursor-pointer"
+                      className="text-xs font-black uppercase text-foreground hover:underline cursor-pointer"
                     >
                       {selectedSourceIds.length === availableSources.length
                         ? "Bỏ chọn tất cả"

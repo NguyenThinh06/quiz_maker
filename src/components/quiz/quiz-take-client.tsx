@@ -10,9 +10,13 @@ import {
   Clock,
   Info,
   ListChecks,
+  Play,
+  Shuffle,
+  GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
@@ -35,27 +39,101 @@ interface QuizTakeClientProps {
   userEmail?: string | null;
 }
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const result = [...arr];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
   const router = useRouter();
+
+  // Pre-exam setup states
+  const [isStarted, setIsStarted] = React.useState<boolean>(false);
+  const [timeLimitMinutes, setTimeLimitMinutes] = React.useState<number>(15);
+  const [customMinutesInput, setCustomMinutesInput] = React.useState<string>("15");
+  const [isCustomTime, setIsCustomTime] = React.useState<boolean>(false);
+  const [shuffleQuestions, setShuffleQuestions] = React.useState<boolean>(true);
+  const [shuffleOptions, setShuffleOptions] = React.useState<boolean>(false);
+
+  // Active quiz states
+  const [activeQuestions, setActiveQuestions] =
+    React.useState<QuizQuestionSafe[]>(questions);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [activeQuestionIndex, setActiveQuestionIndex] = React.useState<number>(0);
   const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
-  const [startedAt] = React.useState<Date>(new Date());
+  const [startedAt, setStartedAt] = React.useState<Date>(new Date());
+  const [remainingSeconds, setRemainingSeconds] = React.useState<number>(0);
   const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0);
+  const [isTimeOutModalOpen, setIsTimeOutModalOpen] = React.useState<boolean>(false);
 
-  const totalQuestions = questions.length;
+  const totalQuestions = activeQuestions.length;
   const answeredCount = Object.keys(answers).length;
   const progressPercent = Math.round((answeredCount / totalQuestions) * 100);
 
-  // Timer interval
+  // Handle starting exam with options
+  const handleStartExam = () => {
+    let processed = [...questions];
+    if (shuffleQuestions) {
+      processed = shuffleArray(processed);
+    }
+    if (shuffleOptions) {
+      processed = processed.map((q) => {
+        if (q.type === "TRUE_FALSE") {
+          return q;
+        }
+        return {
+          ...q,
+          options: shuffleArray(q.options),
+        };
+      });
+    }
+
+    setActiveQuestions(processed);
+
+    const chosenMin = isCustomTime
+      ? parseInt(customMinutesInput, 10) || 15
+      : timeLimitMinutes;
+
+    setTimeLimitMinutes(chosenMin);
+
+    if (chosenMin > 0) {
+      setRemainingSeconds(chosenMin * 60);
+    } else {
+      setRemainingSeconds(0);
+      setElapsedSeconds(0);
+    }
+
+    setStartedAt(new Date());
+    setIsStarted(true);
+  };
+
+  // Timer effect
   React.useEffect(() => {
+    if (!isStarted) return;
+
     const timer = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
+      if (timeLimitMinutes > 0) {
+        setRemainingSeconds((prev) => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            setIsTimeOutModalOpen(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      } else {
+        setElapsedSeconds((prev) => prev + 1);
+      }
     }, 1000);
+
     return () => clearInterval(timer);
-  }, []);
+  }, [isStarted, timeLimitMinutes]);
 
   const formatTimer = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -109,8 +187,169 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
       setErrorMessage(message);
       setIsSubmitting(false);
       setIsConfirmOpen(false);
+      setIsTimeOutModalOpen(false);
     }
   };
+
+  // ==================== SCREEN 1: PRE-EXAM CONFIGURATION ====================
+  if (!isStarted) {
+    return (
+      <div className="mx-auto flex min-h-[85vh] max-w-2xl flex-col justify-center px-4 py-8">
+        <div className="rounded-2xl border-3 border-foreground bg-card p-6 sm:p-8 shadow-[6px_6px_0px_hsl(var(--shadow-color))] space-y-6">
+          {/* Title & Info */}
+          <div className="text-center space-y-2 border-b-2 border-foreground/20 pb-5">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <GraduationCap className="h-8 w-8 text-foreground" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+              {library.name}
+            </h1>
+            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+              {library.topic ? `Chuyên đề: ${library.topic} • ` : ""}
+              Tổng cộng {questions.length} câu hỏi • Thang điểm 10
+            </p>
+          </div>
+
+          {/* Setting 1: Time Limit (Chỉnh giờ) */}
+          <div className="space-y-3">
+            <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" />
+              Thời gian làm bài thi
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {[
+                { label: "Không giới hạn", val: 0 },
+                { label: "15 phút", val: 15 },
+                { label: "30 phút", val: 30 },
+                { label: "45 phút", val: 45 },
+                { label: "60 phút", val: 60 },
+                { label: "Tùy chỉnh", val: -1 },
+              ].map((item) => {
+                const isSelected =
+                  item.val === -1
+                    ? isCustomTime
+                    : !isCustomTime && timeLimitMinutes === item.val;
+
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      if (item.val === -1) {
+                        setIsCustomTime(true);
+                      } else {
+                        setIsCustomTime(false);
+                        setTimeLimitMinutes(item.val);
+                      }
+                    }}
+                    className={`p-2.5 rounded border-2 border-foreground text-xs font-black transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-primary text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        : "bg-muted text-foreground hover:bg-accent/40 font-bold"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isCustomTime && (
+              <div className="flex items-center gap-2 pt-1">
+                <span className="text-xs font-bold text-muted-foreground">
+                  Số phút:
+                </span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={300}
+                  value={customMinutesInput}
+                  onChange={(e) => setCustomMinutesInput(e.target.value)}
+                  className="w-24 h-9 border-2 border-foreground font-black text-center"
+                />
+                <span className="text-xs font-bold">phút</span>
+              </div>
+            )}
+
+            <p className="text-[11px] font-medium text-muted-foreground">
+              {isCustomTime
+                ? `Đồng hồ sẽ đếm ngược ${customMinutesInput || 15} phút và tự động nộp bài khi hết giờ.`
+                : timeLimitMinutes > 0
+                  ? `Đồng hồ sẽ đếm ngược ${timeLimitMinutes} phút và tự động nộp bài khi hết giờ.`
+                  : "Thời gian không giới hạn, đồng hồ sẽ đếm xuôi để bạn theo dõi thời lượng làm bài."}
+            </p>
+          </div>
+
+          {/* Setting 2: Shuffle options (Xáo trộn câu) */}
+          <div className="space-y-3 border-t-2 border-foreground/15 pt-5">
+            <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+              <Shuffle className="h-4 w-4 text-primary" />
+              Tùy chọn xáo trộn đề thi
+            </label>
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-3 p-3 rounded-lg border-2 border-foreground bg-muted cursor-pointer hover:bg-accent/20 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={shuffleQuestions}
+                  onChange={(e) => setShuffleQuestions(e.target.checked)}
+                  className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                />
+                <div>
+                  <span className="text-xs sm:text-sm font-black block">
+                    Xáo trộn thứ tự câu hỏi
+                  </span>
+                  <span className="text-[11px] text-muted-foreground font-medium">
+                    Thứ tự các câu hỏi sẽ được đảo ngẫu nhiên trong mỗi lượt làm bài.
+                  </span>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-3 p-3 rounded-lg border-2 border-foreground bg-muted cursor-pointer hover:bg-accent/20 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={shuffleOptions}
+                  onChange={(e) => setShuffleOptions(e.target.checked)}
+                  className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                />
+                <div>
+                  <span className="text-xs sm:text-sm font-black block">
+                    Xáo trộn thứ tự đáp án (A, B, C, D)
+                  </span>
+                  <span className="text-[11px] text-muted-foreground font-medium">
+                    Vị trí các lựa chọn trong từng câu trắc nghiệm sẽ được đảo ngẫu nhiên.
+                  </span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* Actions: Start & Cancel */}
+          <div className="border-t-2 border-foreground/15 pt-5 flex flex-col sm:flex-row items-center gap-3">
+            <Button
+              asChild
+              variant="outline"
+              className="w-full sm:w-auto border-2 border-foreground font-bold"
+            >
+              <Link href={`/library/${library.id}`}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại thư viện
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              onClick={handleStartExam}
+              className="w-full sm:flex-1 bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-5 text-sm"
+            >
+              <Play className="mr-2 h-4 w-4 fill-current" />
+              Bắt đầu làm bài thi
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== SCREEN 2: ACTIVE EXAM ====================
+  const isTimeUrgent = timeLimitMinutes > 0 && remainingSeconds <= 300;
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -140,13 +379,23 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
         </div>
 
         {/* Live Timer Pill */}
-        <div className="flex items-center gap-2 border-2 border-foreground bg-card px-3.5 py-1.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-          <Clock className="h-4 w-4 text-primary" />
-          <span className="text-xs font-bold text-muted-foreground uppercase">
-            Thời gian:
+        <div
+          className={`flex items-center gap-2 border-2 border-foreground px-3.5 py-1.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
+            isTimeUrgent
+              ? "bg-destructive/20 text-destructive animate-pulse"
+              : "bg-card"
+          }`}
+        >
+          <Clock
+            className={`h-4 w-4 ${isTimeUrgent ? "text-destructive" : "text-primary"}`}
+          />
+          <span className="text-xs font-bold uppercase">
+            {timeLimitMinutes > 0 ? "Còn lại:" : "Thời gian:"}
           </span>
           <span className="font-mono text-sm sm:text-base font-black">
-            {formatTimer(elapsedSeconds)}
+            {timeLimitMinutes > 0
+              ? formatTimer(remainingSeconds)
+              : formatTimer(elapsedSeconds)}
           </span>
         </div>
       </header>
@@ -166,9 +415,9 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               </span>
             </div>
 
-            {/* 5-Column Question Grid (Matching reference layout) */}
+            {/* 5-Column Question Grid */}
             <div className="grid grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
-              {questions.map((q, idx) => {
+              {activeQuestions.map((q, idx) => {
                 const isAnswered = !!answers[q.id];
                 const isActive = activeQuestionIndex === idx;
 
@@ -234,7 +483,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
 
         {/* ==================== RIGHT COLUMN: CONTINUOUS EXAM PAPER ==================== */}
         <main className="lg:col-span-8 xl:col-span-8 space-y-6">
-          {/* Top Info Banner (Matching prerequisite alert in user's image) */}
+          {/* Top Info Banner */}
           <div className="rounded-lg border-2 border-foreground bg-card p-4 shadow-[3px_3px_0px_hsl(var(--shadow-color))] flex items-start gap-3.5">
             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm font-medium leading-relaxed">
@@ -264,7 +513,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
 
           {/* Continuous Questions List */}
           <div className="space-y-8">
-            {questions.map((q, idx) => {
+            {activeQuestions.map((q, idx) => {
               const selectedOptId = answers[q.id];
 
               return (
@@ -321,7 +570,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
                           className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded-lg border-2 border-foreground transition-all cursor-pointer ${
                             isSelected
                               ? "bg-primary/20 border-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                              : "bg-background hover:bg-muted/70 font-semibold"
+                              : "bg-background hover:bg-muted font-semibold"
                           }`}
                         >
                           {/* Radio Round Icon */}
@@ -422,6 +671,35 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               className="bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
               {isSubmitting ? "Đang chấm điểm..." : "Xác nhận nộp bài"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Time Out Alert Dialog */}
+      <Dialog open={isTimeOutModalOpen} onOpenChange={setIsTimeOutModalOpen}>
+        <DialogContent className="border-3 border-foreground bg-background shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2 text-destructive">
+              <Clock className="h-6 w-6 text-destructive" />
+              Đã hết thời gian làm bài!
+            </DialogTitle>
+            <DialogDescription className="font-medium text-sm pt-2">
+              Thời gian quy định cho bài thi đã kết thúc. Hệ thống sẽ tiến hành
+              chấm điểm dựa trên các câu trả lời bạn đã chọn (
+              <strong>{answeredCount}</strong> /{" "}
+              <strong>{totalQuestions}</strong> câu).
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="mt-4">
+            <Button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleSubmitQuiz}
+              className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              {isSubmitting ? "Đang chấm điểm..." : "Nộp bài và xem kết quả ngay"}
             </Button>
           </DialogFooter>
         </DialogContent>
