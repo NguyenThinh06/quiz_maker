@@ -420,11 +420,11 @@ export function DashboardClient({
             <div>
               <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
                 <Sparkles className="h-6 w-6 text-primary" />
-                Tài liệu đã tải lên &amp; Quét chữ ({availableSources.length})
+                Tài liệu đã tải lên ({availableSources.length})
               </h2>
               <p className="text-xs sm:text-sm font-medium text-foreground/80 mt-1">
-                Tài liệu đã xử lý OCR hoặc tải lên thành công. Bạn có thể chọn
-                để tạo thư viện bài thi.
+                Danh sách tài liệu đã tải lên. Bạn có thể chọn để tạo thư viện
+                bài thi.
               </p>
             </div>
             <div className="flex items-center gap-2">
