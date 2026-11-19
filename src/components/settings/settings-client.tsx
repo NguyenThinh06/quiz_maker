@@ -36,7 +36,7 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 
-interface UserProfile {
+export interface UserProfile {
   id: string;
   name: string | null;
   email: string | null;
@@ -50,11 +50,12 @@ interface UserProfile {
   };
 }
 
-interface SettingsClientProps {
+export interface SettingsClientProps {
   user: UserProfile;
+  embedded?: boolean;
 }
 
-export function SettingsClient({ user }: SettingsClientProps) {
+export function SettingsClient({ user, embedded = false }: SettingsClientProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [name, setName] = React.useState(user.name || "");
@@ -101,21 +102,29 @@ export function SettingsClient({ user }: SettingsClientProps) {
   };
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-4xl flex-col px-4 py-8 sm:px-6">
+    <div
+      className={
+        embedded
+          ? "w-full space-y-6"
+          : "mx-auto flex min-h-svh max-w-4xl flex-col px-4 py-8 sm:px-6"
+      }
+    >
       {/* Navigation Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-3 border-foreground pb-4">
         <div>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-          >
-            <Link href="/dashboard">
-              <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại Dashboard
-            </Link>
-          </Button>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-black uppercase tracking-tight flex items-center gap-2">
+          {!embedded && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] mb-2"
+            >
+              <Link href="/dashboard">
+                <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại Dashboard
+              </Link>
+            </Button>
+          )}
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight flex items-center gap-2">
             <User className="h-7 w-7 text-primary" />
             Cài đặt
           </h1>

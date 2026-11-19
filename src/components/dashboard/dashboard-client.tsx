@@ -47,6 +47,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
+import {
+  SettingsClient,
+  type UserProfile,
+} from "@/components/settings/settings-client";
+
 export interface LibraryItem {
   id: string;
   name: string;
@@ -105,6 +110,7 @@ interface DashboardClientProps {
   availableSources?: SourceOption[];
   initialAttempts?: AttemptItem[];
   userEmail?: string | null;
+  userProfile?: UserProfile | null;
 }
 
 export function DashboardClient({
@@ -113,6 +119,7 @@ export function DashboardClient({
   availableSources = [],
   initialAttempts = [],
   userEmail,
+  userProfile,
 }: DashboardClientProps) {
   const router = useRouter();
 
@@ -366,62 +373,28 @@ export function DashboardClient({
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header Bar */}
-      <header className="flex flex-col gap-4 border-b-3 border-foreground pb-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl flex items-center gap-2">
-              <GraduationCap className="h-8 w-8 text-primary" />
-              Bảng điều khiển
-            </h1>
-            <Badge
-              variant="secondary"
-              className="border-2 border-foreground font-black uppercase"
-            >
-              {userEmail ? userEmail.split("@")[0] : "Giáo viên"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm font-medium text-foreground/80">
-            Hệ thống quản lý thư viện câu hỏi, bóc tách tài liệu và ôn luyện
-            kiểm tra.
-          </p>
+      <header className="border-b-3 border-foreground pb-6">
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl flex items-center gap-2">
+            <GraduationCap className="h-8 w-8 text-primary" />
+            Bảng điều khiển
+          </h1>
+          <Badge
+            variant="secondary"
+            className="border-2 border-foreground font-black uppercase"
+          >
+            {userEmail ? userEmail.split("@")[0] : "Giáo viên"}
+          </Badge>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            asChild
-            variant="outline"
-            className="border-2 border-foreground font-bold shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-          >
-            <Link href="/settings">
-              <Settings className="mr-2 h-4 w-4" />
-              Cài đặt
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="border-2 border-foreground font-bold shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-          >
-            <Link href="/import">
-              <UploadCloud className="mr-2 h-4 w-4" />
-              Tải tài liệu
-            </Link>
-          </Button>
-          <Button
-            onClick={() => {
-              setErrorMessage("");
-              setIsCreateOpen(true);
-            }}
-            className="bg-primary text-foreground font-black uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Tạo thư viện mới
-          </Button>
-        </div>
+        <p className="mt-1 text-sm font-medium text-foreground/80">
+          Hệ thống quản lý thư viện câu hỏi, bóc tách tài liệu và ôn luyện
+          kiểm tra.
+        </p>
       </header>
 
       {/* Main Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
           <TabsTrigger
             value="home"
             className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
@@ -445,6 +418,12 @@ export function DashboardClient({
             className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <Award className="mr-2 h-4 w-4" /> Lịch sử thi ({attempts.length})
+          </TabsTrigger>
+          <TabsTrigger
+            value="settings"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-foreground text-xs sm:text-sm py-2.5 transition-all"
+          >
+            <Settings className="mr-2 h-4 w-4" /> Cài đặt
           </TabsTrigger>
         </TabsList>
 
@@ -516,75 +495,51 @@ export function DashboardClient({
               <Layers className="h-5 w-5 text-primary" />
               Lối tắt tính năng chính
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Button 1: Thư viện đề */}
-              <Card
+              <div
                 onClick={() => setActiveTab("libraries")}
-                className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:-translate-y-1 hover:shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition-all cursor-pointer flex flex-col justify-between"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-primary/10 transition-all cursor-pointer flex flex-col justify-between"
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                      <BookOpen className="h-6 w-6" />
-                    </div>
-                    <Badge className="bg-primary/20 text-foreground border border-foreground font-black text-xs uppercase">
-                      {libraries.length} Bộ đề
-                    </Badge>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-primary">
+                    <BookOpen className="h-5 w-5 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl font-black uppercase">
+                  <span className="rounded border border-foreground bg-primary/20 px-2.5 py-0.5 text-xs font-black uppercase">
+                    {libraries.length} Bộ đề
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-primary transition-colors">
                     Thư viện đề thi
-                  </CardTitle>
-                  <CardDescription className="text-xs font-semibold mt-1">
-                    Quản lý các bộ câu hỏi ôn tập, soạn câu hỏi trắc nghiệm
-                    &amp; Đúng/Sai, gắn thẻ chuyên đề.
-                  </CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-0">
-                  <Button
-                    size="sm"
-                    className="w-full bg-primary text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                  >
-                    Vào Thư viện đề <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
 
               {/* Button 2: Tải tài liệu */}
-              <Card
+              <div
                 onClick={() => setActiveTab("sources")}
-                className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:-translate-y-1 hover:shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition-all cursor-pointer flex flex-col justify-between"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-secondary/20 transition-all cursor-pointer flex flex-col justify-between"
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-secondary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                      <UploadCloud className="h-6 w-6" />
-                    </div>
-                    <Badge className="bg-secondary/20 text-foreground border border-foreground font-black text-xs uppercase">
-                      {sources.length} Tệp
-                    </Badge>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-secondary">
+                    <UploadCloud className="h-5 w-5 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl font-black uppercase">
+                  <span className="rounded border border-foreground bg-secondary/30 px-2.5 py-0.5 text-xs font-black uppercase">
+                    {sources.length} Tệp
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-secondary-foreground transition-colors">
                     Tài liệu đã tải lên
-                  </CardTitle>
-                  <CardDescription className="text-xs font-semibold mt-1">
-                    Bóc tách tài liệu từ PDF, ảnh chụp trang sách, file JSON và
-                    Excel/CSV với DeepDoc + VietOCR AI.
-                  </CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-0">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-                  >
-                    Xem tài liệu &amp; OCR{" "}
-                    <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
 
               {/* Button 3: Làm bài kiểm tra */}
-              <Card
+              <div
                 onClick={() => {
                   if (libraries.length > 0) {
                     setIsQuizSelectOpen(true);
@@ -592,66 +547,44 @@ export function DashboardClient({
                     setActiveTab("libraries");
                   }
                 }}
-                className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:-translate-y-1 hover:shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition-all cursor-pointer flex flex-col justify-between"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-info/15 transition-all cursor-pointer flex flex-col justify-between"
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-info shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                      <Play className="h-6 w-6 fill-current" />
-                    </div>
-                    <Badge className="bg-info/20 text-foreground border border-foreground font-black text-xs uppercase">
-                      Tính giờ
-                    </Badge>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-info">
+                    <Play className="h-5 w-5 fill-current text-foreground" />
                   </div>
-                  <CardTitle className="text-xl font-black uppercase">
+                  <span className="rounded border border-foreground bg-info/20 px-2.5 py-0.5 text-xs font-black uppercase">
+                    Tính giờ
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-info transition-colors">
                     Làm bài kiểm tra
-                  </CardTitle>
-                  <CardDescription className="text-xs font-semibold mt-1">
-                    Bắt đầu phiên làm bài thi trắc nghiệm bấm giờ, tự động lưu
-                    đáp án và chấm điểm tức thì.
-                  </CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-0">
-                  <Button
-                    size="sm"
-                    className="w-full bg-info text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                  >
-                    Bắt đầu thi ngay <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
 
               {/* Button 4: Review Attempts */}
-              <Card
+              <div
                 onClick={() => setActiveTab("attempts")}
-                className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:-translate-y-1 hover:shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition-all cursor-pointer flex flex-col justify-between"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-success/15 transition-all cursor-pointer flex flex-col justify-between"
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-success shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                      <Award className="h-6 w-6" />
-                    </div>
-                    <Badge className="bg-success/20 text-foreground border border-foreground font-black text-xs uppercase">
-                      {attempts.length} Lượt thi
-                    </Badge>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-success">
+                    <Award className="h-5 w-5 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl font-black uppercase">
+                  <span className="rounded border border-foreground bg-success/20 px-2.5 py-0.5 text-xs font-black uppercase">
+                    {attempts.length} Lượt thi
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-success transition-colors">
                     Xem lại bài thi
-                  </CardTitle>
-                  <CardDescription className="text-xs font-semibold mt-1">
-                    Xem lại điểm số, tỷ lệ đúng/sai và lời giải thích cặn kẽ cho
-                    từng câu hỏi đã làm.
-                  </CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-0">
-                  <Button
-                    size="sm"
-                    className="w-full bg-success text-foreground font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                  >
-                    Lịch sử làm bài <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1170,6 +1103,22 @@ export function DashboardClient({
                   </Card>
                 );
               })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* -------------------- TAB 5: SETTINGS (CÀI ĐẶT) -------------------- */}
+        <TabsContent value="settings" className="mt-6">
+          {userProfile ? (
+            <SettingsClient user={userProfile} embedded={true} />
+          ) : (
+            <div className="p-8 text-center border-2 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+              <p className="font-bold mb-4">
+                Không tìm thấy thông tin hồ sơ tài khoản.
+              </p>
+              <Button asChild className="font-bold border-2 border-foreground">
+                <Link href="/settings">Mở trang cài đặt</Link>
+              </Button>
             </div>
           )}
         </TabsContent>

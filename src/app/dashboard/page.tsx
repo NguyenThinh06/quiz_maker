@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth/auth";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db/prisma";
 import { getLibraries } from "@/services/library.service";
 import { getSourcesByUser } from "@/services/source.service";
 import { getUserAttemptHistory } from "@/services/results.service";
@@ -18,10 +19,28 @@ export default async function DashboardPage() {
     redirect("/login?callbackUrl=/dashboard");
   }
 
-  const [libraries, sources, attempts] = await Promise.all([
+  const [libraries, sources, attempts, userProfile] = await Promise.all([
     getLibraries(session.user.id),
     getSourcesByUser(session.user.id),
     getUserAttemptHistory(session.user.id),
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+        createdAt: true,
+        _count: {
+          select: {
+            libraries: true,
+            attempts: true,
+            sources: true,
+          },
+        },
+      },
+    }),
   ]);
 
   const completedSources = sources.filter((s) => s.status === "COMPLETED");
@@ -33,6 +52,7 @@ export default async function DashboardPage() {
       availableSources={completedSources}
       initialAttempts={attempts}
       userEmail={session.user.email}
+      userProfile={userProfile}
     />
   );
 }
