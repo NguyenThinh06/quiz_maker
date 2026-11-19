@@ -38,7 +38,12 @@ Hoàn thành toàn diện các bước còn lại từ Bước 8 đến Bước 
    - **Nhập nhiều tài liệu vào một thư viện**: Hỗ trợ chọn nhiều tài liệu (checkbox) để gộp câu hỏi thành 1 thư viện mới trên Dashboard và trang Tải tài liệu, hoặc nhập thêm câu hỏi từ tài liệu đã có ngay trong trang thư viện.
    - **Đổi tên nút thân thiện**: Đổi nút "Tải tài liệu & OCR" thành "Tải tài liệu" trên toàn bộ trang chủ, Dashboard và Import.
    - **Tạo thư viện trực tiếp từ Dashboard**: Bổ sung bảng các tài liệu đã tải lên / OCR kèm nút "Tạo thư viện" ngay trên Dashboard.
-   - **Quản lý cài đặt tài khoản người dùng (`/settings`)**: Trang hồ sơ cá nhân cho phép xem email, vai trò, ngày tạo tài khoản, thống kê số lượng tài nguyên đã tạo, cập nhật tên hiển thị và đăng xuất an toàn.
+   - **Đổi tên & Nâng cấp trang Cài đặt (`/settings`)**:
+     - Đổi tên từ "Cài đặt tài khoản" thành "Cài đặt" thống nhất toàn hệ thống.
+     - **Cài đặt chế độ nền Sáng / Tối**: Tích hợp Theme Switcher (Sáng / Tối / Tự động theo hệ thống) với hiệu ứng circular reveal và biến CSS Neobrutalism.
+     - **Thông tin người dùng**: Cập nhật tên hiển thị, xem email liên kết, vai trò hệ thống và thống kê hoạt động.
+     - **Panel Quản trị viên (Admin Panel)**: Dành riêng cho tài khoản có vai trò `ADMIN`, tích hợp tính năng **Phân quyền** (thay đổi vai trò giữa Giáo viên và Quản trị viên), **Kiểm soát người dùng** (Khóa/Mở khóa tài khoản) và bộ lọc tìm kiếm người dùng.
+     - **Đăng xuất**: Đăng xuất an toàn qua NextAuth.
 
 ## Kiểm thử
 
