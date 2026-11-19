@@ -21,7 +21,7 @@ Compose cung cấp Postgres và MinIO local; chưa có schema/auth/OCR/nghiệp 
 - [x] Không commit `.env`, thông tin xác thực thật, node_modules hay build output.
 - [x] `docker compose --env-file .env.example up -d --build --wait`:
       Postgres và MinIO healthy; SQL query thành công, MinIO health HTTP 200.
-- [ ] CI trên GitHub: chờ publish nhánh và mở PR.
+- [ ] CI trên GitHub: PR #1 đã mở, đang theo dõi kết quả.
 
 Ảnh: [desktop](screenshots/bootstrap-desktop.png),
 [mobile](screenshots/bootstrap-mobile.png).

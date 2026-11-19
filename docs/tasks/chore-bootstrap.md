@@ -18,7 +18,8 @@
 - Nhánh: chore/bootstrap
 - Đã xong: nền tảng Next/TS/Tailwind, trang chủ, health, bộ test, CI,
   Compose, env example, README, AGENTS và ảnh desktop/mobile.
-- Đang dở: publish nhánh và mở PR (cần đăng nhập Git).
+- Đang dở: theo dõi CI, chờ người điều hành hoặc agy review và merge.
+- PR: https://github.com/NguyenThinh06/quiz_maker/pull/1 (nhãn agent:codex).
 - Test hiện tại: npm ci, format, lint, typecheck, unit (1), build,
   e2e Chromium desktop/mobile (2) và Compose config đều pass.
   Docker build/up --wait pass; Postgres/MinIO healthy, SQL query thành công,
@@ -27,25 +28,23 @@
   git ls-remote; npm view để chọn phiên bản stable hiện hành.
 - Quyết định: Node 24 LTS cho CI; npm và lockfile; health là liveness,
   không giả lập kiểm tra DB/storage. Chỉ trang chờ, chưa mở luồng nghiệp vụ.
-- Việc còn lại: publish, mở PR với nội dung
-  `docs/bootstrap-pr.md`, nhãn agent:codex, chờ CI và người điều hành merge.
-- Câu hỏi chưa giải quyết: Git HTTPS local chưa được xác thực; connector
-  create_tree trả 409 vì remote chưa có commit. Chưa có PR/CI GitHub.
+- Việc còn lại: chờ CI và người điều hành merge; chưa bắt đầu db-schema.
+- Câu hỏi chưa giải quyết: không có; CI đang được theo dõi.
 
-## Tiếp tục publish
+## Trạng thái publish
 
-Người điều hành đăng nhập Git bằng `git credential-manager github login`.
-Sau đó Codex kiểm tra lại remote trước khi push. Nếu remote vẫn trống:
+Người điều hành đã đăng nhập Git. Vì GCM lưu nhiều tài khoản, repo được cấu hình
+credential username NguyenThinh06 ở phạm vi local. Đã xác nhận remote trống,
+push mốc rỗng dev, fetch/merge origin/dev (already up to date), rồi push bootstrap:
 
 ```sh
 git push origin dev
 git push -u origin chore/bootstrap
 ```
 
-Nhánh dev local chỉ trỏ tới commit rỗng khởi tạo, không có mã ứng dụng.
-Không push nhánh bootstrap vào dev/main. Nếu remote đã có commit mới, fetch
-và đồng bộ trước, không force push. Sau PR bootstrap phải chờ người điều hành
-merge; chưa bắt đầu db-schema khi bootstrap chưa tích hợp vào dev.
+Nhánh dev chỉ trỏ tới commit rỗng khởi tạo, không có mã ứng dụng.
+Không push nhánh bootstrap vào dev/main và không force push. Sau PR bootstrap
+phải chờ người điều hành merge; chưa bắt đầu db-schema khi bootstrap chưa tích hợp vào dev.
 
 ## Nhật ký bàn giao
 
@@ -53,3 +52,5 @@ merge; chưa bắt đầu db-schema khi bootstrap chưa tích hợp vào dev.
 - 2026-11-20 00:44 +07: codex hoàn tất bootstrap local và runtime Compose.
   Commit ứng dụng: bf38190. Push mốc dev thất bại vì Git chưa xác thực;
   chưa có thay đổi remote, PR hay CI. Đã gửi yêu cầu đăng nhập cho người điều hành.
+- 2026-11-20 00:49 +07: codex đã publish dev (mốc rỗng), chore/bootstrap và mở
+  PR #1 vào dev, nhãn agent:codex. Chưa tự review/merge; đang theo dõi CI.
