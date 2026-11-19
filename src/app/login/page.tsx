@@ -47,7 +47,7 @@ export default async function LoginPage({
     await signIn("dev-login", {
       email: "admin@demo.local",
       role: "ADMIN",
-      redirectTo: callbackUrl || "/admin",
+      redirectTo: callbackUrl?.includes("/admin") ? callbackUrl : "/admin",
     });
   }
 
