@@ -2,11 +2,13 @@ import { auth } from "@/lib/auth/auth";
 import { redirect } from "next/navigation";
 import { getLibraries } from "@/services/library.service";
 import { getSourcesByUser } from "@/services/source.service";
+import { getUserAttemptHistory } from "@/services/results.service";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 
 export const metadata = {
   title: "Dashboard - Quiz Maker",
-  description: "Quản lý danh sách thư viện câu hỏi và bài kiểm tra.",
+  description:
+    "Quản lý danh sách thư viện câu hỏi, tài liệu và lịch sử làm bài.",
 };
 
 export default async function DashboardPage() {
@@ -16,9 +18,10 @@ export default async function DashboardPage() {
     redirect("/login?callbackUrl=/dashboard");
   }
 
-  const [libraries, sources] = await Promise.all([
+  const [libraries, sources, attempts] = await Promise.all([
     getLibraries(session.user.id),
     getSourcesByUser(session.user.id),
+    getUserAttemptHistory(session.user.id),
   ]);
 
   const completedSources = sources.filter((s) => s.status === "COMPLETED");
@@ -26,7 +29,9 @@ export default async function DashboardPage() {
   return (
     <DashboardClient
       initialLibraries={libraries}
+      initialSources={sources}
       availableSources={completedSources}
+      initialAttempts={attempts}
       userEmail={session.user.email}
     />
   );
