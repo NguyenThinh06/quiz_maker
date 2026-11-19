@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { BookOpen, UploadCloud, Shield, LogIn, Activity } from "lucide-react";
+import { auth } from "@/lib/auth/auth";
+import {
+  BookOpen,
+  UploadCloud,
+  Shield,
+  LogIn,
+  Activity,
+  Settings,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,7 +17,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
+
   return (
     <main className="mx-auto flex min-h-svh max-w-6xl flex-col px-6 py-10 sm:px-12">
       {/* Top Header */}
@@ -18,16 +28,41 @@ export default function Home() {
           Quiz Maker
         </span>
         <div className="flex items-center gap-3">
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-          >
-            <Link href="/login">
-              <LogIn className="mr-1.5 h-4 w-4" /> Đăng nhập
-            </Link>
-          </Button>
+          {session?.user?.id ? (
+            <>
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href="/dashboard">
+                  <BookOpen className="mr-1.5 h-4 w-4" /> Dashboard
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href="/settings">
+                  <Settings className="mr-1.5 h-4 w-4" /> Cài đặt
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              <Link href="/login">
+                <LogIn className="mr-1.5 h-4 w-4" /> Đăng nhập
+              </Link>
+            </Button>
+          )}
           <Badge variant="secondary" className="border-2 border-foreground">
             MVP v0.1.0
           </Badge>

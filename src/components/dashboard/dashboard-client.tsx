@@ -12,6 +12,7 @@ import {
   ArrowUpDown,
   UploadCloud,
   Sparkles,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -258,6 +259,16 @@ export function DashboardClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button
+            asChild
+            variant="outline"
+            className="border-2 border-foreground font-bold shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+          >
+            <Link href="/settings">
+              <Settings className="mr-2 h-5 w-5" />
+              Cài đặt tài khoản
+            </Link>
+          </Button>
           <Button
             asChild
             variant="outline"
