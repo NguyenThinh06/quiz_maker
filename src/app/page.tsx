@@ -70,7 +70,7 @@ export default function Home() {
             className="border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-accent"
           >
             <Link href="/import">
-              <UploadCloud className="mr-2 h-5 w-5" /> Tải tài liệu &amp; OCR
+              <UploadCloud className="mr-2 h-5 w-5" /> Tải tài liệu
             </Link>
           </Button>
           <Button

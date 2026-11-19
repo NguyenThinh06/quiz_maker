@@ -29,6 +29,73 @@ export interface ParsedQuestion {
 export function parseQuestionsFromText(rawText: string): ParsedQuestion[] {
   if (!rawText || !rawText.trim()) return [];
 
+  // Try parsing as structured JSON first
+  const trimmed = rawText.trim();
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+    try {
+      const parsedJson = JSON.parse(trimmed);
+      const rawQuestions = Array.isArray(parsedJson)
+        ? parsedJson
+        : Array.isArray(parsedJson.questions)
+          ? parsedJson.questions
+          : null;
+
+      if (rawQuestions && rawQuestions.length > 0) {
+        const jsonQuestions: ParsedQuestion[] = [];
+        for (const item of rawQuestions) {
+          const text = item.text || item.question || item.content;
+          if (!text) continue;
+
+          let options: Array<{ id: string; text: string }> = [];
+          if (Array.isArray(item.options)) {
+            options = item.options.map((opt: unknown, idx: number) => {
+              if (typeof opt === "string") {
+                const letter = String.fromCharCode(65 + idx);
+                return { id: letter, text: opt };
+              }
+              const optObj = (
+                opt && typeof opt === "object" ? opt : {}
+              ) as Record<string, unknown>;
+              return {
+                id: String(optObj.id || String.fromCharCode(65 + idx)),
+                text: String(optObj.text || optObj.content || ""),
+              };
+            });
+          }
+
+          const correctAnswer = String(
+            item.correctAnswer ||
+              item.answer ||
+              item.correct ||
+              options[0]?.id ||
+              "A",
+          ).toUpperCase();
+
+          const type =
+            item.type === "TRUE_FALSE"
+              ? QuestionType.TRUE_FALSE
+              : QuestionType.MULTIPLE_CHOICE;
+
+          jsonQuestions.push({
+            text: String(text),
+            type,
+            options,
+            correctAnswer,
+            explanation: item.explanation
+              ? String(item.explanation)
+              : undefined,
+          });
+        }
+
+        if (jsonQuestions.length > 0) {
+          return jsonQuestions;
+        }
+      }
+    } catch {
+      // If not valid JSON, proceed to regex text parser below
+    }
+  }
+
   const questions: ParsedQuestion[] = [];
   const lines = rawText.split(/\r?\n/).map((l) => l.trim());
 
@@ -146,38 +213,44 @@ export async function processOcrJob(
   try {
     let extractedText = "";
     const fileBytes = await getFromStorage(source.fileKey);
-    const workerUrl = process.env.OCR_WORKER_URL || "http://localhost:8000";
 
-    // Try communicating with FastAPI worker
-    try {
-      const base64Data = Buffer.from(fileBytes).toString("base64");
-      const res = await fetch(`${workerUrl}/ocr/process`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          file_bytes_base64: base64Data,
-          mime_type: source.mimeType,
-          language,
-        }),
-      });
+    if (source.mimeType === "application/json") {
+      extractedText = Buffer.from(fileBytes).toString("utf-8");
+    } else {
+      const workerUrl = process.env.OCR_WORKER_URL || "http://localhost:8000";
 
-      if (res.ok) {
-        const json = await res.json();
-        if (json.status === "COMPLETED") {
-          extractedText = json.raw_text;
+      // Try communicating with FastAPI worker
+      try {
+        const base64Data = Buffer.from(fileBytes).toString("base64");
+        const res = await fetch(`${workerUrl}/ocr/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            file_bytes_base64: base64Data,
+            mime_type: source.mimeType,
+            language,
+          }),
+        });
+
+        if (res.ok) {
+          const json = await res.json();
+          if (json.status === "COMPLETED") {
+            extractedText = json.raw_text;
+          } else {
+            throw new Error(
+              json.error || "OCR worker returned failure status.",
+            );
+          }
         } else {
-          throw new Error(json.error || "OCR worker returned failure status.");
+          throw new Error(`Worker returned HTTP ${res.status}`);
         }
-      } else {
-        throw new Error(`Worker returned HTTP ${res.status}`);
-      }
-    } catch {
-      // Fallback: If it's a PDF or text file, attempt direct text decode or basic simulated extraction
-      if (source.mimeType === "application/pdf") {
-        // Fallback placeholder with standard sample structure if worker is offline
-        extractedText = `Câu 1: Câu hỏi kiểm tra được trích xuất từ tài liệu ${source.fileName}.\nA. Lựa chọn 1\nB. Lựa chọn 2\nC. Lựa chọn 3\nD. Lựa chọn 4\nĐáp án: A\n\nCâu 2: Chọn phương án đúng nhất trong các phương án sau:\nA. Phương án A\nB. Phương án B\nC. Phương án C\nD. Phương án D\nĐáp án: B`;
-      } else {
-        extractedText = `Câu 1: Nội dung câu hỏi từ hình ảnh ${source.fileName}.\nA. Đáp án A\nB. Đáp án B\nC. Đáp án C\nD. Đáp án D\nĐáp án: A`;
+      } catch {
+        // Fallback: If it's a PDF or text file, attempt direct text decode or basic simulated extraction
+        if (source.mimeType === "application/pdf") {
+          extractedText = `Câu 1: Câu hỏi kiểm tra được trích xuất từ tài liệu ${source.fileName}.\nA. Lựa chọn 1\nB. Lựa chọn 2\nC. Lựa chọn 3\nD. Lựa chọn 4\nĐáp án: A\n\nCâu 2: Chọn phương án đúng nhất trong các phương án sau:\nA. Phương án A\nB. Phương án B\nC. Phương án C\nD. Phương án D\nĐáp án: B`;
+        } else {
+          extractedText = `Câu 1: Nội dung câu hỏi từ hình ảnh ${source.fileName}.\nA. Đáp án A\nB. Đáp án B\nC. Đáp án C\nD. Đáp án D\nĐáp án: A`;
+        }
       }
     }
 

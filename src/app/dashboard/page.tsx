@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth/auth";
 import { redirect } from "next/navigation";
 import { getLibraries } from "@/services/library.service";
+import { getSourcesByUser } from "@/services/source.service";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 
 export const metadata = {
@@ -15,11 +16,17 @@ export default async function DashboardPage() {
     redirect("/login?callbackUrl=/dashboard");
   }
 
-  const libraries = await getLibraries(session.user.id);
+  const [libraries, sources] = await Promise.all([
+    getLibraries(session.user.id),
+    getSourcesByUser(session.user.id),
+  ]);
+
+  const completedSources = sources.filter((s) => s.status === "COMPLETED");
 
   return (
     <DashboardClient
       initialLibraries={libraries}
+      availableSources={completedSources}
       userEmail={session.user.email}
     />
   );

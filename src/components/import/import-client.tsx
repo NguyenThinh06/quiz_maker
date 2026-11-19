@@ -85,11 +85,16 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       "image/jpeg",
       "image/jpg",
       "image/webp",
+      "application/json",
     ];
 
-    if (!validTypes.includes(file.type)) {
+    const isJsonFile =
+      file.type === "application/json" ||
+      file.name.toLowerCase().endsWith(".json");
+
+    if (!validTypes.includes(file.type) && !isJsonFile) {
       toast.error(
-        "Chỉ hỗ trợ file PDF hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
+        "Chỉ hỗ trợ file PDF, JSON hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
       );
       return;
     }
@@ -221,15 +226,15 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       <header className="border-b-3 border-foreground pb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
-            Nhập tài liệu &amp; OCR
+            Tải tài liệu
           </h1>
           <Badge className="bg-primary text-foreground border-2 border-foreground font-bold">
             S3 Storage
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Tải lên đề thi, giáo trình hoặc ảnh chụp tài liệu (PDF, PNG, JPEG) để
-          tự động nhận dạng văn bản (OCR) và tạo câu hỏi.
+          Tải lên đề thi, giáo trình, ảnh chụp tài liệu (PDF, PNG, JPEG) hoặc
+          file JSON câu hỏi để tạo bài kiểm tra.
         </p>
       </header>
 
@@ -249,13 +254,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Kéo thả tài liệu vào đây hoặc chọn từ máy
           </h2>
           <p className="mt-2 text-sm font-medium text-foreground/80">
-            Hỗ trợ file PDF hoặc ảnh (PNG, JPEG, WebP) dung lượng tối đa 10MB.
+            Hỗ trợ file PDF, JSON hoặc ảnh (PNG, JPEG, WebP) dung lượng tối đa
+            10MB.
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,image/png,image/jpeg,image/webp"
+            accept=".pdf,.json,application/json,image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"

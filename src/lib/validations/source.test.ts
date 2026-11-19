@@ -2,14 +2,20 @@ import { describe, it, expect } from "vitest";
 import { uploadSourceInputSchema, MAX_FILE_SIZE } from "./source";
 
 describe("Source Upload Validation Schema", () => {
-  it("validates valid PDF file", () => {
-    const result = uploadSourceInputSchema.safeParse({
-      fileName: "de_thi_toan.pdf",
-      fileSize: 1024 * 500, // 500 KB
-      mimeType: "application/pdf",
-    });
+  it("validates valid PDF and JSON files", () => {
+    const validDocs = [
+      { fileName: "de_thi_toan.pdf", mimeType: "application/pdf" },
+      { fileName: "questions.json", mimeType: "application/json" },
+    ];
 
-    expect(result.success).toBe(true);
+    for (const doc of validDocs) {
+      const result = uploadSourceInputSchema.safeParse({
+        fileName: doc.fileName,
+        fileSize: 1024 * 500,
+        mimeType: doc.mimeType,
+      });
+      expect(result.success).toBe(true);
+    }
   });
 
   it("validates valid image files", () => {

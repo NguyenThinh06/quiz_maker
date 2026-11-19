@@ -46,16 +46,23 @@ export async function POST(request: Request) {
       ? libraryId.trim()
       : undefined;
 
+  let mimeType = file.type;
+  if (!mimeType || mimeType === "text/plain" || mimeType === "text/json") {
+    if (file.name.toLowerCase().endsWith(".json")) {
+      mimeType = "application/json";
+    }
+  }
+
   // Validate mime type
   if (
     !ALLOWED_MIME_TYPES.includes(
-      file.type as (typeof ALLOWED_MIME_TYPES)[number],
+      mimeType as (typeof ALLOWED_MIME_TYPES)[number],
     )
   ) {
     return NextResponse.json(
       {
         error:
-          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF hoặc hình ảnh (PNG, JPEG, WebP)",
+          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF, JSON hoặc hình ảnh (PNG, JPEG, WebP)",
       },
       { status: 400 },
     );
@@ -76,7 +83,7 @@ export async function POST(request: Request) {
     const source = await uploadAndCreateSource(session.user.id, {
       fileName: file.name,
       fileSize: file.size,
-      mimeType: file.type as (typeof ALLOWED_MIME_TYPES)[number],
+      mimeType: mimeType as (typeof ALLOWED_MIME_TYPES)[number],
       libraryId: libraryIdStr,
       buffer,
     });

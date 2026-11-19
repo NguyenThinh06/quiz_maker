@@ -37,6 +37,10 @@ export async function uploadAndCreateSource(
   // Upload to MinIO/S3
   await uploadToStorage(fileKey, buffer, mimeType);
 
+  const isJson = mimeType === "application/json";
+  const rawText = isJson ? buffer.toString("utf-8") : null;
+  const status = isJson ? SourceStatus.COMPLETED : SourceStatus.PENDING;
+
   // Create database record
   return prisma.source.create({
     data: {
@@ -46,7 +50,8 @@ export async function uploadAndCreateSource(
       fileKey,
       fileSize,
       mimeType,
-      status: SourceStatus.PENDING,
+      rawText,
+      status,
     },
   });
 }

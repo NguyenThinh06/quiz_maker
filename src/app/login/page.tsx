@@ -30,6 +30,10 @@ export default async function LoginPage({
     redirect(callbackUrl || "/dashboard");
   }
 
+  const isGoogleConfigured =
+    Boolean(process.env.AUTH_GOOGLE_ID) &&
+    !process.env.AUTH_GOOGLE_ID?.startsWith("local-");
+
   return (
     <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center px-4 py-12">
       <div className="mb-4">
@@ -87,6 +91,15 @@ export default async function LoginPage({
               Đăng nhập bằng Google
             </Button>
           </form>
+
+          {!isGoogleConfigured && (
+            <div className="border-2 border-dashed border-foreground/40 bg-muted/60 p-3 text-xs font-semibold text-foreground/80">
+              💡 <strong>Lưu ý chạy Local:</strong> Google OAuth đang dùng khóa
+              mẫu trong <code>.env</code> (chưa kết nối Google Cloud Console).
+              Hãy dùng các nút <strong>Đăng nhập nhanh</strong> bên dưới để sử
+              dụng ngay mà không cần tài khoản Google thật.
+            </div>
+          )}
 
           {/* Quick Dev Login */}
           <div className="border-t-2 border-dashed border-foreground/30 pt-4">

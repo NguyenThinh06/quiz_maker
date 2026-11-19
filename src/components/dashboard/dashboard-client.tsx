@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
@@ -10,6 +11,7 @@ import {
   Edit3,
   ArrowUpDown,
   UploadCloud,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,15 +46,26 @@ export interface LibraryItem {
   };
 }
 
+export interface SourceOption {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  status: string;
+  createdAt: Date | string;
+}
+
 interface DashboardClientProps {
   initialLibraries: LibraryItem[];
+  availableSources?: SourceOption[];
   userEmail?: string | null;
 }
 
 export function DashboardClient({
   initialLibraries,
+  availableSources = [],
   userEmail,
 }: DashboardClientProps) {
+  const router = useRouter();
   const [libraries, setLibraries] =
     React.useState<LibraryItem[]>(initialLibraries);
   const [search, setSearch] = React.useState("");
@@ -63,6 +76,7 @@ export function DashboardClient({
   const [name, setName] = React.useState("");
   const [topic, setTopic] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [importSourceId, setImportSourceId] = React.useState<string>("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
 
@@ -105,6 +119,42 @@ export function DashboardClient({
     setIsSubmitting(true);
     setErrorMessage("");
 
+    if (importSourceId) {
+      try {
+        const res = await fetch(
+          `/api/sources/${importSourceId}/create-library`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: name.trim(),
+              topic: topic.trim() || undefined,
+            }),
+          },
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Không thể tạo thư viện từ tài liệu");
+        }
+
+        setLibraries((prev) => [data.library, ...prev]);
+        setName("");
+        setTopic("");
+        setDescription("");
+        setImportSourceId("");
+        setIsCreateOpen(false);
+        router.push(`/library/${data.library.id}`);
+        return;
+      } catch (err: unknown) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Đã có lỗi xảy ra",
+        );
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const res = await fetch("/api/libraries", {
         method: "POST",
@@ -122,6 +172,7 @@ export function DashboardClient({
       setName("");
       setTopic("");
       setDescription("");
+      setImportSourceId("");
       setIsCreateOpen(false);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
@@ -214,7 +265,7 @@ export function DashboardClient({
           >
             <Link href="/import">
               <UploadCloud className="mr-2 h-5 w-5" />
-              Nhập tài liệu &amp; OCR
+              Tải tài liệu
             </Link>
           </Button>
           <Button
@@ -371,6 +422,54 @@ export function DashboardClient({
             )}
 
             <div className="mt-4 space-y-4">
+              {availableSources && availableSources.length > 0 && (
+                <div className="border-2 border-primary/60 bg-primary/10 p-3">
+                  <label
+                    htmlFor="sourceSelect"
+                    className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-foreground"
+                  >
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Nhập câu hỏi từ tài liệu đã có (OCR / JSON)
+                  </label>
+                  <select
+                    id="sourceSelect"
+                    value={importSourceId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setImportSourceId(val);
+                      if (val) {
+                        const selected = availableSources.find(
+                          (s) => s.id === val,
+                        );
+                        if (selected && !name.trim()) {
+                          setName(
+                            `Bộ câu hỏi từ ${selected.fileName.replace(/\.[^/.]+$/, "")}`,
+                          );
+                        }
+                      }
+                    }}
+                    className="mt-1.5 w-full border-2 border-foreground bg-background px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <option value="">
+                      -- Tạo thư viện trống (nhập câu hỏi thủ công) --
+                    </option>
+                    {availableSources.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fileName} (
+                        {s.mimeType === "application/json"
+                          ? "Tệp JSON"
+                          : "Tài liệu OCR"}
+                        )
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                    Hệ thống sẽ tự động bóc tách các câu hỏi từ tài liệu này vào
+                    thư viện mới.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider">
                   Tên thư viện *

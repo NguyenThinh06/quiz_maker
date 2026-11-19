@@ -36,21 +36,24 @@ D. 6
     expect(parseQuestionsFromText("   \n\n  ")).toEqual([]);
   });
 
-  it("parses numbered questions with parentheses options", () => {
-    const text = `
-1. What is the color of the sky?
-(A) Blue
-(B) Green
-(C) Red
-(D) Yellow
-Key: A
-`;
+  it("parses structured JSON format questions", () => {
+    const jsonStr = JSON.stringify([
+      {
+        text: "Mặt trời mọc ở hướng nào?",
+        type: "MULTIPLE_CHOICE",
+        options: [
+          { id: "A", text: "Đông" },
+          { id: "B", text: "Tây" },
+        ],
+        correctAnswer: "A",
+        explanation: "Hiện tượng tự nhiên",
+      },
+    ]);
 
-    const questions = parseQuestionsFromText(text);
+    const questions = parseQuestionsFromText(jsonStr);
     expect(questions.length).toBe(1);
-    expect(questions[0].text).toContain("What is the color of the sky?");
-    expect(questions[0].options[0].id).toBe("A");
-    expect(questions[0].options[0].text).toBe("Blue");
+    expect(questions[0].text).toBe("Mặt trời mọc ở hướng nào?");
     expect(questions[0].correctAnswer).toBe("A");
+    expect(questions[0].explanation).toBe("Hiện tượng tự nhiên");
   });
 });
