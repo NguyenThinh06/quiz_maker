@@ -1,0 +1,23 @@
+import { describe, it, expect } from "vitest";
+import { submitAttemptSchema } from "./attempt";
+
+describe("submitAttemptSchema", () => {
+  it("validates valid submission array", () => {
+    const input = {
+      answers: [
+        { questionId: "q1", selectedAnswer: "A" },
+        { questionId: "q2", selectedAnswer: "true" },
+      ],
+    };
+    const res = submitAttemptSchema.safeParse(input);
+    expect(res.success).toBe(true);
+  });
+
+  it("fails when an answer has empty questionId or selectedAnswer", () => {
+    const input = {
+      answers: [{ questionId: "", selectedAnswer: "A" }],
+    };
+    const res = submitAttemptSchema.safeParse(input);
+    expect(res.success).toBe(false);
+  });
+});

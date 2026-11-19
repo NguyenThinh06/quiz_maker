@@ -1,0 +1,50 @@
+import { auth, signIn } from "@/lib/auth/auth";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LoginFormClient } from "@/components/auth/login-form-client";
+
+export const metadata = {
+  title: "Đăng nhập - Quiz Maker",
+  description: "Đăng nhập vào hệ thống Quiz Maker.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
+}) {
+  const session = await auth();
+  const { callbackUrl, error } = await searchParams;
+
+  if (session?.user?.id) {
+    redirect(callbackUrl || "/dashboard");
+  }
+
+  async function handleGoogleSignIn() {
+    "use server";
+    await signIn("google", {
+      redirectTo: callbackUrl || "/dashboard",
+    });
+  }
+
+  return (
+    <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center px-4 py-12">
+      <div className="mb-4">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+        >
+          <Link href="/">
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> Về trang chủ
+          </Link>
+        </Button>
+      </div>
+
+      <LoginFormClient onGoogleSignIn={handleGoogleSignIn} error={error} />
+    </main>
+  );
+}

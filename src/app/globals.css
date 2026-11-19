@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "../styles/motion.css";
+
+@layer base {
+  :root {
+    --background: #fffbeb;
+    --foreground: #000000;
+
+    --card: #ffffff;
+    --card-foreground: #000000;
+
+    --popover: #ffffff;
+    --popover-foreground: #000000;
+
+    /* Neobrutalism semantic action & accent colors */
+    --primary: #fde047; /* Yellow action */
+    --primary-foreground: #000000;
+
+    --secondary: #e2e8f0;
+    --secondary-foreground: #000000;
+
+    --muted: #f1f5f9;
+    --muted-foreground: #475569;
+
+    --accent: #fed7aa; /* Peach / orange */
+    --accent-foreground: #000000;
+
+    --destructive: #ef4444; /* Red */
+    --destructive-foreground: #ffffff;
+
+    --success: #22c55e; /* Green */
+    --success-foreground: #000000;
+
+    --warning: #f59e0b;
+    --warning-foreground: #000000;
+
+    --info: #38bdf8; /* Blue */
+    --info-foreground: #000000;
+
+    --border: #000000;
+    --input: #000000;
+    --ring: #000000;
+
+    --shadow-color: 0 0% 0%;
+    --radius: 4px;
+    --border-width: 2px;
+  }
+
+  .dark {
+    --background: #0d0e12;
+    --foreground: #f8fafc;
+
+    --card: #16181f;
+    --card-foreground: #f8fafc;
+
+    --popover: #1c1e28;
+    --popover-foreground: #f8fafc;
+
+    --primary: #facc15;
+    --primary-foreground: #000000;
+
+    --secondary: #242733;
+    --secondary-foreground: #f8fafc;
+
+    --muted: #1e212b;
+    --muted-foreground: #cbd5e1;
+
+    --accent: #fb923c;
+    --accent-foreground: #000000;
+
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+
+    --success: #34d399;
+    --success-foreground: #000000;
+
+    --warning: #fbbf24;
+    --warning-foreground: #000000;
+
+    --info: #38bdf8;
+    --info-foreground: #000000;
+
+    --border: #2d3142;
+    --input: #2d3142;
+    --ring: #facc15;
+
+    --shadow-color: 0 0% 0%;
+  }
+
+  /* Soften harsh white outlines on dark surfaces while keeping clear definition */
+  .dark .border-foreground {
+    border-color: rgba(248, 250, 252, 0.35);
+  }
+  .dark .border-foreground\/40 {
+    border-color: rgba(248, 250, 252, 0.3);
+  }
+  .dark .border-foreground\/30 {
+    border-color: rgba(248, 250, 252, 0.22);
+  }
+  .dark .border-foreground\/20,
+  .dark .border-foreground\/15,
+  .dark .border-foreground\/10 {
+    border-color: rgba(248, 250, 252, 0.15);
+  }
+
+  /* Ensure solid bright/pastel badges, buttons & icons in dark mode have crystal-clear black text */
+  .dark .bg-primary,
+  .dark .bg-warning,
+  .dark .bg-info,
+  .dark .bg-success,
+  .dark .bg-accent {
+    color: #000000 !important;
+  }
+  .dark .bg-primary svg,
+  .dark .bg-warning svg,
+  .dark .bg-info svg,
+  .dark .bg-success svg,
+  .dark .bg-accent svg {
+    color: #000000 !important;
+  }
+  .dark .bg-primary.border-foreground,
+  .dark .bg-warning.border-foreground,
+  .dark .bg-info.border-foreground,
+  .dark .bg-success.border-foreground,
+  .dark .bg-accent.border-foreground {
+    border-color: #000000 !important;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: "Be Vietnam Pro", sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 3px;
+}

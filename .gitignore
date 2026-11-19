@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.impeccable/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Large ML weights & temp clones
+*.pth
+worker/models/*.pth
+tmp_deepdoc/

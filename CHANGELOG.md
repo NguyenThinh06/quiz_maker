@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-11-20
+
+### Added
+
+- **Chore: Bootstrap & CI**:
+  - Fullstack Next.js App Router (16.4.6), React 19, TypeScript strict mode, Tailwind CSS v4.
+  - Multi-stage GitHub Actions CI workflow (formatting, linting, typechecking, vitest, build, Playwright e2e).
+  - Docker Compose setup with PostgreSQL 18.7 Alpine and MinIO S3-compatible storage.
+  - Liveness & healthcheck API at `/api/health`.
+
+- **Database & Persistence**:
+  - Prisma v6 ORM with versioned migrations (`20261119180147_init_schema`).
+  - Models: `users`, `accounts`, `sessions`, `verification_tokens`, `libraries`, `sources`, `questions`, `attempts`, `attempt_answers`.
+
+- **Authentication & RBAC**:
+  - Auth.js v5 (NextAuth) with Google OAuth provider and local dev credentials.
+  - Role-based access control (`USER`, `ADMIN`) and account locking (`isBlocked`) enforcement via middleware and server-side checks.
+
+- **Design System & Neobrutalism**:
+  - High-contrast Neobrutalism design tokens with BoldKit components.
+  - Responsive layouts, accessible WCAG AA contrast, custom motion CSS tokens.
+
+- **Library Management**:
+  - Full CRUD operations for question libraries with topic tagging, search, and sorting.
+  - Strict server-side ownership enforcement.
+
+- **Question Authoring**:
+  - Interactive question editor supporting `MULTIPLE_CHOICE` and `TRUE_FALSE` questions.
+  - Correct answer verification, custom explanation, and ordering index.
+
+- **Document Import & S3 Storage**:
+  - Drag-and-drop document upload (PDF, PNG, JPEG, WebP up to 10MB) into S3/MinIO bucket.
+  - Unique UUID storage keys, automatic bucket creation, and cascade cleanup.
+
+- **OCR Worker & Text Extraction**:
+  - Standalone Python FastAPI worker with Tesseract OCR (supporting `vie`, `fra`, `eng`) and `pypdf`.
+  - Multi-stage `docker/ocr.Dockerfile` and `compose.yaml` integration.
+  - Interactive OCR text editor, character counter, live question preview, and automatic quiz generator.
+
+- **Quiz Taking & Scoring Engine**:
+  - Clean exam-taking UI with progress bar, question selector palette, and answer review dialog.
+  - Server-side scoring engine (0-10 scale) without leaking correct answers to client during quiz.
+
+- **Results & Performance Review**:
+  - Detailed score card, accuracy percentage, time tracking, and filterable answer review table.
+  - Explanations for correct and incorrect answers.
+
+- **Admin Management**:
+  - Dedicated admin panel (`/admin`) with user directory, role badges, library/attempt counts, and account lock/unlock toggles.

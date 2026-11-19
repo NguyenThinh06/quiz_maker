@@ -1,0 +1,68 @@
+import { auth } from "@/lib/auth/auth";
+import { prisma } from "@/lib/db/prisma";
+import { getLibraries } from "@/services/library.service";
+import { getSourcesByUser } from "@/services/source.service";
+import { getUserAttemptHistory } from "@/services/results.service";
+import { DashboardClient } from "@/components/dashboard/dashboard-client";
+
+export const metadata = {
+  title: "Dashboard - Quiz Maker",
+  description:
+    "Quản lý danh sách thư viện câu hỏi, tài liệu và lịch sử làm bài.",
+};
+
+export default async function DashboardPage() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    return (
+      <DashboardClient
+        initialLibraries={[]}
+        initialSources={[]}
+        availableSources={[]}
+        initialAttempts={[]}
+        userEmail={null}
+        userProfile={null}
+        isLoggedIn={false}
+      />
+    );
+  }
+
+  const [libraries, sources, attempts, userProfile] = await Promise.all([
+    getLibraries(session.user.id),
+    getSourcesByUser(session.user.id),
+    getUserAttemptHistory(session.user.id),
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+        createdAt: true,
+        _count: {
+          select: {
+            libraries: true,
+            attempts: true,
+            sources: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const completedSources = sources.filter((s) => s.status === "COMPLETED");
+
+  return (
+    <DashboardClient
+      initialLibraries={libraries}
+      initialSources={sources}
+      availableSources={completedSources}
+      initialAttempts={attempts}
+      userEmail={session.user.email}
+      userProfile={userProfile}
+      isLoggedIn={true}
+    />
+  );
+}

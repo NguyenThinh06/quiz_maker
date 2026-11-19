@@ -1,0 +1,287 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  Trophy,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  ArrowLeft,
+  BookOpen,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { AttemptDetailResult } from "@/services/results.service";
+
+interface QuizResultsClientProps {
+  result: AttemptDetailResult;
+}
+
+export function QuizResultsClient({ result }: QuizResultsClientProps) {
+  const [filterMode, setFilterMode] = React.useState<
+    "all" | "wrong" | "correct"
+  >("all");
+
+  const filteredAnswers = React.useMemo(() => {
+    if (filterMode === "wrong") {
+      return result.answers.filter((a) => !a.isCorrect);
+    }
+    if (filterMode === "correct") {
+      return result.answers.filter((a) => a.isCorrect);
+    }
+    return result.answers;
+  }, [result.answers, filterMode]);
+
+  const isPassed = result.percentage >= 50;
+
+  return (
+    <div className="mx-auto flex min-h-svh max-w-5xl flex-col px-4 py-8 sm:px-8">
+      {/* Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-3 border-foreground pb-4">
+        <div>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+          >
+            <Link href={`/library/${result.libraryId}`}>
+              <ArrowLeft className="mr-1.5 h-4 w-4" /> Về thư viện
+            </Link>
+          </Button>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-black uppercase tracking-tight">
+            Kết quả bài làm: {result.libraryName}
+          </h1>
+          {result.libraryTopic && (
+            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+              Chủ đề: {result.libraryTopic}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            asChild
+            className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+          >
+            <Link href={`/quiz/take/${result.libraryId}`}>
+              <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Score Overview Card */}
+      <Card className="mb-8 border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
+        <CardContent className="p-6 sm:p-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            {/* Big Score Block */}
+            <div className="flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-foreground pb-6 md:pb-0 md:pr-6 text-center">
+              <div className="flex items-center gap-2 mb-2">
+                <Trophy
+                  className={`h-7 w-7 ${isPassed ? "text-warning fill-warning" : "text-muted-foreground"}`}
+                />
+                <span className="text-xs font-black uppercase tracking-wider">
+                  Điểm số chung
+                </span>
+              </div>
+              <div className="text-5xl sm:text-6xl font-black tracking-tight">
+                {result.score}
+                <span className="text-2xl font-bold text-muted-foreground">
+                  /10
+                </span>
+              </div>
+              <Badge
+                className={`mt-3 font-black text-xs uppercase border-2 border-foreground ${
+                  isPassed
+                    ? "bg-success text-black"
+                    : "bg-destructive text-white"
+                }`}
+              >
+                {isPassed ? "Đạt yêu cầu" : "Cần ôn tập thêm"} (
+                {result.percentage}%)
+              </Badge>
+            </div>
+
+            {/* Statistics */}
+            <div className="space-y-4 md:col-span-2">
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="border-2 border-foreground bg-success/15 p-3 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <span className="block text-xs font-bold text-muted-foreground">
+                    Số câu đúng
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-success">
+                    {result.correctCount} / {result.totalQuestions}
+                  </span>
+                </div>
+                <div className="border-2 border-foreground bg-destructive/15 p-3 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <span className="block text-xs font-bold text-muted-foreground">
+                    Số câu sai
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-destructive">
+                    {result.incorrectCount} / {result.totalQuestions}
+                  </span>
+                </div>
+                <div className="border-2 border-foreground bg-secondary/30 p-3 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <span className="block text-xs font-bold text-muted-foreground">
+                    Thời gian làm
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black">
+                    {Math.floor(result.durationSeconds / 60)}p{" "}
+                    {result.durationSeconds % 60}s
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1.5">
+                  <span>Tỉ lệ chính xác</span>
+                  <span>{result.percentage}%</span>
+                </div>
+                <Progress
+                  value={result.percentage}
+                  className="h-3 border-2 border-foreground"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Detail Table & Filter Controls */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-3">
+          <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+            <BookOpen className="h-5 w-5" />
+            Chi tiết từng câu hỏi ({filteredAnswers.length})
+          </h2>
+
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant={filterMode === "all" ? "default" : "outline"}
+              onClick={() => setFilterMode("all")}
+              className={`font-bold border-2 border-foreground text-xs ${
+                filterMode === "all" ? "bg-primary text-black" : ""
+              }`}
+            >
+              Tất cả ({result.answers.length})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterMode === "wrong" ? "default" : "outline"}
+              onClick={() => setFilterMode("wrong")}
+              className={`font-bold border-2 border-foreground text-xs ${
+                filterMode === "wrong" ? "bg-destructive text-white" : ""
+              }`}
+            >
+              <XCircle className="mr-1 h-3.5 w-3.5" />
+              Câu sai ({result.incorrectCount})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterMode === "correct" ? "default" : "outline"}
+              onClick={() => setFilterMode("correct")}
+              className={`font-bold border-2 border-foreground text-xs ${
+                filterMode === "correct" ? "bg-success text-black" : ""
+              }`}
+            >
+              <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+              Câu đúng ({result.correctCount})
+            </Button>
+          </div>
+        </div>
+
+        {/* Question Details List */}
+        {filteredAnswers.length === 0 ? (
+          <Card className="border-2 border-foreground p-8 text-center bg-card">
+            <p className="font-bold text-muted-foreground">
+              Không có câu hỏi nào trong danh mục lọc này.
+            </p>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            {filteredAnswers.map((item, idx) => (
+              <Card
+                key={item.questionId}
+                className={`border-3 border-foreground p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))] ${
+                  item.isCorrect ? "bg-card" : "bg-destructive/5"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-xs uppercase px-2 py-0.5 border border-foreground bg-muted">
+                      Câu #{idx + 1}
+                    </span>
+                    {item.isCorrect ? (
+                      <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
+                        <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-destructive text-white border border-foreground font-black text-xs uppercase">
+                        <XCircle className="mr-1 h-3 w-3" /> Sai
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <p className="font-bold text-base mb-4 leading-snug">
+                  {item.questionText}
+                </p>
+
+                {/* Options display */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                  {item.options.map((opt) => {
+                    const isSelected = item.selectedAnswer === opt.id;
+                    const isCorrect = item.correctAnswer === opt.id;
+
+                    let bgClass = "bg-background";
+                    if (isCorrect) {
+                      bgClass = "bg-success/25 border-success font-bold";
+                    } else if (isSelected && !isCorrect) {
+                      bgClass =
+                        "bg-destructive/20 border-destructive line-through font-bold";
+                    }
+
+                    return (
+                      <div
+                        key={opt.id}
+                        className={`p-2.5 border-2 border-foreground text-xs sm:text-sm flex items-center justify-between ${bgClass}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
+                            {opt.id}
+                          </span>
+                          <span>{opt.text}</span>
+                        </div>
+                        {isCorrect && (
+                          <span className="text-xs font-black text-success uppercase">
+                            Đáp án đúng
+                          </span>
+                        )}
+                        {isSelected && !isCorrect && (
+                          <span className="text-xs font-black text-destructive uppercase">
+                            Đã chọn
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {item.explanation && (
+                  <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
+                    <strong>Giải thích:</strong> {item.explanation}
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
