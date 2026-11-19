@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fffbeb;
+  --foreground: #171717;
+  --border: #171717;
+  --info: #bfdbfe;
+  --radius: 4px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-info: var(--info);
+  --font-sans: "Be Vietnam Pro", sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--info);
+  color: var(--foreground);
+}
+:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 5px;
+}
