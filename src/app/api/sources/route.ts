@@ -47,10 +47,15 @@ export async function POST(request: Request) {
       : undefined;
 
   let mimeType = file.type;
-  if (!mimeType || mimeType === "text/plain" || mimeType === "text/json") {
-    if (file.name.toLowerCase().endsWith(".json")) {
-      mimeType = "application/json";
-    }
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith(".json")) {
+    mimeType = "application/json";
+  } else if (lowerName.endsWith(".csv")) {
+    mimeType = "text/csv";
+  } else if (lowerName.endsWith(".md")) {
+    mimeType = "text/markdown";
+  } else if (lowerName.endsWith(".txt")) {
+    mimeType = "text/plain";
   }
 
   // Validate mime type
@@ -62,7 +67,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF, JSON hoặc hình ảnh (PNG, JPEG, WebP)",
+          "Định dạng file không hỗ trợ. Vui lòng tải lên PDF, JSON, CSV, Markdown hoặc hình ảnh (PNG, JPEG, WebP)",
       },
       { status: 400 },
     );

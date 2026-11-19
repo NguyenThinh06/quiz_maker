@@ -8,9 +8,11 @@ import {
   Trash2,
   Edit3,
   CheckCircle2,
+  XCircle,
   HelpCircle,
   PlayCircle,
   FileQuestion,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,6 +91,77 @@ export function QuestionManagerClient({
   // Delete modal state
   const [deletingQuestion, setDeletingQuestion] =
     React.useState<QuestionItem | null>(null);
+
+  // Import sources modal state
+  const [isImportModalOpen, setIsImportModalOpen] = React.useState(false);
+  const [availableSources, setAvailableSources] = React.useState<
+    Array<{ id: string; fileName: string; mimeType: string; status: string }>
+  >([]);
+  const [selectedSourceIds, setSelectedSourceIds] = React.useState<string[]>(
+    [],
+  );
+  const [isLoadingSources, setIsLoadingSources] = React.useState(false);
+  const [isImporting, setIsImporting] = React.useState(false);
+  const [importError, setImportError] = React.useState("");
+
+  const openImportModal = async () => {
+    setIsImportModalOpen(true);
+    setIsLoadingSources(true);
+    setImportError("");
+    setSelectedSourceIds([]);
+    try {
+      const res = await fetch("/api/sources");
+      if (!res.ok) throw new Error("Không thể tải danh sách tài liệu");
+      const json = await res.json();
+      const allSources = json.data || json.sources || [];
+      const completed = allSources.filter(
+        (s: { status: string }) => s.status === "COMPLETED",
+      );
+      setAvailableSources(completed);
+    } catch (err: unknown) {
+      setImportError(
+        err instanceof Error ? err.message : "Lỗi tải danh sách tài liệu.",
+      );
+    } finally {
+      setIsLoadingSources(false);
+    }
+  };
+
+  const handleImportSources = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedSourceIds.length === 0) {
+      setImportError("Vui lòng chọn ít nhất 1 tài liệu để nhập câu hỏi.");
+      return;
+    }
+    setIsImporting(true);
+    setImportError("");
+    try {
+      const res = await fetch(`/api/libraries/${library.id}/import-sources`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceIds: selectedSourceIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể nhập tài liệu vào thư viện.");
+      }
+      // Re-fetch questions
+      const qRes = await fetch(`/api/libraries/${library.id}/questions`);
+      if (qRes.ok) {
+        const qData = await qRes.json();
+        setQuestions(qData.data || []);
+      }
+      setIsImportModalOpen(false);
+    } catch (err: unknown) {
+      setImportError(
+        err instanceof Error
+          ? err.message
+          : "Đã có lỗi xảy ra khi nhập tài liệu.",
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  };
 
   const openCreateModal = () => {
     setEditingQuestion(null);
@@ -298,6 +371,15 @@ export function QuestionManagerClient({
 
           <div className="flex flex-wrap items-center gap-3">
             <Button
+              type="button"
+              variant="outline"
+              onClick={openImportModal}
+              className="border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+            >
+              <Sparkles className="mr-2 h-5 w-5 text-primary" />
+              Nhập từ tài liệu đã có
+            </Button>
+            <Button
               onClick={openCreateModal}
               className="bg-primary text-foreground border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
             >
@@ -404,6 +486,12 @@ export function QuestionManagerClient({
                     <div className="grid gap-2 sm:grid-cols-2">
                       {opts.map((opt) => {
                         const isCorrect = opt.id === q.correctAnswer;
+                        const isTrueFalse = q.type === QuestionType.TRUE_FALSE;
+                        const badgeLabel = isTrueFalse
+                          ? opt.id.toLowerCase() === "true"
+                            ? "Đ"
+                            : "S"
+                          : opt.id.toUpperCase();
                         return (
                           <div
                             key={opt.id}
@@ -414,8 +502,8 @@ export function QuestionManagerClient({
                             }`}
                           >
                             <div className="flex items-center gap-2">
-                              <span className="flex h-6 w-6 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-white">
-                                {opt.id.toUpperCase()}
+                              <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-white shrink-0">
+                                {badgeLabel}
                               </span>
                               <span>{opt.text}</span>
                             </div>
@@ -530,57 +618,150 @@ export function QuestionManagerClient({
                         variant="outline"
                         size="sm"
                         onClick={addOption}
-                        className="h-7 border-2 border-foreground text-xs font-bold"
+                        className="h-7 border-2 border-foreground text-xs font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                       >
                         + Thêm lựa chọn
                       </Button>
                     )}
                 </div>
 
-                <RadioGroup
-                  value={correctAnswer}
-                  onValueChange={setCorrectAnswer}
-                  className="mt-2 space-y-2"
-                >
-                  {options.map((opt, idx) => (
-                    <div
-                      key={opt.id}
-                      className="flex items-center gap-2 rounded border-2 border-foreground bg-white p-2"
-                    >
-                      <RadioGroupItem
-                        value={opt.id}
-                        id={`opt-${opt.id}`}
-                        className="border-2 border-foreground"
-                      />
-                      <span className="w-6 font-black uppercase text-center">
-                        {opt.id}
-                      </span>
-                      <Input
-                        value={opt.text}
-                        onChange={(e) => updateOptionText(idx, e.target.value)}
-                        placeholder={`Nội dung phương án ${opt.id}...`}
-                        className="flex-1 border border-foreground"
-                        required
-                      />
-                      {questionType === QuestionType.MULTIPLE_CHOICE &&
-                        options.length > 2 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeOption(idx)}
-                            className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                            title="Xóa lựa chọn này"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
+                {questionType === QuestionType.TRUE_FALSE ? (
+                  <div className="mt-3 space-y-3">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      * Nhấp chọn trực tiếp thẻ để đánh dấu nhận định trên là{" "}
+                      <strong>ĐÚNG</strong> hoặc <strong>SAI</strong>:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* TRUE Card */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCorrectAnswer("true");
+                          setOptions([
+                            { id: "true", text: "Đúng" },
+                            { id: "false", text: "Sai" },
+                          ]);
+                        }}
+                        className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
+                          correctAnswer === "true"
+                            ? "border-foreground bg-success/20 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                            : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        }`}
+                      >
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
+                            correctAnswer === "true"
+                              ? "bg-foreground text-background"
+                              : "bg-muted text-foreground"
+                          }`}
+                        >
+                          <CheckCircle2 className="h-6 w-6 text-success" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-base font-black uppercase flex items-center gap-2">
+                            <span>ĐÚNG (True)</span>
+                            {correctAnswer === "true" && (
+                              <Badge className="bg-success text-foreground border border-foreground text-[10px] font-black uppercase">
+                                Đáp án đúng
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                            Khẳng định này là chính xác
+                          </p>
+                        </div>
+                      </button>
+
+                      {/* FALSE Card */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCorrectAnswer("false");
+                          setOptions([
+                            { id: "true", text: "Đúng" },
+                            { id: "false", text: "Sai" },
+                          ]);
+                        }}
+                        className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
+                          correctAnswer === "false"
+                            ? "border-foreground bg-destructive/15 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                            : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        }`}
+                      >
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
+                            correctAnswer === "false"
+                              ? "bg-foreground text-background"
+                              : "bg-muted text-foreground"
+                          }`}
+                        >
+                          <XCircle className="h-6 w-6 text-destructive" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-base font-black uppercase flex items-center gap-2">
+                            <span>SAI (False)</span>
+                            {correctAnswer === "false" && (
+                              <Badge className="bg-destructive text-white border border-foreground text-[10px] font-black uppercase">
+                                Đáp án đúng
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                            Khẳng định này là không chính xác
+                          </p>
+                        </div>
+                      </button>
                     </div>
-                  ))}
-                </RadioGroup>
-                <p className="mt-1 text-xs font-medium text-foreground/70">
-                  * Tích chọn radio tròn phía trước để đánh dấu đáp án ĐÚNG.
-                </p>
+                  </div>
+                ) : (
+                  <div>
+                    <RadioGroup
+                      value={correctAnswer}
+                      onValueChange={setCorrectAnswer}
+                      className="mt-2 space-y-2"
+                    >
+                      {options.map((opt, idx) => (
+                        <div
+                          key={opt.id}
+                          className="flex items-center gap-3 rounded border-2 border-foreground bg-white p-2.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        >
+                          <RadioGroupItem
+                            value={opt.id}
+                            id={`opt-${opt.id}`}
+                            className="border-2 border-foreground h-5 w-5"
+                          />
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded border-2 border-foreground bg-foreground font-black text-white text-sm">
+                            {opt.id}
+                          </span>
+                          <Input
+                            value={opt.text}
+                            onChange={(e) =>
+                              updateOptionText(idx, e.target.value)
+                            }
+                            placeholder={`Nội dung phương án ${opt.id}...`}
+                            className="flex-1 border-2 border-foreground font-medium"
+                            required
+                          />
+                          {options.length > 2 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeOption(idx)}
+                              className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
+                              title="Xóa lựa chọn này"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    <p className="mt-1.5 text-xs font-medium text-foreground/70">
+                      * Tích chọn radio tròn phía trước để đánh dấu đáp án ĐÚNG.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Explanation */}
@@ -657,6 +838,148 @@ export function QuestionManagerClient({
               {isSubmitting ? "Đang xóa..." : "Xóa vĩnh viễn"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Sources Dialog */}
+      <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-lg">
+          <form onSubmit={handleImportSources}>
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" />
+                Nhập câu hỏi từ tài liệu đã có
+              </DialogTitle>
+              <DialogDescription className="font-medium text-foreground/80">
+                Chọn một hoặc nhiều tài liệu đã OCR / JSON / CSV để tự động bóc
+                tách và thêm câu hỏi vào thư viện này.
+              </DialogDescription>
+            </DialogHeader>
+
+            {importError && (
+              <div className="mt-4 rounded border-2 border-destructive bg-destructive/10 p-3 text-sm font-bold text-destructive">
+                {importError}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-4">
+              {isLoadingSources ? (
+                <div className="py-8 text-center text-sm font-bold text-muted-foreground">
+                  Đang tải danh sách tài liệu...
+                </div>
+              ) : availableSources.length === 0 ? (
+                <div className="border-2 border-dashed border-foreground/40 bg-muted/40 p-6 text-center">
+                  <p className="font-bold text-sm">
+                    Chưa có tài liệu nào sẵn sàng.
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Vui lòng tải lên tài liệu (PDF, JSON, CSV) trong mục
+                    &quot;Tải tài liệu&quot; trước.
+                  </p>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="mt-4 border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <Link href="/import">Đi đến Tải tài liệu</Link>
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b-2 border-foreground/20 pb-2">
+                    <span className="text-xs font-black uppercase text-muted-foreground">
+                      Tài liệu khả dụng ({availableSources.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          selectedSourceIds.length === availableSources.length
+                        ) {
+                          setSelectedSourceIds([]);
+                        } else {
+                          setSelectedSourceIds(
+                            availableSources.map((s) => s.id),
+                          );
+                        }
+                      }}
+                      className="text-xs font-black uppercase text-primary hover:underline cursor-pointer"
+                    >
+                      {selectedSourceIds.length === availableSources.length
+                        ? "Bỏ chọn tất cả"
+                        : "Chọn tất cả"}
+                    </button>
+                  </div>
+
+                  <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                    {availableSources.map((s) => {
+                      const isChecked = selectedSourceIds.includes(s.id);
+                      return (
+                        <label
+                          key={s.id}
+                          className={`flex items-center gap-3 p-3 rounded border-2 cursor-pointer transition ${
+                            isChecked
+                              ? "border-foreground bg-primary/20 font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                              : "border-foreground/30 hover:border-foreground hover:bg-muted font-medium"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedSourceIds((prev) => [...prev, s.id]);
+                              } else {
+                                setSelectedSourceIds((prev) =>
+                                  prev.filter((id) => id !== s.id),
+                                );
+                              }
+                            }}
+                            className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                          />
+                          <div className="flex-1 truncate">
+                            <span className="block truncate text-sm font-bold">
+                              {s.fileName}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {s.mimeType === "application/json"
+                                ? "Tệp JSON"
+                                : s.mimeType === "text/csv"
+                                  ? "Tệp CSV"
+                                  : "Tài liệu OCR"}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <DialogFooter className="mt-6 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsImportModalOpen(false)}
+                className="border-2 border-foreground font-bold"
+              >
+                Hủy
+              </Button>
+              {availableSources.length > 0 && (
+                <Button
+                  type="submit"
+                  disabled={isImporting || selectedSourceIds.length === 0}
+                  className="bg-primary text-foreground border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                >
+                  {isImporting
+                    ? "Đang nhập..."
+                    : `Nhập ${selectedSourceIds.length} tài liệu đã chọn`}
+                </Button>
+              )}
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

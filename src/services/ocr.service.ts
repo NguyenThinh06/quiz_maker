@@ -15,6 +15,13 @@ export class ForbiddenError extends Error {
   }
 }
 
+export class BadRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BadRequestError";
+  }
+}
+
 export interface ParsedQuestion {
   text: string;
   type: QuestionType;
@@ -92,8 +99,14 @@ export function parseQuestionsFromText(rawText: string): ParsedQuestion[] {
         }
       }
     } catch {
-      // If not valid JSON, proceed to regex text parser below
+      // If not valid JSON, proceed to CSV and regex text parser below
     }
+  }
+
+  // Try parsing as CSV format
+  const csvQuestions = parseCsvQuestions(rawText);
+  if (csvQuestions.length > 0) {
+    return csvQuestions;
   }
 
   const questions: ParsedQuestion[] = [];
@@ -115,20 +128,44 @@ export function parseQuestionsFromText(rawText: string): ParsedQuestion[] {
     explanation?: string;
   } | null = null;
 
+  const pushCurrentQuestion = () => {
+    if (!currentQuestion) return;
+    const isTrueFalse =
+      currentQuestion.correctAnswer === "true" ||
+      currentQuestion.correctAnswer === "false" ||
+      (currentQuestion.options.length === 2 &&
+        currentQuestion.options[0].text.toLowerCase().includes("đúng") &&
+        currentQuestion.options[1].text.toLowerCase().includes("sai"));
+
+    if (isTrueFalse) {
+      questions.push({
+        text: currentQuestion.text,
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "true", text: "Đúng" },
+          { id: "false", text: "Sai" },
+        ],
+        correctAnswer:
+          currentQuestion.correctAnswer === "false" ? "false" : "true",
+        explanation: currentQuestion.explanation,
+      });
+    } else if (currentQuestion.options.length >= 2) {
+      questions.push({
+        text: currentQuestion.text,
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: currentQuestion.options,
+        correctAnswer: currentQuestion.correctAnswer || "A",
+        explanation: currentQuestion.explanation,
+      });
+    }
+  };
+
   for (const line of lines) {
     if (!line) continue;
 
     const qMatch = line.match(questionRegex);
     if (qMatch) {
-      if (currentQuestion && currentQuestion.options.length >= 2) {
-        questions.push({
-          text: currentQuestion.text,
-          type: QuestionType.MULTIPLE_CHOICE,
-          options: currentQuestion.options,
-          correctAnswer: currentQuestion.correctAnswer || "A",
-          explanation: currentQuestion.explanation,
-        });
-      }
+      pushCurrentQuestion();
 
       const qText = qMatch[4]?.trim() || line;
       currentQuestion = {
@@ -150,9 +187,18 @@ export function parseQuestionsFromText(rawText: string): ParsedQuestion[] {
 
     const ansMatch = line.match(answerRegex);
     if (ansMatch && currentQuestion) {
-      const ansVal = ansMatch[1].toUpperCase();
+      const ansRaw = ansMatch[1].trim();
+      const ansVal = ansRaw.toUpperCase();
       if (["A", "B", "C", "D"].includes(ansVal)) {
         currentQuestion.correctAnswer = ansVal;
+      } else if (
+        ansVal === "ĐÚNG" ||
+        ansVal === "TRUE" ||
+        ansVal === "SAI" ||
+        ansVal === "FALSE"
+      ) {
+        currentQuestion.correctAnswer =
+          ansVal === "ĐÚNG" || ansVal === "TRUE" ? "true" : "false";
       }
       continue;
     }
@@ -172,14 +218,130 @@ export function parseQuestionsFromText(rawText: string): ParsedQuestion[] {
   }
 
   // Push last question
-  if (currentQuestion && currentQuestion.options.length >= 2) {
-    questions.push({
-      text: currentQuestion.text,
-      type: QuestionType.MULTIPLE_CHOICE,
-      options: currentQuestion.options,
-      correctAnswer: currentQuestion.correctAnswer || "A",
-      explanation: currentQuestion.explanation,
-    });
+  pushCurrentQuestion();
+
+  return questions;
+}
+
+/**
+ * Parses questions from CSV text.
+ */
+function parseCsvQuestions(rawText: string): ParsedQuestion[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+
+  const firstLine = lines[0].toLowerCase();
+  if (
+    !firstLine.includes("câu hỏi") &&
+    !firstLine.includes("question") &&
+    !firstLine.includes("đáp án") &&
+    !firstLine.includes("answer")
+  ) {
+    return [];
+  }
+
+  const parseCsvLine = (line: string): string[] => {
+    const result: string[] = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === "," && !inQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  const questions: ParsedQuestion[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCsvLine(lines[i]);
+    if (cols.length < 2) continue;
+
+    let text = "";
+    let type: QuestionType = QuestionType.MULTIPLE_CHOICE;
+    let optA = "";
+    let optB = "";
+    let optC = "";
+    let optD = "";
+    let correctAnswer = "A";
+    let explanation: string | undefined = undefined;
+
+    if (
+      cols[1]?.toUpperCase() === "MULTIPLE_CHOICE" ||
+      cols[1]?.toUpperCase() === "TRUE_FALSE"
+    ) {
+      text = cols[0];
+      type =
+        cols[1].toUpperCase() === "TRUE_FALSE"
+          ? QuestionType.TRUE_FALSE
+          : QuestionType.MULTIPLE_CHOICE;
+      optA = cols[2] || "";
+      optB = cols[3] || "";
+      optC = cols[4] || "";
+      optD = cols[5] || "";
+      correctAnswer =
+        cols[6] || (type === QuestionType.TRUE_FALSE ? "true" : "A");
+      explanation = cols[7] || undefined;
+    } else {
+      text = cols[0];
+      optA = cols[1] || "";
+      optB = cols[2] || "";
+      optC = cols[3] || "";
+      optD = cols[4] || "";
+      correctAnswer = cols[5] || "A";
+      explanation = cols[6] || undefined;
+    }
+
+    if (!text) continue;
+
+    if (type === QuestionType.TRUE_FALSE) {
+      const normalizedAns =
+        correctAnswer.toLowerCase() === "true" ||
+        correctAnswer.toLowerCase() === "đúng" ||
+        correctAnswer.toUpperCase() === "A"
+          ? "true"
+          : "false";
+      questions.push({
+        text,
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "true", text: "Đúng" },
+          { id: "false", text: "Sai" },
+        ],
+        correctAnswer: normalizedAns,
+        explanation,
+      });
+    } else {
+      const options = [
+        { id: "A", text: optA || "Lựa chọn A" },
+        { id: "B", text: optB || "Lựa chọn B" },
+      ];
+      if (optC) options.push({ id: "C", text: optC });
+      if (optD) options.push({ id: "D", text: optD });
+
+      questions.push({
+        text,
+        type: QuestionType.MULTIPLE_CHOICE,
+        options,
+        correctAnswer: correctAnswer.toUpperCase() || "A",
+        explanation,
+      });
+    }
   }
 
   return questions;
@@ -371,5 +533,176 @@ export async function createLibraryFromOcr(
     });
 
     return library;
+  });
+}
+
+/**
+ * Creates a library from multiple OCR/text/JSON sources.
+ */
+export async function createLibraryFromMultipleSources(
+  sourceIds: string[],
+  userId: string,
+  libraryName: string,
+  topic?: string,
+) {
+  if (!sourceIds || sourceIds.length === 0) {
+    throw new BadRequestError("Vui lòng chọn ít nhất một tài liệu nguồn.");
+  }
+
+  const sources = await prisma.source.findMany({
+    where: {
+      id: { in: sourceIds },
+      userId,
+    },
+  });
+
+  if (sources.length !== sourceIds.length) {
+    throw new ForbiddenError(
+      "Một số tài liệu không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+    );
+  }
+
+  const allQuestions: ParsedQuestion[] = [];
+  const sourceNames: string[] = [];
+
+  for (const source of sources) {
+    sourceNames.push(source.fileName);
+    const textToParse = source.rawText || "";
+    const parsed = parseQuestionsFromText(textToParse);
+    if (parsed.length > 0) {
+      allQuestions.push(...parsed);
+    } else {
+      allQuestions.push({
+        text: `Câu hỏi từ tài liệu ${source.fileName}: ${textToParse.slice(0, 150) || "Nội dung tài liệu"}`,
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "Lựa chọn A" },
+          { id: "B", text: "Lựa chọn B" },
+          { id: "C", text: "Lựa chọn C" },
+          { id: "D", text: "Lựa chọn D" },
+        ],
+        correctAnswer: "A",
+        explanation: `Tạo tự động từ ${source.fileName}`,
+      });
+    }
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const library = await tx.library.create({
+      data: {
+        userId,
+        name: libraryName,
+        topic: topic || "Tài liệu tổng hợp",
+        description: `Thư viện được tạo tự động từ ${sources.length} tài liệu: ${sourceNames.join(", ")}`,
+      },
+    });
+
+    for (let i = 0; i < allQuestions.length; i++) {
+      const q = allQuestions[i];
+      await tx.question.create({
+        data: {
+          libraryId: library.id,
+          text: q.text,
+          type: q.type,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation || null,
+          orderIndex: i,
+        },
+      });
+    }
+
+    await tx.source.updateMany({
+      where: { id: { in: sourceIds } },
+      data: { libraryId: library.id },
+    });
+
+    return library;
+  });
+}
+
+/**
+ * Imports questions from multiple sources into an existing library.
+ */
+export async function importSourcesIntoLibrary(
+  libraryId: string,
+  sourceIds: string[],
+  userId: string,
+) {
+  if (!sourceIds || sourceIds.length === 0) {
+    throw new BadRequestError("Vui lòng chọn ít nhất một tài liệu nguồn.");
+  }
+
+  const library = await prisma.library.findUnique({
+    where: { id: libraryId },
+    include: { questions: { select: { id: true } } },
+  });
+
+  if (!library) throw new NotFoundError("Thư viện không tồn tại.");
+  if (library.userId !== userId)
+    throw new ForbiddenError("Không có quyền chỉnh sửa thư viện này.");
+
+  const sources = await prisma.source.findMany({
+    where: {
+      id: { in: sourceIds },
+      userId,
+    },
+  });
+
+  if (sources.length !== sourceIds.length) {
+    throw new ForbiddenError(
+      "Một số tài liệu không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+    );
+  }
+
+  const allQuestions: ParsedQuestion[] = [];
+  for (const source of sources) {
+    const textToParse = source.rawText || "";
+    const parsed = parseQuestionsFromText(textToParse);
+    if (parsed.length > 0) {
+      allQuestions.push(...parsed);
+    } else {
+      allQuestions.push({
+        text: `Câu hỏi từ tài liệu ${source.fileName}: ${textToParse.slice(0, 150) || "Nội dung tài liệu"}`,
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "Lựa chọn A" },
+          { id: "B", text: "Lựa chọn B" },
+          { id: "C", text: "Lựa chọn C" },
+          { id: "D", text: "Lựa chọn D" },
+        ],
+        correctAnswer: "A",
+        explanation: `Tạo tự động từ ${source.fileName}`,
+      });
+    }
+  }
+
+  const startIndex = library.questions.length;
+
+  return prisma.$transaction(async (tx) => {
+    for (let i = 0; i < allQuestions.length; i++) {
+      const q = allQuestions[i];
+      await tx.question.create({
+        data: {
+          libraryId: library.id,
+          text: q.text,
+          type: q.type,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation || null,
+          orderIndex: startIndex + i,
+        },
+      });
+    }
+
+    await tx.source.updateMany({
+      where: { id: { in: sourceIds } },
+      data: { libraryId: library.id },
+    });
+
+    return {
+      libraryId: library.id,
+      addedQuestionsCount: allQuestions.length,
+    };
   });
 }

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   UploadCloud,
   FileText,
@@ -24,6 +25,17 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { TemplateGuide } from "@/components/import/template-guide";
 import { SourceStatus } from "@prisma/client";
 
 export interface SourceItem {
@@ -45,12 +57,95 @@ interface ImportClientProps {
 }
 
 export function ImportClient({ initialSources }: ImportClientProps) {
+  const router = useRouter();
   const [sources, setSources] = React.useState<SourceItem[]>(initialSources);
   const [dragActive, setDragActive] = React.useState(false);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState(0);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  // Multi-source selection state
+  const [selectedSourceIds, setSelectedSourceIds] = React.useState<string[]>(
+    [],
+  );
+  const [isCreateLibOpen, setIsCreateLibOpen] = React.useState(false);
+  const [libName, setLibName] = React.useState("");
+  const [libTopic, setLibTopic] = React.useState("");
+  const [isCreatingLib, setIsCreatingLib] = React.useState(false);
+  const [createLibError, setCreateLibError] = React.useState("");
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedSourceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedSourceIds.length === sources.length) {
+      setSelectedSourceIds([]);
+    } else {
+      setSelectedSourceIds(sources.map((s) => s.id));
+    }
+  };
+
+  const handleOpenCreateLibrary = () => {
+    if (selectedSourceIds.length === 0) {
+      toast.error("Vui lòng chọn ít nhất 1 tài liệu để tạo thư viện.");
+      return;
+    }
+    const firstSelected = sources.find((s) => s.id === selectedSourceIds[0]);
+    setLibName(
+      selectedSourceIds.length === 1 && firstSelected
+        ? `Bộ câu hỏi từ ${firstSelected.fileName.replace(/\.[^/.]+$/, "")}`
+        : `Thư viện tổng hợp từ ${selectedSourceIds.length} tài liệu`,
+    );
+    setLibTopic("Tổng hợp đề thi");
+    setCreateLibError("");
+    setIsCreateLibOpen(true);
+  };
+
+  const handleConfirmCreateLibrary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!libName.trim()) {
+      setCreateLibError("Tên thư viện không được để trống.");
+      return;
+    }
+
+    setIsCreatingLib(true);
+    setCreateLibError("");
+
+    try {
+      const res = await fetch("/api/libraries/import-sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: libName.trim(),
+          topic: libTopic.trim() || undefined,
+          sourceIds: selectedSourceIds,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể tạo thư viện.");
+      }
+
+      toast.success(
+        `Đã tạo thư viện thành công từ ${selectedSourceIds.length} tài liệu!`,
+      );
+      setIsCreateLibOpen(false);
+      router.push(`/library/${data.data.id}`);
+    } catch (err: unknown) {
+      setCreateLibError(
+        err instanceof Error
+          ? err.message
+          : "Đã có lỗi xảy ra khi tạo thư viện.",
+      );
+    } finally {
+      setIsCreatingLib(false);
+    }
+  };
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -79,22 +174,23 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   };
 
   const validateAndSetFile = (file: File) => {
-    const validTypes = [
-      "application/pdf",
-      "image/png",
-      "image/jpeg",
-      "image/jpg",
-      "image/webp",
-      "application/json",
+    const validExtensions = [
+      ".pdf",
+      ".json",
+      ".csv",
+      ".txt",
+      ".md",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
     ];
+    const fileName = file.name.toLowerCase();
+    const hasValidExt = validExtensions.some((ext) => fileName.endsWith(ext));
 
-    const isJsonFile =
-      file.type === "application/json" ||
-      file.name.toLowerCase().endsWith(".json");
-
-    if (!validTypes.includes(file.type) && !isJsonFile) {
+    if (!hasValidExt) {
       toast.error(
-        "Chỉ hỗ trợ file PDF, JSON hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
+        "Hỗ trợ các định dạng: PDF, JSON, CSV, Markdown (.md, .txt) hoặc hình ảnh (PNG, JPEG, WebP). Vui lòng chọn lại.",
       );
       return;
     }
@@ -261,7 +357,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.json,application/json,image/png,image/jpeg,image/webp"
+            accept=".pdf,.json,.csv,.txt,.md,application/json,text/csv,text/plain,text/markdown,image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"
@@ -314,11 +410,44 @@ export function ImportClient({ initialSources }: ImportClientProps) {
         </Card>
       </section>
 
+      {/* Template Guide Section */}
+      <section className="mt-8">
+        <TemplateGuide />
+      </section>
+
       {/* Uploaded Documents List */}
       <section className="mt-12">
-        <h2 className="text-2xl font-black uppercase tracking-tight">
-          Tài liệu đã tải lên ({sources.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-2xl font-black uppercase tracking-tight">
+            Tài liệu đã tải lên ({sources.length})
+          </h2>
+          {sources.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSelectAll}
+                className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                {selectedSourceIds.length === sources.length
+                  ? "Bỏ chọn tất cả"
+                  : "Chọn tất cả"}
+              </Button>
+              {selectedSourceIds.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleOpenCreateLibrary}
+                  className="bg-primary text-foreground border-2 border-foreground font-black text-xs uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                >
+                  <Sparkles className="mr-1.5 h-4 w-4" />
+                  Tạo thư viện từ {selectedSourceIds.length} tài liệu đã chọn
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
 
         {sources.length === 0 ? (
           <Card className="mt-6 border-2 border-dashed border-foreground bg-white p-8 text-center">
@@ -332,11 +461,24 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             {sources.map((s) => (
               <Card
                 key={s.id}
-                className="flex flex-col border-3 border-foreground bg-white shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                className={`flex flex-col border-3 transition-all ${
+                  selectedSourceIds.includes(s.id)
+                    ? "border-foreground bg-primary/10 shadow-[5px_5px_0px_hsl(var(--shadow-color))]"
+                    : "border-foreground bg-white shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                }`}
               >
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
-                    {getStatusBadge(s.status)}
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedSourceIds.includes(s.id)}
+                        onChange={() => handleToggleSelect(s.id)}
+                        className="h-4 w-4 rounded border-2 border-foreground accent-primary cursor-pointer"
+                        title="Chọn tài liệu này để tạo thư viện"
+                      />
+                      {getStatusBadge(s.status)}
+                    </div>
                     <span className="text-xs font-bold text-foreground/60">
                       {new Date(s.createdAt).toLocaleDateString("vi-VN")}
                     </span>
@@ -388,6 +530,83 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           </div>
         )}
       </section>
+
+      {/* Create Library from Selected Sources Dialog */}
+      <Dialog open={isCreateLibOpen} onOpenChange={setIsCreateLibOpen}>
+        <DialogContent className="border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
+          <form onSubmit={handleConfirmCreateLibrary}>
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" />
+                Tạo thư viện từ {selectedSourceIds.length} tài liệu
+              </DialogTitle>
+              <DialogDescription className="font-medium text-foreground/80">
+                Toàn bộ câu hỏi từ các tài liệu đã chọn sẽ được gộp tự động vào
+                thư viện mới.
+              </DialogDescription>
+            </DialogHeader>
+
+            {createLibError && (
+              <div className="mt-4 rounded border-2 border-destructive bg-destructive/10 p-3 text-sm font-bold text-destructive">
+                {createLibError}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <Label
+                  htmlFor="libName"
+                  className="font-bold text-xs uppercase"
+                >
+                  Tên thư viện *
+                </Label>
+                <Input
+                  id="libName"
+                  value={libName}
+                  onChange={(e) => setLibName(e.target.value)}
+                  placeholder="Ví dụ: Đề thi tổng hợp kỳ 1"
+                  className="mt-1 border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label
+                  htmlFor="libTopic"
+                  className="font-bold text-xs uppercase"
+                >
+                  Chủ đề / Môn học
+                </Label>
+                <Input
+                  id="libTopic"
+                  value={libTopic}
+                  onChange={(e) => setLibTopic(e.target.value)}
+                  placeholder="Ví dụ: Toán học, Vật lý..."
+                  className="mt-1 border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="mt-6 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreateLibOpen(false)}
+                className="border-2 border-foreground font-bold"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={isCreatingLib}
+                className="bg-primary text-foreground border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                {isCreatingLib ? "Đang tạo..." : "Tạo và gộp câu hỏi"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

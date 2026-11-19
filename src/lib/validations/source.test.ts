@@ -6,6 +6,8 @@ describe("Source Upload Validation Schema", () => {
     const validDocs = [
       { fileName: "de_thi_toan.pdf", mimeType: "application/pdf" },
       { fileName: "questions.json", mimeType: "application/json" },
+      { fileName: "template.csv", mimeType: "text/csv" },
+      { fileName: "notes.md", mimeType: "text/markdown" },
     ];
 
     for (const doc of validDocs) {

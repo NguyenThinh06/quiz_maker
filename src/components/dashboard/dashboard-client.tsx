@@ -77,7 +77,9 @@ export function DashboardClient({
   const [name, setName] = React.useState("");
   const [topic, setTopic] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [importSourceId, setImportSourceId] = React.useState<string>("");
+  const [selectedSourceIds, setSelectedSourceIds] = React.useState<string[]>(
+    [],
+  );
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
 
@@ -120,32 +122,30 @@ export function DashboardClient({
     setIsSubmitting(true);
     setErrorMessage("");
 
-    if (importSourceId) {
+    if (selectedSourceIds.length > 0) {
       try {
-        const res = await fetch(
-          `/api/sources/${importSourceId}/create-library`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: name.trim(),
-              topic: topic.trim() || undefined,
-            }),
-          },
-        );
+        const res = await fetch("/api/libraries/import-sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            topic: topic.trim() || undefined,
+            sourceIds: selectedSourceIds,
+          }),
+        });
 
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || "Không thể tạo thư viện từ tài liệu");
         }
 
-        setLibraries((prev) => [data.library, ...prev]);
+        setLibraries((prev) => [data.data, ...prev]);
         setName("");
         setTopic("");
         setDescription("");
-        setImportSourceId("");
+        setSelectedSourceIds([]);
         setIsCreateOpen(false);
-        router.push(`/library/${data.library.id}`);
+        router.push(`/library/${data.data.id}`);
         return;
       } catch (err: unknown) {
         setErrorMessage(
@@ -173,7 +173,7 @@ export function DashboardClient({
       setName("");
       setTopic("");
       setDescription("");
-      setImportSourceId("");
+      setSelectedSourceIds([]);
       setIsCreateOpen(false);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
@@ -413,6 +413,89 @@ export function DashboardClient({
         </div>
       )}
 
+      {/* Uploaded Sources on Dashboard */}
+      {availableSources.length > 0 && (
+        <section className="mt-12 border-t-3 border-foreground pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" />
+                Tài liệu đã tải lên &amp; Quét chữ ({availableSources.length})
+              </h2>
+              <p className="text-xs sm:text-sm font-medium text-foreground/80 mt-1">
+                Tài liệu đã xử lý OCR hoặc tải lên thành công. Bạn có thể chọn
+                để tạo thư viện bài thi.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href="/import">
+                  <UploadCloud className="mr-1.5 h-4 w-4" /> Tải thêm tài liệu
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {availableSources.map((s) => (
+              <Card
+                key={s.id}
+                className="flex flex-col border-3 border-foreground bg-white shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+              >
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge className="bg-success text-foreground border-2 border-foreground font-bold text-xs">
+                      {s.mimeType === "application/json"
+                        ? "Tệp JSON"
+                        : s.mimeType === "text/csv"
+                          ? "Tệp CSV"
+                          : "Đã OCR"}
+                    </Badge>
+                    <span className="text-xs font-bold text-foreground/60">
+                      {new Date(s.createdAt).toLocaleDateString("vi-VN")}
+                    </span>
+                  </div>
+                  <CardTitle className="mt-2 text-base font-bold line-clamp-1">
+                    {s.fileName}
+                  </CardTitle>
+                </CardHeader>
+                <CardFooter className="mt-auto flex items-center justify-between border-t-2 border-foreground pt-3 pb-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedSourceIds([s.id]);
+                      setName(
+                        `Bộ câu hỏi từ ${s.fileName.replace(/\.[^/.]+$/, "")}`,
+                      );
+                      setTopic("Đề kiểm tra");
+                      setIsCreateOpen(true);
+                    }}
+                    className="bg-primary text-foreground border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                    Tạo thư viện
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="border-2 border-foreground font-bold text-xs"
+                  >
+                    <Link href={`/ocr/preview/${s.id}`}>Xem trước</Link>
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Create Dialog */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent className="border-3 border-foreground bg-white shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
@@ -435,48 +518,79 @@ export function DashboardClient({
             <div className="mt-4 space-y-4">
               {availableSources && availableSources.length > 0 && (
                 <div className="border-2 border-primary/60 bg-primary/10 p-3">
-                  <label
-                    htmlFor="sourceSelect"
-                    className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-foreground"
-                  >
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Nhập câu hỏi từ tài liệu đã có (OCR / JSON)
-                  </label>
-                  <select
-                    id="sourceSelect"
-                    value={importSourceId}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setImportSourceId(val);
-                      if (val) {
-                        const selected = availableSources.find(
-                          (s) => s.id === val,
-                        );
-                        if (selected && !name.trim()) {
-                          setName(
-                            `Bộ câu hỏi từ ${selected.fileName.replace(/\.[^/.]+$/, "")}`,
+                  <div className="flex items-center justify-between pb-1">
+                    <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-foreground">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      Nhập từ tài liệu đã có (OCR / JSON / CSV)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          selectedSourceIds.length === availableSources.length
+                        ) {
+                          setSelectedSourceIds([]);
+                        } else {
+                          setSelectedSourceIds(
+                            availableSources.map((s) => s.id),
                           );
                         }
-                      }
-                    }}
-                    className="mt-1.5 w-full border-2 border-foreground bg-background px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                  >
-                    <option value="">
-                      -- Tạo thư viện trống (nhập câu hỏi thủ công) --
-                    </option>
-                    {availableSources.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.fileName} (
-                        {s.mimeType === "application/json"
-                          ? "Tệp JSON"
-                          : "Tài liệu OCR"}
-                        )
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                    Hệ thống sẽ tự động bóc tách các câu hỏi từ tài liệu này vào
-                    thư viện mới.
+                      }}
+                      className="text-[11px] font-black uppercase text-primary hover:underline cursor-pointer"
+                    >
+                      {selectedSourceIds.length === availableSources.length
+                        ? "Bỏ chọn"
+                        : "Chọn tất cả"}
+                    </button>
+                  </div>
+
+                  <div className="mt-2 max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                    {availableSources.map((s) => {
+                      const isChecked = selectedSourceIds.includes(s.id);
+                      return (
+                        <label
+                          key={s.id}
+                          className={`flex items-center gap-2 p-2 rounded border cursor-pointer text-xs ${
+                            isChecked
+                              ? "border-foreground bg-primary/30 font-bold"
+                              : "border-foreground/30 bg-background hover:bg-muted font-medium"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedSourceIds((prev) => [...prev, s.id]);
+                                if (!name.trim()) {
+                                  setName(
+                                    `Bộ câu hỏi từ ${s.fileName.replace(/\.[^/.]+$/, "")}`,
+                                  );
+                                }
+                              } else {
+                                setSelectedSourceIds((prev) =>
+                                  prev.filter((id) => id !== s.id),
+                                );
+                              }
+                            }}
+                            className="h-3.5 w-3.5 rounded border border-foreground accent-primary"
+                          />
+                          <span className="truncate flex-1">{s.fileName}</span>
+                          <span className="text-[10px] text-muted-foreground shrink-0">
+                            {s.mimeType === "application/json"
+                              ? "JSON"
+                              : s.mimeType === "text/csv"
+                                ? "CSV"
+                                : "OCR"}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">
+                    Đã chọn: <strong>{selectedSourceIds.length}</strong> tài
+                    liệu. Hệ thống sẽ tự động gộp tất cả câu hỏi vào thư viện
+                    mới.
                   </p>
                 </div>
               )}
