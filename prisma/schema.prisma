@@ -1,0 +1,205 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------
+// 1. User & Auth.js models
+// ----------------------------------------------------
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  role          Role      @default(USER)
+  isBlocked     Boolean   @default(false) @map("is_blocked")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  accounts  Account[]
+  sessions  Session[]
+  libraries Library[]
+  sources   Source[]
+  attempts  Attempt[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ----------------------------------------------------
+// 2. Library
+// ----------------------------------------------------
+model Library {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  name        String
+  topic       String?
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sources   Source[]
+  questions Question[]
+  attempts  Attempt[]
+
+  @@index([userId])
+  @@map("libraries")
+}
+
+// ----------------------------------------------------
+// 3. Source (tài liệu import/OCR)
+// ----------------------------------------------------
+enum SourceStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Source {
+  id           String       @id @default(cuid())
+  userId       String       @map("user_id")
+  libraryId    String?      @map("library_id")
+  fileName     String       @map("file_name")
+  fileKey      String       @map("file_key")
+  fileSize     Int          @map("file_size")
+  mimeType     String       @map("mime_type")
+  rawText      String?      @db.Text @map("raw_text")
+  status       SourceStatus @default(PENDING)
+  errorMessage String?      @db.Text @map("error_message")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  library Library? @relation(fields: [libraryId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([libraryId])
+  @@map("sources")
+}
+
+// ----------------------------------------------------
+// 4. Question
+// ----------------------------------------------------
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+}
+
+model Question {
+  id            String       @id @default(cuid())
+  libraryId     String       @map("library_id")
+  text          String       @db.Text
+  type          QuestionType @default(MULTIPLE_CHOICE)
+  options       Json
+  correctAnswer String       @map("correct_answer")
+  explanation   String?      @db.Text
+  orderIndex    Int          @default(0) @map("order_index")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  library        Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  attemptAnswers AttemptAnswer[]
+
+  @@index([libraryId])
+  @@map("questions")
+}
+
+// ----------------------------------------------------
+// 5. Attempt (Lượt làm bài)
+// ----------------------------------------------------
+model Attempt {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  libraryId      String    @map("library_id")
+  score          Float     @default(0)
+  totalQuestions Int       @map("total_questions")
+  correctCount   Int       @default(0) @map("correct_count")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  library Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@index([userId])
+  @@index([libraryId])
+  @@map("attempts")
+}
+
+// ----------------------------------------------------
+// 6. AttemptAnswer (Chi tiết câu trả lời)
+// ----------------------------------------------------
+model AttemptAnswer {
+  id             String   @id @default(cuid())
+  attemptId      String   @map("attempt_id")
+  questionId     String   @map("question_id")
+  selectedAnswer String   @map("selected_answer")
+  isCorrect      Boolean  @map("is_correct")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+  @@map("attempt_answers")
+}
