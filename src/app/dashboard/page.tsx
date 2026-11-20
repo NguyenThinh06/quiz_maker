@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { prisma } from "@/lib/db/prisma";
 import { getLibraries } from "@/services/library.service";
 import { getSourcesByUser } from "@/services/source.service";
@@ -12,7 +12,7 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const session = await auth();
+  const session = await getPageSession("/dashboard");
 
   if (!session?.user?.id) {
     return (

@@ -1,7 +1,6 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect, notFound } from "next/navigation";
-import { getLibraryById } from "@/services/library.service";
-import { getQuestionsByLibrary } from "@/services/question.service";
+import { getLibraryForEditing } from "@/services/library.service";
 import { QuestionManagerClient } from "@/components/library/question-manager-client";
 import { NotFoundError, ForbiddenError } from "@/services/library.service";
 
@@ -17,21 +16,19 @@ export async function generateMetadata({ params }: LibraryPageProps) {
 }
 
 export default async function LibraryDetailPage({ params }: LibraryPageProps) {
-  const session = await auth();
+  const { id } = await params;
+  const session = await getPageSession(`/library/${id}`);
 
   if (!session?.user?.id) {
-    const { id } = await params;
     redirect(`/login?callbackUrl=/library/${id}`);
   }
-
-  const { id } = await params;
 
   let library;
   let questions;
 
   try {
-    library = await getLibraryById(id, session.user.id);
-    questions = await getQuestionsByLibrary(id, session.user.id);
+    library = await getLibraryForEditing(id, session.user.id);
+    questions = library.questions;
   } catch (err) {
     if (err instanceof NotFoundError) {
       notFound();

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect } from "next/navigation";
 import { getSourceById } from "@/services/source.service";
 import { SourcePreviewClient } from "@/components/import/source-preview-client";
@@ -14,8 +14,8 @@ export default async function SourcePreviewPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
   const { id } = await params;
+  const session = await getPageSession(`/import/${id}`);
 
   if (!session?.user?.id) {
     redirect(`/login?callbackUrl=/import/${id}`);

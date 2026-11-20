@@ -1,4 +1,5 @@
-import { auth, signIn, signOut } from "@/lib/auth/auth";
+import { signIn, signOut } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { safeCallbackPath } from "@/lib/auth/redirect";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
-  const session = await auth();
+  const session = await getPageSession("/login");
   const { callbackUrl, error } = await searchParams;
 
   const destination = safeCallbackPath(callbackUrl);

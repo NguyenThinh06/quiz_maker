@@ -88,6 +88,24 @@ export async function createLibrary(userId: string, data: CreateLibraryInput) {
   });
 }
 
+export async function getLibraryForEditing(id: string, userId: string) {
+  const library = await prisma.library.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      userId: true,
+      name: true,
+      topic: true,
+      description: true,
+      isPublic: true,
+      questions: { orderBy: { orderIndex: "asc" } },
+    },
+  });
+  if (!library) throw new NotFoundError();
+  if (library.userId !== userId) throw new ForbiddenError();
+  return library;
+}
+
 export async function updateLibrary(
   id: string,
   userId: string,

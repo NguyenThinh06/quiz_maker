@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect } from "next/navigation";
 import { getAttemptDetails } from "@/services/results.service";
 import { QuizResultsClient } from "@/components/quiz/quiz-results-client";
@@ -13,8 +13,8 @@ export default async function QuizResultsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
   const { id } = await params;
+  const session = await getPageSession(`/quiz/results/${id}`);
 
   let result = null;
   try {

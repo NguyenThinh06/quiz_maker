@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { getPublicLibraries } from "@/services/library.service";
 import { ExploreClient } from "@/components/explore/explore-client";
 
@@ -9,8 +9,10 @@ export const metadata = {
 };
 
 export default async function ExplorePage() {
-  const session = await auth();
-  const { items } = await getPublicLibraries({ limit: 100 });
+  const [session, { items }] = await Promise.all([
+    getPageSession("/explore"),
+    getPublicLibraries({ limit: 100 }),
+  ]);
 
   return (
     <ExploreClient

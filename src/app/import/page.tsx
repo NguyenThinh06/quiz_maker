@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect } from "next/navigation";
 import { getSourcesByUser } from "@/services/source.service";
 import { ImportClient } from "@/components/import/import-client";
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function ImportPage() {
-  const session = await auth();
+  const session = await getPageSession("/import");
 
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/import");

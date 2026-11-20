@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("production proxy protects private routes and allows auth endpoints", async ({
+test("server authorization protects private pages and allows auth endpoints", async ({
   request,
 }) => {
   for (const pathname of [

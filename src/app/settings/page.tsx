@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { SettingsClient } from "@/components/settings/settings-client";
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function SettingsPage() {
-  const session = await auth();
+  const session = await getPageSession("/settings");
 
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/settings");

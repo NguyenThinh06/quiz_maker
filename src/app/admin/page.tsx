@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth/auth";
+import { getPageSession } from "@/lib/auth/page-session";
 import { redirect } from "next/navigation";
 import { listAllUsers } from "@/services/admin.service";
 import { AdminClient } from "@/components/admin/admin-client";
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AdminPage() {
-  const session = await auth();
+  const session = await getPageSession("/admin");
 
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/admin");

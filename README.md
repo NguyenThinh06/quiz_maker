@@ -6,7 +6,7 @@ soạn câu hỏi thủ công, nhập Excel/CSV/JSON, chia sẻ đề công khai
 ## Kiến trúc hiện tại
 
 - Next.js 16 + React + TypeScript, Tailwind v4 và BoldKit.
-- Auth.js + Google OAuth; Proxy chạy Node.js để bảo vệ các trang riêng tư.
+- Auth.js + Google OAuth; trang riêng tư và API kiểm tra quyền tại server.
 - PostgreSQL + Prisma lưu tài khoản, tài liệu đã nhập, câu hỏi và lượt làm bài.
 - Import được xử lý trong ứng dụng: đọc tệp trong bộ nhớ, kiểm tra câu hỏi,
   lưu nội dung chuẩn hóa vào PostgreSQL. Không lưu bản gốc của tệp.
@@ -114,6 +114,11 @@ cờ test DB với DB production.
 
 ## Phiên đăng nhập và lỗi API
 
+Các trang dùng chung một lần đọc session trong mỗi lần render bằng React cache;
+không chia sẻ cache giữa các request. Không đọc session ở Proxy rồi đọc lại tại
+trang/API. Trang sửa thư viện lấy thông tin và câu hỏi cùng một thao tác Prisma;
+trang khám phá đọc session và dữ liệu công khai song song.
+
 Vai trò, trạng thái khóa và thông tin hồ sơ được đọc lại từ PostgreSQL khi xác
 thực JWT; tài khoản bị xóa không giữ được phiên cũ. API từ tài khoản bị khóa trả
 JSON 403. Trang riêng tư đưa người dùng về trang đăng nhập có thông báo và nút
@@ -122,6 +127,11 @@ JSON 403. Trang riêng tư đưa người dùng về trang đăng nhập có th�
 CAPTCHA chỉ kiểm tra ở client đã được bỏ; nó không phải cơ chế xác minh phía
 server. Luồng đăng nhập dùng Google OAuth và bảo vệ phiên/CSRF của Auth.js.
 Không có dịch vụ CAPTCHA ngoài được cấu hình.
+
+Với Supabase ở Tokyo, `vercel.json` đặt Functions tại `hnd1` để giảm khoảng cách
+giữa ứng dụng và DB. Cấu hình có hiệu lực ở deployment mới; kiểm tra vùng runtime
+qua header `X-Vercel-Id`, không suy ra từ vùng máy build. Không cần đổi `.env`
+hay chuyển dữ liệu để áp dụng cấu hình vùng này.
 
 Lỗi input trả 400, thiếu quyền trả 403, dữ liệu không tồn tại trả 404. Chi tiết
 lỗi nội bộ chỉ được log ở server. Đáp án/câu hỏi được kiểm tra trên server cả

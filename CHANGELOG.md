@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Remove duplicate Proxy/page session lookups while preserving server authorization,
+  load library editing data together, and overlap public explore reads with auth.
+- Configure Vercel Functions for Tokyo (`hnd1`) alongside the Supabase database.
 - Refresh account status and role from the database on JWT validation; revoke
   deleted-user sessions and keep blocked-account sign-out working.
 - Validate local sign-in callback paths; remove the client-only CAPTCHA gate.

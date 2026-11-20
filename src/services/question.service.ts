@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import {
   getLibraryById,
+  getLibraryForEditing,
   NotFoundError,
   ForbiddenError,
 } from "@/services/library.service";
@@ -13,13 +14,8 @@ import { createQuestionSchema } from "@/lib/validations/question";
 export { NotFoundError, ForbiddenError };
 
 export async function getQuestionsByLibrary(libraryId: string, userId: string) {
-  // First ensure the user owns the library
-  await getLibraryById(libraryId, userId);
-
-  return prisma.question.findMany({
-    where: { libraryId },
-    orderBy: { orderIndex: "asc" },
-  });
+  const library = await getLibraryForEditing(libraryId, userId);
+  return library.questions;
 }
 
 export async function getQuestionById(questionId: string, userId: string) {
