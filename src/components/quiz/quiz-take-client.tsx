@@ -13,6 +13,7 @@ import {
   Play,
   Shuffle,
   GraduationCap,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ interface QuizTakeClientProps {
   };
   questions: QuizQuestionSafe[];
   userEmail?: string | null;
+  isLoggedIn?: boolean;
 }
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -48,8 +50,15 @@ function shuffleArray<T>(arr: T[]): T[] {
   return result;
 }
 
-export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
+export function QuizTakeClient({
+  library,
+  questions,
+  isLoggedIn = true,
+}: QuizTakeClientProps) {
   const router = useRouter();
+
+  // Guest participant name
+  const [guestName, setGuestName] = React.useState<string>("");
 
   // Pre-exam setup states
   const [isStarted, setIsStarted] = React.useState<boolean>(false);
@@ -175,6 +184,9 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
         body: JSON.stringify({
           answers: answerPayload,
           startedAt: startedAt.toISOString(),
+          guestName: !isLoggedIn
+            ? guestName.trim() || "Thí sinh tự do"
+            : undefined,
         }),
       });
 
@@ -328,6 +340,26 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
             </div>
           </div>
 
+          {/* Guest Name Input */}
+          {!isLoggedIn && (
+            <div className="space-y-2 rounded-xl border-2 border-foreground bg-primary/10 p-4 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                <User className="h-4 w-4 text-primary" />
+                Họ và tên thí sinh (hoặc biệt danh)
+              </label>
+              <Input
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="Ví dụ: Nguyễn Văn A"
+                className="border-2 border-foreground bg-background font-bold text-sm"
+              />
+              <p className="text-[11px] text-muted-foreground font-medium">
+                Bạn đang làm bài dưới dạng thí sinh tự do (không cần đăng nhập).
+                Kết quả sẽ hiển thị ngay khi nộp bài.
+              </p>
+            </div>
+          )}
+
           {/* Actions: Start & Cancel */}
           <div className="border-t-2 border-foreground/15 pt-5 flex flex-col sm:flex-row items-center gap-3">
             <Button
@@ -335,8 +367,9 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
               variant="outline"
               className="w-full sm:w-auto border-2 border-foreground font-bold"
             >
-              <Link href={`/library/${library.id}`}>
-                <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại thư viện
+              <Link href={isLoggedIn ? `/library/${library.id}` : "/explore"}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" />{" "}
+                {isLoggedIn ? "Quay lại thư viện" : "Khám phá đề thi"}
               </Link>
             </Button>
             <Button
@@ -367,7 +400,7 @@ export function QuizTakeClient({ library, questions }: QuizTakeClientProps) {
             size="sm"
             className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
           >
-            <Link href={`/library/${library.id}`}>
+            <Link href={isLoggedIn ? `/library/${library.id}` : "/explore"}>
               <ArrowLeft className="mr-1.5 h-4 w-4" /> Thoát bài thi
             </Link>
           </Button>

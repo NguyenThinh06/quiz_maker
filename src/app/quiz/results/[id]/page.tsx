@@ -16,14 +16,13 @@ export default async function QuizResultsPage({
   const session = await auth();
   const { id } = await params;
 
-  if (!session?.user?.id) {
-    redirect(`/login?callbackUrl=/quiz/results/${id}`);
-  }
-
   let result = null;
   try {
-    result = await getAttemptDetails(id, session.user.id);
+    result = await getAttemptDetails(id, session?.user?.id);
   } catch {
+    if (!session?.user?.id) {
+      redirect(`/login?callbackUrl=/quiz/results/${id}`);
+    }
     redirect("/dashboard");
   }
 
@@ -31,5 +30,5 @@ export default async function QuizResultsPage({
     redirect("/dashboard");
   }
 
-  return <QuizResultsClient result={result} />;
+  return <QuizResultsClient result={result} isLoggedIn={!!session?.user?.id} />;
 }

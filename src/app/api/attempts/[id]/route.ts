@@ -13,15 +13,8 @@ export async function GET(
 ) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Vui lòng đăng nhập để xem kết quả." },
-        { status: 401 },
-      );
-    }
-
     const { id } = await context.params;
-    const result = await getAttemptDetails(id, session.user.id);
+    const result = await getAttemptDetails(id, session?.user?.id);
 
     return NextResponse.json(result);
   } catch (error: unknown) {

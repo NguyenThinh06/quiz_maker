@@ -18,6 +18,7 @@ export const createLibrarySchema = z.object({
     .max(500, "Mô tả không quá 500 ký tự")
     .optional()
     .nullable(),
+  isPublic: z.boolean().optional(),
 });
 
 export const updateLibrarySchema = z.object({
@@ -39,6 +40,7 @@ export const updateLibrarySchema = z.object({
     .max(500, "Mô tả không quá 500 ký tự")
     .optional()
     .nullable(),
+  isPublic: z.boolean().optional(),
 });
 
 export const libraryQuerySchema = z.object({

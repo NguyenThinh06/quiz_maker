@@ -6,6 +6,9 @@ import {
   getLibraryById,
   updateLibrary,
   deleteLibrary,
+  toggleLibraryPublic,
+  getPublicLibraries,
+  cloneLibrary,
   NotFoundError,
   ForbiddenError,
 } from "./library.service";
@@ -115,6 +118,45 @@ describe("Library Service (CRUD & Ownership)", () => {
       name: "Đề thi Sử 12 nâng cao",
     });
     expect(updated.name).toBe("Đề thi Sử 12 nâng cao");
+  });
+
+  it("toggles public status and allows public reading", async () => {
+    if (process.env.CI || !userAId || !userBId || !testLibId) return;
+
+    // Toggle to public
+    const publicLib = await toggleLibraryPublic(testLibId, userAId, true);
+    expect(publicLib.isPublic).toBe(true);
+
+    const publicList = await getPublicLibraries({ search: "Sử" });
+    expect(publicList.items.some((item) => item.id === testLibId)).toBe(true);
+
+    // Any user can read when allowPublic is true
+    const readByB = await getLibraryById(testLibId, userBId, true);
+    expect(readByB.id).toBe(testLibId);
+
+    // Toggle back to private
+    const privateLib = await toggleLibraryPublic(testLibId, userAId, false);
+    expect(privateLib.isPublic).toBe(false);
+  });
+
+  it("clones a public library to another user account", async () => {
+    if (process.env.CI || !userAId || !userBId || !testLibId) return;
+
+    // Make public first
+    await toggleLibraryPublic(testLibId, userAId, true);
+
+    // User B clones the library
+    const cloned = await cloneLibrary(
+      testLibId,
+      userBId,
+      "Bản sao Sử của User B",
+    );
+    expect(cloned.userId).toBe(userBId);
+    expect(cloned.name).toBe("Bản sao Sử của User B");
+    expect(cloned.isPublic).toBe(false);
+
+    // Clean up cloned
+    await deleteLibrary(cloned.id, userBId);
   });
 
   it("deletes library for owner and forbids non-owner", async () => {

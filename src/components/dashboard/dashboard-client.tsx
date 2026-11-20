@@ -25,6 +25,9 @@ import {
   Layers,
   LogIn,
   ShieldAlert,
+  Globe,
+  Share2,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +62,7 @@ export interface LibraryItem {
   name: string;
   topic: string | null;
   description: string | null;
+  isPublic?: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
   _count?: {
@@ -180,6 +184,7 @@ export function DashboardClient({
   const [name, setName] = React.useState("");
   const [topic, setTopic] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [isPublic, setIsPublic] = React.useState(false);
   const [selectedSourceIds, setSelectedSourceIds] = React.useState<string[]>(
     [],
   );
@@ -191,6 +196,7 @@ export function DashboardClient({
   const [editName, setEditName] = React.useState("");
   const [editTopic, setEditTopic] = React.useState("");
   const [editDescription, setEditDescription] = React.useState("");
+  const [editIsPublic, setEditIsPublic] = React.useState(false);
 
   // Delete Library Modal
   const [deletingLib, setDeletingLib] = React.useState<LibraryItem | null>(
@@ -449,6 +455,7 @@ export function DashboardClient({
             name: name.trim(),
             topic: topic.trim() || undefined,
             sourceIds: selectedSourceIds,
+            isPublic,
           }),
         });
 
@@ -461,6 +468,7 @@ export function DashboardClient({
         setName("");
         setTopic("");
         setDescription("");
+        setIsPublic(false);
         setSelectedSourceIds([]);
         setIsCreateOpen(false);
         router.push(`/library/${data.data.id}`);
@@ -478,7 +486,7 @@ export function DashboardClient({
       const res = await fetch("/api/libraries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, topic, description }),
+        body: JSON.stringify({ name, topic, description, isPublic }),
       });
 
       if (!res.ok) {
@@ -491,6 +499,7 @@ export function DashboardClient({
       setName("");
       setTopic("");
       setDescription("");
+      setIsPublic(false);
       setSelectedSourceIds([]);
       setIsCreateOpen(false);
     } catch (err: unknown) {
@@ -515,6 +524,7 @@ export function DashboardClient({
           name: editName,
           topic: editTopic,
           description: editDescription,
+          isPublic: editIsPublic,
         }),
       });
 
@@ -532,6 +542,28 @@ export function DashboardClient({
       setErrorMessage(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleQuickTogglePublic = async (lib: LibraryItem) => {
+    try {
+      const nextPublic = !lib.isPublic;
+      const res = await fetch(`/api/libraries/${lib.id}/public`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPublic: nextPublic }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể cập nhật trạng thái");
+      }
+      setLibraries((prev) =>
+        prev.map((item) =>
+          item.id === lib.id ? { ...item, isPublic: nextPublic } : item,
+        ),
+      );
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
     }
   };
 
@@ -593,7 +625,18 @@ export function DashboardClient({
             )}
           </div>
 
-          <div>
+          <div className="flex items-center gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
+            >
+              <Link href="/explore">
+                <Globe className="mr-1.5 h-4 w-4 text-emerald-600" />
+                Kho đề cộng đồng
+              </Link>
+            </Button>
             {!isLoggedIn ? (
               <Button
                 asChild
@@ -723,7 +766,7 @@ export function DashboardClient({
               <Layers className="h-5 w-5 text-primary" />
               Lối tắt tính năng chính
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {/* Button 1: Thư viện đề */}
               <div
                 onClick={() => setActiveTab("libraries")}
@@ -821,6 +864,27 @@ export function DashboardClient({
                   <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
+
+              {/* Button 5: Kho đề cộng đồng */}
+              <Link
+                href="/explore"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-emerald-500/15 transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-emerald-400">
+                    <Globe className="h-5 w-5 text-black" />
+                  </div>
+                  <span className="rounded border border-foreground bg-emerald-500/20 px-2.5 py-0.5 text-xs font-black uppercase text-foreground">
+                    Cộng đồng
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-emerald-700 transition-colors">
+                    Kho đề công khai
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
             </div>
           </div>
 
@@ -1000,12 +1064,26 @@ export function DashboardClient({
                   >
                     <CardHeader className="pb-3 border-b-0">
                       <div className="flex items-start justify-between gap-2">
-                        <Badge
-                          variant="secondary"
-                          className="border border-foreground font-bold text-xs uppercase"
-                        >
-                          {lib.topic || "Chung"}
-                        </Badge>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Badge
+                            variant="secondary"
+                            className="border border-foreground font-bold text-xs uppercase"
+                          >
+                            {lib.topic || "Chung"}
+                          </Badge>
+                          {lib.isPublic ? (
+                            <Badge className="bg-emerald-300 text-black border border-foreground font-black text-[10px] uppercase">
+                              Công khai
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="border border-foreground font-semibold text-[10px] uppercase text-muted-foreground"
+                            >
+                              Riêng tư
+                            </Badge>
+                          )}
+                        </div>
                         <Badge
                           variant="outline"
                           className="border border-foreground font-bold text-xs"
@@ -1057,6 +1135,26 @@ export function DashboardClient({
                             </Link>
                           </Button>
                         )}
+
+                        {lib.isPublic && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                `${window.location.origin}/quiz/take/${lib.id}`,
+                              );
+                              alert(
+                                "Đã sao chép liên kết làm bài thi vào bộ nhớ tạm!",
+                              );
+                            }}
+                            className="w-full border-2 border-foreground font-bold uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                          >
+                            <Share2 className="mr-1.5 h-3.5 w-3.5 text-primary" />{" "}
+                            Sao chép link làm bài
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
 
@@ -1067,11 +1165,31 @@ export function DashboardClient({
                           variant="ghost"
                           size="icon"
                           onClick={() =>
+                            requireAuth(() => handleQuickTogglePublic(lib))
+                          }
+                          className="h-8 w-8 hover:bg-accent border border-foreground/20"
+                          title={
+                            lib.isPublic
+                              ? "Đang công khai - Bấm để chuyển về riêng tư"
+                              : "Đang riêng tư - Bấm để công khai"
+                          }
+                        >
+                          {lib.isPublic ? (
+                            <Globe className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <Lock className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() =>
                             requireAuth(() => {
                               setEditingLib(lib);
                               setEditName(lib.name);
                               setEditTopic(lib.topic || "");
                               setEditDescription(lib.description || "");
+                              setEditIsPublic(Boolean(lib.isPublic));
                             })
                           }
                           className="h-8 w-8 hover:bg-accent border border-foreground/20"
@@ -1582,6 +1700,50 @@ export function DashboardClient({
               />
             </div>
 
+            {/* Visibility Mode */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-black uppercase text-foreground">
+                Chế độ hiển thị
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(false)}
+                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                    !isPublic
+                      ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Lock className="h-3.5 w-3.5" />
+                    <span>Riêng tư</span>
+                  </div>
+                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                    Chỉ bạn mới xem & làm bài
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(true)}
+                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                    isPublic
+                      ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Globe className="h-3.5 w-3.5 text-emerald-800" />
+                    <span>Công khai</span>
+                  </div>
+                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                    Ai có link/kho đề đều làm được
+                  </p>
+                </button>
+              </div>
+            </div>
+
             {/* Optional Source Import */}
             {completedSources.length > 0 && (
               <div className="border-2 border-foreground bg-muted p-3.5 rounded-lg space-y-2">
@@ -1718,6 +1880,50 @@ export function DashboardClient({
                 className="border-2 border-foreground font-medium"
                 rows={2}
               />
+            </div>
+
+            {/* Visibility Mode */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-black uppercase text-foreground">
+                Chế độ hiển thị
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditIsPublic(false)}
+                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                    !editIsPublic
+                      ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Lock className="h-3.5 w-3.5" />
+                    <span>Riêng tư</span>
+                  </div>
+                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                    Chỉ bạn mới xem & làm bài
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditIsPublic(true)}
+                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                    editIsPublic
+                      ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Globe className="h-3.5 w-3.5 text-emerald-800" />
+                    <span>Công khai</span>
+                  </div>
+                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                    Ai có link/kho đề đều làm được
+                  </p>
+                </button>
+              </div>
             </div>
 
             <DialogFooter className="pt-2">
