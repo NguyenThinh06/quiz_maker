@@ -1,9 +1,24 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResendClient(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.warn("[Resend] Chưa cấu hình RESEND_API_KEY.");
+    return null;
+  }
+  return new Resend(apiKey);
+}
 
 export async function sendOtpEmail(toEmail: string, otpCode: string) {
   try {
+    const resend = getResendClient();
+    if (!resend) {
+      return {
+        success: false,
+        error: "Chưa cấu hình RESEND_API_KEY trên môi trường chạy.",
+      };
+    }
+
     const fromAddress =
       process.env.EMAIL_FROM || "Quiz Maker <onboarding@resend.dev>";
 
