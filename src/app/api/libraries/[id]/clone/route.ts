@@ -1,10 +1,7 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  cloneLibrary,
-  NotFoundError,
-  ForbiddenError,
-} from "@/services/library.service";
+import { cloneLibrary } from "@/services/library.service";
 import { z } from "zod";
 
 const cloneSchema = z.object({
@@ -17,6 +14,12 @@ export async function POST(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để lưu bộ đề về thư viện của bạn." },
@@ -25,17 +28,10 @@ export async function POST(
     }
 
     const { id } = await context.params;
-    let customName: string | undefined;
-
-    try {
-      const body = await request.json();
-      const parsed = cloneSchema.safeParse(body);
-      if (parsed.success) {
-        customName = parsed.data.customName;
-      }
-    } catch {
-      // Body is optional
-    }
+    const text = await request.text();
+    const { customName } = cloneSchema.parse(
+      text.trim() ? JSON.parse(text) : {},
+    );
 
     const cloned = await cloneLibrary(id, session.user.id, customName);
 
@@ -46,15 +42,7 @@ export async function POST(
       },
       { status: 201 },
     );
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    const message =
-      error instanceof Error ? error.message : "Lỗi sao chép đề thi.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

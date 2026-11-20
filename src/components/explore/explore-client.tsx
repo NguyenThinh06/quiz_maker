@@ -37,7 +37,6 @@ export interface PublicLibraryItem {
   user: {
     id: string;
     name: string | null;
-    email: string | null;
     image: string | null;
   };
   _count: {
@@ -272,8 +271,7 @@ export function ExploreClient({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredLibraries.map((lib) => {
             const hasQuestions = lib._count.questions > 0;
-            const authorDisplayName =
-              lib.user.name || lib.user.email?.split("@")[0] || "Giáo viên";
+            const authorDisplayName = lib.user.name || "Giáo viên";
 
             return (
               <div

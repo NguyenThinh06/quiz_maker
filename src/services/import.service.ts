@@ -3,6 +3,7 @@ import {
   readQuestionsFromText,
   ImportValidationError,
   MAX_IMPORT_QUESTIONS,
+  serializeQuestions,
 } from "@/lib/import/questions";
 import { getLibraryById, ForbiddenError } from "./library.service";
 import { getSourceById } from "./source.service";
@@ -60,7 +61,7 @@ export async function updateSourceText(
     where: { id: sourceId, userId },
     omit: { fileKey: true },
     data: {
-      rawText: JSON.stringify(questions, null, 2),
+      rawText: serializeQuestions(questions),
       status: SourceStatus.COMPLETED,
       errorMessage: null,
     },

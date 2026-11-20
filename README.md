@@ -68,7 +68,11 @@ hệ thống không tự tạo câu hỏi/đáp án thay thế.
 
 ## Dữ liệu từ phiên bản cũ
 
-Không cần migration mới. Các thư viện/câu hỏi/lượt thi hiện có được giữ nguyên.
+Chạy `npm run db:deploy` trước khi dùng bản cập nhật. Migration
+`20261120120000_public_quizzes` bổ sung các cột đề công khai/lượt thi khách còn
+thiếu trong lịch sử migration, giữ nguyên dữ liệu nếu các cột đã được tạo trước
+đó bằng `db push`. Không sửa migration cũ. Các thư viện/câu hỏi/lượt thi hiện có
+được giữ nguyên.
 Nội dung JSON/CSV đã lưu trong PostgreSQL vẫn đọc được, kể cả CSV do Excel cũ tạo.
 Cột `sources.file_key` và enum trạng thái được giữ để tương thích; tài liệu mới
 không dùng storage key. Nội dung OCR/Markdown cũ chưa đúng định dạng cần chuyển
@@ -96,13 +100,42 @@ docker compose --env-file .env.example config --quiet
 ```
 
 Unit tests cho parser/import/source sử dụng mock DB, không cần MinIO hoặc worker.
-Một số test nghiệp vụ cũ có phần tích hợp PostgreSQL và tự bỏ qua trong CI;
-chúng không chứng minh kết nối DB thực tế khi bị bỏ qua.
+Hai suite tích hợp library/question được đánh dấu skip khi chưa đặt
+`RUN_DATABASE_TESTS=true`. Khi bật cờ, DB không sẵn sàng sẽ làm test thất bại.
+CI khởi tạo PostgreSQL mới, chạy migration, bật cả hai cờ test DB và chạy e2e;
+không còn bỏ qua âm thầm các thao tác DB.
 
 E2E import thực tế cần PostgreSQL dành cho test. Đặt `E2E_DATABASE_TESTS=true`
 trước khi chạy Playwright để kiểm tra nhập/sửa/tạo thư viện/nhập tiếp/xóa tài liệu
 trên desktop và mobile. Test tạo tài khoản riêng có tiền tố `e2e-import-` rồi
-xóa tài khoản cùng dữ liệu test trong `finally`. Không bật cờ này với DB production.
+xóa tài khoản cùng dữ liệu test trong `finally`. Các test audit dùng tiền tố
+`e2e-audit-`, kiểm tra quyền, khóa tài khoản, câu hỏi và chấm điểm. Không bật các
+cờ test DB với DB production.
+
+## Phiên đăng nhập và lỗi API
+
+Vai trò, trạng thái khóa và thông tin hồ sơ được đọc lại từ PostgreSQL khi xác
+thực JWT; tài khoản bị xóa không giữ được phiên cũ. API từ tài khoản bị khóa trả
+JSON 403. Trang riêng tư đưa người dùng về trang đăng nhập có thông báo và nút
+đăng xuất. Callback đăng nhập chỉ nhận đường dẫn nội bộ.
+
+CAPTCHA chỉ kiểm tra ở client đã được bỏ; nó không phải cơ chế xác minh phía
+server. Luồng đăng nhập dùng Google OAuth và bảo vệ phiên/CSRF của Auth.js.
+Không có dịch vụ CAPTCHA ngoài được cấu hình.
+
+Lỗi input trả 400, thiếu quyền trả 403, dữ liệu không tồn tại trả 404. Chi tiết
+lỗi nội bộ chỉ được log ở server. Đáp án/câu hỏi được kiểm tra trên server cả
+khi sửa một phần; bài nộp không nhận câu hỏi lạ, đáp án lạ, câu hỏi trùng hoặc
+thời gian bắt đầu không hợp lệ. Kết quả thi khách không còn công khai khi đề
+được chuyển về riêng tư.
+
+## Dependency
+
+Zod dùng 4.6.7. Prisma Client/CLI giữ 6.19.3 để tránh thay đổi driver/runtime;
+`overrides` chỉ khóa dependency của `@prisma/config`: deepmerge-ts 8.0.2 và
+effect 3.22.1. Cấu hình override được kiểm tra bằng sinh Prisma Client, schema
+validation qua config loader, migration trên DB mới và các test DB thực tế.
+Khi nâng Prisma, cần kiểm tra lại các override này. CI kiểm tra `npm audit`.
 
 SheetJS được khóa ở 0.20.3 từ CDN chính thức theo
 [hướng dẫn cài đặt của SheetJS](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/).

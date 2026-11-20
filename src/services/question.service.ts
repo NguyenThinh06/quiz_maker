@@ -8,6 +8,7 @@ import type {
   CreateQuestionInput,
   UpdateQuestionInput,
 } from "@/lib/validations/question";
+import { createQuestionSchema } from "@/lib/validations/question";
 
 export { NotFoundError, ForbiddenError };
 
@@ -50,20 +51,24 @@ export async function createQuestion(
   // Verify ownership of the target library
   await getLibraryById(libraryId, userId);
 
-  let orderIndex = data.orderIndex;
-  if (!orderIndex) {
-    const count = await prisma.question.count({ where: { libraryId } });
-    orderIndex = count + 1;
+  const valid = createQuestionSchema.parse(data);
+  let orderIndex = valid.orderIndex;
+  if (orderIndex === undefined) {
+    const last = await prisma.question.aggregate({
+      where: { libraryId },
+      _max: { orderIndex: true },
+    });
+    orderIndex = (last._max.orderIndex ?? -1) + 1;
   }
 
   return prisma.question.create({
     data: {
       libraryId,
-      text: data.text,
-      type: data.type,
-      options: data.options,
-      correctAnswer: data.correctAnswer,
-      explanation: data.explanation || null,
+      text: valid.text,
+      type: valid.type,
+      options: valid.options,
+      correctAnswer: valid.correctAnswer,
+      explanation: valid.explanation || null,
       orderIndex,
     },
   });
@@ -75,22 +80,12 @@ export async function updateQuestion(
   data: UpdateQuestionInput,
 ) {
   // Verify question exists and user owns its library
-  await getQuestionById(questionId, userId);
+  const current = await getQuestionById(questionId, userId);
+  const valid = createQuestionSchema.parse({ ...current, ...data });
 
   return prisma.question.update({
     where: { id: questionId },
-    data: {
-      ...(data.text !== undefined ? { text: data.text } : {}),
-      ...(data.type !== undefined ? { type: data.type } : {}),
-      ...(data.options !== undefined ? { options: data.options } : {}),
-      ...(data.correctAnswer !== undefined
-        ? { correctAnswer: data.correctAnswer }
-        : {}),
-      ...(data.explanation !== undefined
-        ? { explanation: data.explanation }
-        : {}),
-      ...(data.orderIndex !== undefined ? { orderIndex: data.orderIndex } : {}),
-    },
+    data: valid,
   });
 }
 

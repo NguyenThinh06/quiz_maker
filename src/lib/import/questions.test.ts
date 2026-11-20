@@ -5,6 +5,8 @@ import {
   readQuestionsFromText,
   parseQuestionsFromText,
   MAX_IMPORT_QUESTIONS,
+  MAX_IMPORT_TEXT_LENGTH,
+  serializeQuestions,
 } from "./questions";
 
 const question = { text: "2 + 2?", options: ["3", "4"], correctAnswer: "B" };
@@ -33,6 +35,37 @@ const rows = [
 ];
 
 describe("structured question import", () => {
+  it("preserves custom option IDs and maps case variations to the actual ID", () => {
+    const item = {
+      ...question,
+      options: [
+        { id: "choice-one", text: "One" },
+        { id: "choice-two", text: "Two" },
+      ],
+      correctAnswer: "CHOICE-TWO",
+    };
+    expect(readQuestionsFromText(JSON.stringify([item]))[0].correctAnswer).toBe(
+      "choice-two",
+    );
+    expect(
+      readQuestionsFromText(
+        JSON.stringify([{ ...question, correctAnswer: "b" }]),
+      )[0].correctAnswer,
+    ).toBe("B");
+  });
+  it("checks normalized output and multibyte input size before persisting", () => {
+    const oversized = {
+      ...question,
+      text: "é".repeat(MAX_IMPORT_TEXT_LENGTH / 2),
+    };
+    expect(() => readQuestionsFromText(JSON.stringify([oversized]))).toThrow(
+      /10MB/,
+    );
+    const valid = readQuestionsFromText(JSON.stringify([question]))[0];
+    expect(() =>
+      serializeQuestions([{ ...valid, text: oversized.text }]),
+    ).toThrow(/10MB/);
+  });
   it("accepts JSON arrays and question envelopes, normalizes string options", () => {
     const result = readQuestionsFromText(JSON.stringify([question]));
     expect(result[0].options[1]).toEqual({ id: "B", text: "4" });

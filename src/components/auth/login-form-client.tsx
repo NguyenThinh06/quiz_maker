@@ -1,10 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { useFormStatus } from "react-dom";
-import { RotateCw, ShieldAlert, AlertCircle, Lock } from "lucide-react";
+import { AlertCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Card,
   CardHeader,
@@ -13,43 +11,11 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
 
 interface LoginFormClientProps {
   onGoogleSignIn: () => Promise<void>;
+  onSignOut?: () => Promise<void>;
   error?: string;
-}
-
-interface CaptchaChar {
-  char: string;
-  rot: number;
-  y: number;
-  color: string;
-}
-
-const CHAR_SET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-const COLOR_PALETTE = [
-  "#2563eb", // blue
-  "#dc2626", // red
-  "#16a34a", // green
-  "#d97706", // amber
-  "#7c3aed", // violet
-  "#0891b2", // cyan
-  "#db2777", // pink
-];
-
-function generateRandomCode(): CaptchaChar[] {
-  const result: CaptchaChar[] = [];
-  for (let i = 0; i < 5; i++) {
-    const char = CHAR_SET[Math.floor(Math.random() * CHAR_SET.length)];
-    const rot = Math.floor(Math.random() * 36) - 18; // -18 to 18 deg
-    const y = Math.floor(Math.random() * 8) - 4; // -4 to 4 px
-    const color =
-      COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
-    result.push({ char, rot, y, color });
-  }
-  return result;
 }
 
 function GoogleSubmitButton() {
@@ -70,204 +36,52 @@ function GoogleSubmitButton() {
 
 export function LoginFormClient({
   onGoogleSignIn,
+  onSignOut,
   error,
 }: LoginFormClientProps) {
-  const [captchaChars, setCaptchaChars] = React.useState<CaptchaChar[]>(() =>
-    generateRandomCode(),
-  );
-  const [captchaInput, setCaptchaInput] = React.useState("");
-  const [captchaError, setCaptchaError] = React.useState<string | null>(null);
-  const [hasRotated, setHasRotated] = React.useState(false);
-
-  const fullCaptchaCode = React.useMemo(() => {
-    return captchaChars.map((c) => c.char).join("");
-  }, [captchaChars]);
-
-  const isCaptchaValid =
-    captchaInput.trim().length === 5 &&
-    captchaInput.trim().toUpperCase() === fullCaptchaCode.toUpperCase();
-
-  const handleRefreshCaptcha = () => {
-    setHasRotated(true);
-    setTimeout(() => setHasRotated(false), 500);
-    setCaptchaChars(generateRandomCode());
-    setCaptchaInput("");
-    setCaptchaError(null);
-  };
-
-  const validateCaptchaOrNotify = (): boolean => {
-    if (!captchaInput.trim()) {
-      setCaptchaError("Vui lòng nhập mã bảo vệ (CAPTCHA) trước khi đăng nhập!");
-      toast.error("Vui lòng nhập mã CAPTCHA!");
-      return false;
-    }
-
-    if (captchaInput.trim().toUpperCase() !== fullCaptchaCode.toUpperCase()) {
-      setCaptchaError("Mã bảo vệ không đúng. Đã đổi mã mới, vui lòng thử lại!");
-      toast.error("Mã bảo vệ CAPTCHA không chính xác!");
-      handleRefreshCaptcha();
-      return false;
-    }
-
-    setCaptchaError(null);
-    return true;
-  };
-
   return (
     <Card className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))]">
       <CardHeader className="text-center border-b-2 border-foreground pb-6">
-        <div className="mx-auto mb-2">
-          <Badge className="bg-primary text-black border-2 border-foreground font-black uppercase">
-            Hệ thống Quiz Maker
-          </Badge>
-        </div>
-        <CardTitle className="text-3xl font-black uppercase tracking-tight">
+        <CardTitle className="text-3xl font-black uppercase">
           Đăng nhập
         </CardTitle>
-        <CardDescription className="text-sm font-medium">
-          Dành cho giáo viên và quản trị viên chuẩn bị bài kiểm tra.
+        <CardDescription className="font-medium text-foreground/80">
+          Dùng tài khoản Google để quản lý thư viện và lưu lịch sử làm bài.
         </CardDescription>
       </CardHeader>
-
-      <CardContent className="space-y-6 pt-6">
+      <CardContent className="space-y-4 pt-6">
         {error && (
-          <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive">
-            Đăng nhập không thành công hoặc phiên làm việc đã hết hạn ({error}).
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded border-2 border-destructive bg-destructive/10 p-3 text-sm font-bold text-foreground"
+          >
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            <p>
+              {error === "AccountBlocked"
+                ? "Tài khoản của bạn đã bị khóa. Liên hệ quản trị viên hoặc đăng xuất để dùng tài khoản khác."
+                : "Không thể đăng nhập. Vui lòng thử lại bằng tài khoản Google của bạn."}
+            </p>
           </div>
         )}
-
-        {/* ==================== CAPTCHA SECTION ==================== */}
-        <div className="rounded-lg border-2 border-foreground bg-muted/30 p-4 space-y-3 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="captcha-input"
-              className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5"
-            >
-              <Lock className="h-3.5 w-3.5 text-primary" />
-              Mã xác thực bảo vệ (CAPTCHA)
-            </label>
-            <Badge
-              variant="outline"
-              className="border border-foreground font-bold text-[10px] uppercase bg-background"
-            >
-              Bắt buộc
-            </Badge>
-          </div>
-
-          {/* CAPTCHA Visual Box */}
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 h-14 select-none rounded border-2 border-foreground bg-card flex items-center justify-center overflow-hidden shadow-inner">
-              {/* Noise Background Lines */}
-              <svg
-                className="absolute inset-0 h-full w-full opacity-30 pointer-events-none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <line
-                  x1="5%"
-                  y1="20%"
-                  x2="95%"
-                  y2="80%"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeDasharray="4 4"
-                />
-                <line
-                  x1="10%"
-                  y1="75%"
-                  x2="90%"
-                  y2="25%"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <circle cx="20%" cy="30%" r="3" fill="currentColor" />
-                <circle cx="50%" cy="70%" r="2" fill="currentColor" />
-                <circle cx="80%" cy="40%" r="3" fill="currentColor" />
-              </svg>
-
-              {/* Characters */}
-              <div
-                suppressHydrationWarning
-                className="relative z-10 flex items-center justify-center gap-3 tracking-widest font-mono font-black text-2xl"
-              >
-                {captchaChars.map((item, index) => (
-                  <span
-                    key={index}
-                    style={{
-                      transform: `rotate(${item.rot}deg) translateY(${item.y}px)`,
-                      color: item.color,
-                      display: "inline-block",
-                    }}
-                    className="transition-transform duration-300 drop-shadow-[1px_1px_0px_rgba(0,0,0,0.5)]"
-                  >
-                    {item.char}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Refresh Button */}
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={handleRefreshCaptcha}
-              title="Đổi mã CAPTCHA khác"
-              className="h-14 w-14 shrink-0 border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-            >
-              <RotateCw
-                className={`h-5 w-5 ${hasRotated ? "animate-spin" : ""}`}
-              />
-              <span className="sr-only">Làm mới mã CAPTCHA</span>
-            </Button>
-          </div>
-
-          {/* CAPTCHA Input */}
-          <div className="space-y-1.5">
-            <Input
-              id="captcha-input"
-              value={captchaInput}
-              onChange={(e) => {
-                setCaptchaInput(e.target.value.toUpperCase());
-                if (captchaError) setCaptchaError(null);
-              }}
-              placeholder="Nhập 5 ký tự bảo vệ bên trên..."
-              maxLength={5}
-              autoComplete="off"
-              className={`border-2 font-mono font-black text-center tracking-widest text-lg uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] transition-colors ${
-                captchaError
-                  ? "border-destructive bg-destructive/10 text-destructive"
-                  : isCaptchaValid
-                    ? "border-green-500 text-green-600 dark:text-green-400 bg-green-500/10 focus-visible:ring-green-500"
-                    : "border-foreground"
-              }`}
-            />
-
-            {captchaError && (
-              <p className="text-xs font-bold text-destructive flex items-center gap-1 mt-1">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {captchaError}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Google Sign-in */}
-        <form
-          action={onGoogleSignIn}
-          onSubmit={(e) => {
-            if (!validateCaptchaOrNotify()) {
-              e.preventDefault();
-            }
-          }}
-        >
+        <form action={onGoogleSignIn}>
           <GoogleSubmitButton />
         </form>
+        {onSignOut && (
+          <form action={onSignOut}>
+            <Button
+              type="submit"
+              variant="outline"
+              className="w-full border-2 border-foreground font-bold"
+            >
+              Đăng xuất
+            </Button>
+          </form>
+        )}
       </CardContent>
-
-      <CardFooter className="border-t-2 border-foreground pt-4 text-center">
-        <p className="w-full text-xs font-semibold text-muted-foreground flex items-center justify-center gap-1.5">
-          <ShieldAlert className="h-3.5 w-3.5" />
-          Bảo mật phiên đăng nhập qua Google OAuth và CAPTCHA xác thực.
+      <CardFooter className="justify-center border-t-2 border-foreground pt-4">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 shrink-0" /> Xác thực tài khoản qua
+          Google OAuth.
         </p>
       </CardFooter>
     </Card>

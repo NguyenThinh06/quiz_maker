@@ -1,4 +1,5 @@
-import { importErrorResponse } from "@/lib/http/import-error";
+import { apiErrorResponse } from "@/lib/http/api-error";
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { createLibraryFromSource } from "@/services/import.service";
@@ -19,6 +20,12 @@ export async function POST(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id || session.user.isBlocked) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để thực hiện." },
@@ -52,7 +59,7 @@ export async function POST(
       },
       { status: 201 },
     );
-  } catch (error: unknown) {
-    return importErrorResponse(error);
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

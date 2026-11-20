@@ -1,11 +1,7 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  getQuizForTaking,
-  submitQuiz,
-  NotFoundError,
-  ForbiddenError,
-} from "@/services/quiz.service";
+import { getQuizForTaking, submitQuiz } from "@/services/quiz.service";
 import { submitAttemptSchema } from "@/lib/validations/attempt";
 
 export async function GET(
@@ -14,21 +10,18 @@ export async function GET(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     const { id } = await context.params;
     const quizData = await getQuizForTaking(id, session?.user?.id);
 
     return NextResponse.json(quizData);
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    return NextResponse.json(
-      { error: "Lỗi tải thông tin bài kiểm tra." },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -38,6 +31,12 @@ export async function POST(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     const { id } = await context.params;
     const body = await request.json();
     const parsed = submitAttemptSchema.safeParse(body);
@@ -67,14 +66,7 @@ export async function POST(
       },
       { status: 201 },
     );
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    const message = error instanceof Error ? error.message : "Lỗi nộp bài thi.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

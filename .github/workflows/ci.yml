@@ -2,20 +2,36 @@ name: CI
 on:
   pull_request:
     branches: [dev, main]
+  push:
+    branches: [main, dev]
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: quizmaker
+          POSTGRES_PASSWORD: local-postgres-example
+          POSTGRES_DB: quizmaker
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U quizmaker -d quizmaker"
+          --health-interval=5s --health-timeout=5s --health-retries=10
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       AUTH_URL: http://localhost:3000
       AUTH_SECRET: local-ci-auth-secret-min-32-chars-long
       DATABASE_URL: postgresql://quizmaker:local-postgres-example@localhost:5432/quizmaker
+      DIRECT_URL: postgresql://quizmaker:local-postgres-example@localhost:5432/quizmaker
+      RUN_DATABASE_TESTS: "true"
+      E2E_DATABASE_TESTS: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,17 +39,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=low
+      - run: npx prisma validate --config tests/fixtures/prisma.config.ts
+      - run: npm run db:deploy
+      - run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: docker compose --env-file .env.example config --quiet
-      - if: github.base_ref == 'main'
-        run: npx playwright install --with-deps chromium
-      - if: github.base_ref == 'main'
-        run: npm run test:e2e
-      - if: failure() && github.base_ref == 'main'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Refresh account status and role from the database on JWT validation; revoke
+  deleted-user sessions and keep blocked-account sign-out working.
+- Validate local sign-in callback paths; remove the client-only CAPTCHA gate.
+- Return safe API errors and validate pagination, clone payloads and bulk deletes.
+- Validate complete persisted questions after partial edits, preserve index zero,
+  append after the maximum index and preserve custom imported option IDs.
+- Reject invalid/duplicate quiz answers and invalid start dates; revoke anonymous
+  guest-result access after a public quiz becomes private.
+- Add the missing public-quiz/guest-attempt migration, compatible with existing
+  columns created by db push; run real DB tests and e2e in CI.
+- Resolve dependency audit findings through Zod 4 and scoped Prisma config overrides.
+
 ### Changed
 
 - Import Excel/CSV/JSON directly into PostgreSQL without retaining file binaries.

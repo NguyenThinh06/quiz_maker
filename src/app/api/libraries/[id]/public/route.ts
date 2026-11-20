@@ -1,10 +1,7 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  toggleLibraryPublic,
-  NotFoundError,
-  ForbiddenError,
-} from "@/services/library.service";
+import { toggleLibraryPublic } from "@/services/library.service";
 import { z } from "zod";
 
 const toggleSchema = z.object({
@@ -17,6 +14,12 @@ export async function POST(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để thay đổi trạng thái chia sẻ." },
@@ -47,15 +50,7 @@ export async function POST(
         : "Đã chuyển đề thi về chế độ riêng tư.",
       data: updated,
     });
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    const message =
-      error instanceof Error ? error.message : "Lỗi cập nhật trạng thái.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

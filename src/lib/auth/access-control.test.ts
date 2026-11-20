@@ -81,7 +81,7 @@ describe("Route Access Control & Authorization", () => {
   });
 
   describe("Blocked user handling", () => {
-    it("redirects blocked users to /blocked from any page", () => {
+    it("redirects blocked users to login with an explicit error from any page", () => {
       const blockedUser = {
         id: "blocked-user",
         role: Role.USER,
@@ -89,25 +89,25 @@ describe("Route Access Control & Authorization", () => {
       };
       expect(evaluateRouteAccess("/dashboard", blockedUser)).toEqual({
         allow: false,
-        redirect: "/blocked",
+        redirect: "/login?error=AccountBlocked",
       });
       expect(evaluateRouteAccess("/library", blockedUser)).toEqual({
         allow: false,
-        redirect: "/blocked",
+        redirect: "/login?error=AccountBlocked",
       });
       expect(evaluateRouteAccess("/", blockedUser)).toEqual({
         allow: false,
-        redirect: "/blocked",
+        redirect: "/login?error=AccountBlocked",
       });
     });
 
-    it("allows blocked users to stay on /blocked to prevent redirect loops", () => {
+    it("allows blocked users to stay on /login to prevent redirect loops", () => {
       const blockedUser = {
         id: "blocked-user",
         role: Role.USER,
         isBlocked: true,
       };
-      expect(evaluateRouteAccess("/blocked", blockedUser)).toEqual({
+      expect(evaluateRouteAccess("/login", blockedUser)).toEqual({
         allow: true,
       });
     });

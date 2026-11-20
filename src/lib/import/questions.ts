@@ -1,10 +1,11 @@
 import { createQuestionSchema } from "@/lib/validations/question";
 import { z } from "zod";
+import { BadRequestError } from "@/lib/errors";
 
 export const MAX_IMPORT_QUESTIONS = 2000;
 export const MAX_IMPORT_TEXT_LENGTH = 10 * 1024 * 1024;
 
-export class ImportValidationError extends Error {}
+export class ImportValidationError extends BadRequestError {}
 
 export type ParsedQuestion = Omit<
   z.infer<typeof createQuestionSchema>,
@@ -17,11 +18,7 @@ function normalizeQuestion(value: unknown): unknown {
   const type = item.type ?? "MULTIPLE_CHOICE";
   const answer = item.correctAnswer ?? item.answer ?? item.correct;
   const normalizedAnswer =
-    type === "TRUE_FALSE"
-      ? String(answer).toLowerCase()
-      : typeof answer === "string"
-        ? answer.toUpperCase()
-        : answer;
+    type === "TRUE_FALSE" ? String(answer).toLowerCase() : answer;
   const options =
     type === "TRUE_FALSE"
       ? [
@@ -35,11 +32,22 @@ function normalizeQuestion(value: unknown): unknown {
               : option,
           )
         : item.options;
+  const matchingOption =
+    typeof normalizedAnswer === "string" && Array.isArray(options)
+      ? options.find(
+          (option: unknown) =>
+            option !== null &&
+            typeof option === "object" &&
+            "id" in option &&
+            typeof option.id === "string" &&
+            option.id.toLowerCase() === normalizedAnswer.toLowerCase(),
+        )
+      : undefined;
   return {
     text: item.text ?? item.question ?? item.content,
     type,
     options,
-    correctAnswer: normalizedAnswer,
+    correctAnswer: matchingOption?.id ?? normalizedAnswer,
     explanation: item.explanation,
   };
 }
@@ -62,22 +70,14 @@ export function validateQuestions(values: unknown): ParsedQuestion[] {
     }
     const { text, type, options, correctAnswer, explanation } = parsed.data;
     const question = { text, type, options, correctAnswer, explanation };
-    if (
-      new Set(question.options.map((option) => option.id)).size !==
-      question.options.length
-    ) {
-      throw new ImportValidationError(
-        `Câu ${index + 1}: Mã lựa chọn bị trùng.`,
-      );
-    }
     return question;
   });
 }
 
 export function readQuestionsFromText(rawText: string): ParsedQuestion[] {
-  if (rawText.length > MAX_IMPORT_TEXT_LENGTH) {
+  if (new TextEncoder().encode(rawText).byteLength > MAX_IMPORT_TEXT_LENGTH) {
     throw new ImportValidationError(
-      "Nội dung tài liệu không được vượt quá 10MB ký tự.",
+      "Nội dung tài liệu không được vượt quá 10MB.",
     );
   }
   let value: unknown;
@@ -95,6 +95,16 @@ export function readQuestionsFromText(rawText: string): ParsedQuestion[] {
         ? value.questions
         : value,
   );
+}
+
+export function serializeQuestions(questions: ParsedQuestion[]) {
+  const text = JSON.stringify(questions, null, 2);
+  if (new TextEncoder().encode(text).byteLength > MAX_IMPORT_TEXT_LENGTH) {
+    throw new ImportValidationError(
+      "Nội dung câu hỏi sau chuẩn hóa vượt quá 10MB. Vui lòng chia nhỏ tài liệu.",
+    );
+  }
+  return text;
 }
 
 // Preview stays browser-safe: persistence and file decoding live elsewhere.

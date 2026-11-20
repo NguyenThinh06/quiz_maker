@@ -1,23 +1,11 @@
+import { NotFoundError, ForbiddenError } from "@/lib/errors";
+export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
 import type {
   CreateLibraryInput,
   UpdateLibraryInput,
   LibraryQueryInput,
 } from "@/lib/validations/library";
-
-export class NotFoundError extends Error {
-  constructor(message = "Không tìm thấy thư viện") {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
-
-export class ForbiddenError extends Error {
-  constructor(message = "Bạn không có quyền thao tác trên thư viện này") {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
 
 export async function getLibraries(userId: string, query?: LibraryQueryInput) {
   const { search, sortBy = "updatedAt", sortOrder = "desc" } = query || {};
@@ -178,7 +166,6 @@ export async function getPublicLibraries(query?: PublicLibraryQuery) {
           select: {
             id: true,
             name: true,
-            email: true,
             image: true,
           },
         },

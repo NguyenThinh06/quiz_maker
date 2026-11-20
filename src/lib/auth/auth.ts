@@ -42,11 +42,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id;
-        token.role = user.role ?? Role.USER;
-        token.isBlocked = user.isBlocked ?? false;
-      }
+      const id = user?.id ?? token.id ?? token.sub;
+      if (!id) return null;
+      const current = await prisma.user.findUnique({
+        where: { id: String(id) },
+        select: {
+          id: true,
+          role: true,
+          isBlocked: true,
+          name: true,
+          email: true,
+          image: true,
+        },
+      });
+      if (!current) return null;
+      token.id = current.id;
+      token.role = current.role;
+      token.isBlocked = current.isBlocked;
+      token.name = current.name;
+      token.email = current.email;
+      token.picture = current.image;
       return token;
     },
     async session({ session, token }) {

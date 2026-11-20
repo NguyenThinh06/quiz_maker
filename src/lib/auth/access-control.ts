@@ -17,8 +17,8 @@ export function evaluateRouteAccess(
 
   // 1. Blocked user check
   if (isLoggedIn && user?.isBlocked) {
-    if (pathname !== "/blocked") {
-      return { allow: false, redirect: "/blocked" };
+    if (pathname !== "/login" && !pathname.startsWith("/api/auth/")) {
+      return { allow: false, redirect: "/login?error=AccountBlocked" };
     }
     return { allow: true };
   }

@@ -1,15 +1,12 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  updateUserRole,
-  ForbiddenError,
-  NotFoundError,
-} from "@/services/admin.service";
+import { updateUserRole } from "@/services/admin.service";
 import { Role } from "@prisma/client";
 import { z } from "zod";
 
 const roleSchema = z.object({
-  role: z.nativeEnum(Role, {
+  role: z.enum(Role, {
     message: "Vai trò không hợp lệ (chỉ chấp nhận USER hoặc ADMIN).",
   }),
 });
@@ -20,6 +17,12 @@ export async function PATCH(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập." },
@@ -48,15 +51,7 @@ export async function PATCH(
       message: `Đã cập nhật phân quyền thành ${parsed.data.role === Role.ADMIN ? "Quản trị viên" : "Giáo viên"}.`,
       user: updatedUser,
     });
-  } catch (error: unknown) {
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    const message =
-      error instanceof Error ? error.message : "Lỗi cập nhật phân quyền.";
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

@@ -1,4 +1,5 @@
-import { importErrorResponse } from "@/lib/http/import-error";
+import { apiErrorResponse } from "@/lib/http/api-error";
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { createLibraryFromMultipleSources } from "@/services/import.service";
@@ -17,6 +18,12 @@ const importSourcesSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id || session.user.isBlocked) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để thực hiện thao tác." },
@@ -42,7 +49,7 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json({ success: true, data: library }, { status: 201 });
-  } catch (error: unknown) {
-    return importErrorResponse(error);
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

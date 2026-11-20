@@ -74,7 +74,12 @@ describe("results.service", () => {
       correctCount: 8,
       startedAt: new Date(),
       completedAt: new Date(),
-      library: { name: "Khoa học", topic: "Vật lý", userId: "teacher-1" },
+      library: {
+        name: "Khoa học",
+        topic: "Vật lý",
+        userId: "teacher-1",
+        isPublic: true,
+      },
       answers: [],
     } as never);
 

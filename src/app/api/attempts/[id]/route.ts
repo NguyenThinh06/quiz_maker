@@ -1,11 +1,7 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  getAttemptDetails,
-  deleteAttempt,
-  NotFoundError,
-  ForbiddenError,
-} from "@/services/results.service";
+import { getAttemptDetails, deleteAttempt } from "@/services/results.service";
 
 export async function GET(
   request: NextRequest,
@@ -13,21 +9,18 @@ export async function GET(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     const { id } = await context.params;
     const result = await getAttemptDetails(id, session?.user?.id);
 
     return NextResponse.json(result);
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    return NextResponse.json(
-      { error: "Lỗi tải kết quả bài làm." },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -37,6 +30,12 @@ export async function DELETE(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để thực hiện xóa." },
@@ -51,16 +50,7 @@ export async function DELETE(
       success: true,
       message: "Đã xóa bài làm thành công.",
     });
-  } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    return NextResponse.json(
-      { error: "Lỗi xóa kết quả bài làm." },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

@@ -1,3 +1,4 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { prisma } from "@/lib/db/prisma";
@@ -14,6 +15,12 @@ const updateProfileSchema = z.object({
 export async function GET() {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để xem thông tin." },
@@ -48,17 +55,20 @@ export async function GET() {
     }
 
     return NextResponse.json({ user });
-  } catch {
-    return NextResponse.json(
-      { error: "Lỗi tải thông tin tài khoản." },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để cập nhật thông tin." },
@@ -92,9 +102,7 @@ export async function PATCH(request: NextRequest) {
       message: "Cập nhật hồ sơ thành công.",
       user: updatedUser,
     });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Lỗi cập nhật hồ sơ.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

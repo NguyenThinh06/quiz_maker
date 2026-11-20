@@ -1,18 +1,6 @@
+import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
+export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
-
-export class NotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
-
-export class ForbiddenError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
 
 export interface QuizQuestionSafe {
   id: string;
@@ -115,11 +103,29 @@ export async function submitQuiz(
   const questions = library.questions;
   const totalQuestions = questions.length;
   if (totalQuestions === 0) {
-    throw new Error("Thư viện này chưa có câu hỏi nào để làm bài.");
+    throw new BadRequestError("Thư viện này chưa có câu hỏi nào để làm bài.");
+  }
+
+  const now = new Date();
+  if (startedAt && (!Number.isFinite(startedAt.getTime()) || startedAt > now)) {
+    throw new BadRequestError("Thời gian bắt đầu không hợp lệ.");
   }
 
   const submissionMap = new Map<string, string>();
   for (const s of submissions) {
+    const question = questions.find((question) => question.id === s.questionId);
+    if (!question || submissionMap.has(s.questionId)) {
+      throw new BadRequestError(
+        "Bài nộp chứa câu hỏi không hợp lệ hoặc bị trùng.",
+      );
+    }
+    const options = question.options as Array<{ id: string }>;
+    if (
+      !Array.isArray(options) ||
+      !options.some((option) => option.id === s.selectedAnswer)
+    ) {
+      throw new BadRequestError("Đáp án đã chọn không thuộc câu hỏi.");
+    }
     submissionMap.set(s.questionId, s.selectedAnswer);
   }
 

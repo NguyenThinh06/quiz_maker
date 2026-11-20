@@ -1,18 +1,6 @@
+import { NotFoundError, ForbiddenError } from "@/lib/errors";
+export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
-
-export class NotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
-
-export class ForbiddenError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
 
 export interface AttemptDetailAnswer {
   questionId: string;
@@ -80,6 +68,15 @@ export async function getAttemptDetails(
         throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
       }
     }
+  }
+  if (
+    !attempt.userId &&
+    !attempt.library.isPublic &&
+    attempt.library.userId !== userId
+  ) {
+    throw new ForbiddenError(
+      "Đề thi đã chuyển sang riêng tư. Bạn không có quyền xem kết quả này.",
+    );
   }
 
   const durationSeconds = attempt.completedAt

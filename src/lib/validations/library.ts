@@ -52,3 +52,10 @@ export const libraryQuerySchema = z.object({
 export type CreateLibraryInput = z.infer<typeof createLibrarySchema>;
 export type UpdateLibraryInput = z.infer<typeof updateLibrarySchema>;
 export type LibraryQueryInput = z.infer<typeof libraryQuerySchema>;
+
+export const publicLibraryQuerySchema = z.object({
+  search: z.string().trim().max(200).optional(),
+  topic: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});

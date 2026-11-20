@@ -45,8 +45,12 @@ describe("quiz.service", () => {
       id: "lib1",
       userId: "user1",
       questions: [
-        { id: "q1", correctAnswer: "B" },
-        { id: "q2", correctAnswer: "true" },
+        { id: "q1", correctAnswer: "B", options: [{ id: "A" }, { id: "B" }] },
+        {
+          id: "q2",
+          correctAnswer: "true",
+          options: [{ id: "true" }, { id: "false" }],
+        },
       ],
     } as never);
 
@@ -117,7 +121,9 @@ describe("quiz.service", () => {
       id: "lib-pub",
       isPublic: true,
       userId: "author-1",
-      questions: [{ id: "q1", correctAnswer: "A" }],
+      questions: [
+        { id: "q1", correctAnswer: "A", options: [{ id: "A" }, { id: "B" }] },
+      ],
     } as never);
 
     let createdAttemptData: Record<string, unknown> = {};

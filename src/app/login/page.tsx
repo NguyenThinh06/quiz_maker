@@ -1,4 +1,5 @@
-import { auth, signIn } from "@/lib/auth/auth";
+import { auth, signIn, signOut } from "@/lib/auth/auth";
+import { safeCallbackPath } from "@/lib/auth/redirect";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -18,15 +19,21 @@ export default async function LoginPage({
   const session = await auth();
   const { callbackUrl, error } = await searchParams;
 
-  if (session?.user?.id) {
-    redirect(callbackUrl || "/dashboard");
+  const destination = safeCallbackPath(callbackUrl);
+  if (session?.user?.id && !session.user.isBlocked) {
+    redirect(destination);
   }
 
   async function handleGoogleSignIn() {
     "use server";
     await signIn("google", {
-      redirectTo: callbackUrl || "/dashboard",
+      redirectTo: destination,
     });
+  }
+
+  async function handleSignOut() {
+    "use server";
+    await signOut({ redirectTo: "/login" });
   }
 
   return (
@@ -44,7 +51,11 @@ export default async function LoginPage({
         </Button>
       </div>
 
-      <LoginFormClient onGoogleSignIn={handleGoogleSignIn} error={error} />
+      <LoginFormClient
+        onGoogleSignIn={handleGoogleSignIn}
+        onSignOut={session?.user?.isBlocked ? handleSignOut : undefined}
+        error={session?.user?.isBlocked ? "AccountBlocked" : error}
+      />
     </main>
   );
 }

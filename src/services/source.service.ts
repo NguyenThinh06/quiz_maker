@@ -1,7 +1,10 @@
 import { prisma, SourceStatus } from "@/lib/db/prisma";
 import { getLibraryById } from "@/services/library.service";
 import { readQuestionsFromFile, readStoredQuestions } from "@/lib/import/files";
-import { ImportValidationError } from "@/lib/import/questions";
+import {
+  ImportValidationError,
+  serializeQuestions,
+} from "@/lib/import/questions";
 import {
   uploadSourceInputSchema,
   type UploadSourceInput,
@@ -48,7 +51,7 @@ export async function uploadAndCreateSource(
       fileKey: "",
       fileSize,
       mimeType,
-      rawText: JSON.stringify(questions, null, 2),
+      rawText: serializeQuestions(questions),
       status: SourceStatus.COMPLETED,
     },
   });
@@ -90,7 +93,7 @@ export async function getSourceById(sourceId: string, userId: string) {
     try {
       return {
         ...source,
-        rawText: JSON.stringify(readStoredQuestions(source.rawText), null, 2),
+        rawText: serializeQuestions(readStoredQuestions(source.rawText)),
       };
     } catch (error) {
       if (!(error instanceof ImportValidationError)) throw error;

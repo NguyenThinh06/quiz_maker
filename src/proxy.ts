@@ -7,6 +7,17 @@ export default auth((req) => {
   const { nextUrl } = req;
   const user = req.auth?.user;
 
+  if (
+    user?.isBlocked &&
+    nextUrl.pathname.startsWith("/api/") &&
+    !nextUrl.pathname.startsWith("/api/auth/")
+  ) {
+    return NextResponse.json(
+      { error: "Tài khoản của bạn đã bị khóa." },
+      { status: 403 },
+    );
+  }
+
   const decision = evaluateRouteAccess(nextUrl.pathname, user);
 
   if (!decision.allow) {

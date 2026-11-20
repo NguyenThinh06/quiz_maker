@@ -1,18 +1,6 @@
+import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
+export { NotFoundError, ForbiddenError };
 import { prisma, Role } from "@/lib/db/prisma";
-
-export class ForbiddenError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
-
-export class NotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
 
 export async function ensureAdmin(userId: string) {
   const user = await prisma.user.findUnique({
@@ -63,7 +51,7 @@ export async function setUserBlockStatus(
   await ensureAdmin(adminUserId);
 
   if (adminUserId === targetUserId && isBlocked) {
-    throw new Error(
+    throw new BadRequestError(
       "Không thể tự khóa tài khoản quản trị viên của chính mình.",
     );
   }
@@ -90,7 +78,9 @@ export async function updateUserRole(
   await ensureAdmin(adminUserId);
 
   if (adminUserId === targetUserId && role !== Role.ADMIN) {
-    throw new Error("Không thể tự hạ quyền quản trị viên của chính mình.");
+    throw new BadRequestError(
+      "Không thể tự hạ quyền quản trị viên của chính mình.",
+    );
   }
 
   const target = await prisma.user.findUnique({

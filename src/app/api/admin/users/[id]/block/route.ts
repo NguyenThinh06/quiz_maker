@@ -1,10 +1,7 @@
+import { apiErrorResponse } from "@/lib/http/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  setUserBlockStatus,
-  ForbiddenError,
-  NotFoundError,
-} from "@/services/admin.service";
+import { setUserBlockStatus } from "@/services/admin.service";
 import { z } from "zod";
 
 const blockSchema = z.object({
@@ -17,6 +14,12 @@ export async function PATCH(
 ) {
   try {
     const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập." },
@@ -47,17 +50,7 @@ export async function PATCH(
         : "Đã mở khóa tài khoản thành công.",
       user: updatedUser,
     });
-  } catch (error: unknown) {
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Lỗi cập nhật trạng thái người dùng.";
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch (error) {
+    return apiErrorResponse(error);
   }
 }

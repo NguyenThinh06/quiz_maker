@@ -28,13 +28,24 @@ function upload(name: string, content = "[]") {
 }
 
 describe("source API boundary", () => {
+  it("returns a client error for a malformed multipart form", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(uploadAndCreateSource).not.toHaveBeenCalled();
+  });
   it("requires login and rejects blocked accounts", async () => {
     vi.mocked(auth).mockResolvedValueOnce(null as never);
     expect((await POST(upload("quiz.json"))).status).toBe(401);
     vi.mocked(auth).mockResolvedValueOnce({
       user: { ...session.user, isBlocked: true },
     } as never);
-    expect((await POST(upload("quiz.json"))).status).toBe(401);
+    expect((await POST(upload("quiz.json"))).status).toBe(403);
     expect(uploadAndCreateSource).not.toHaveBeenCalled();
   });
   it.each(["scan.pdf", "photo.png", "notes.md", "text.txt"])(
