@@ -393,18 +393,23 @@ export function LoginFormClient({
       <CardContent className="space-y-6 pt-6">
         {/* Trường hợp tài khoản bị khóa */}
         {initialError === "AccountBlocked" && onSignOut && (
-          <div className="rounded border-2 border-destructive bg-destructive/10 p-3 text-center">
-            <p className="text-xs font-bold text-destructive mb-2">
-              Tài khoản này đang bị khóa bởi quản trị viên.
-            </p>
+          <div
+            role="alert"
+            className="rounded border-2 border-destructive bg-destructive/10 p-4 text-center space-y-3"
+          >
+            <div className="flex items-center justify-center gap-2 text-destructive font-bold text-sm">
+              <AlertCircle className="h-5 w-5 shrink-0" />
+              <span>
+                Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.
+              </span>
+            </div>
             <form action={onSignOut}>
               <Button
                 type="submit"
-                variant="destructive"
-                size="sm"
-                className="font-bold"
+                variant="outline"
+                className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
-                Đăng xuất phiên hiện tại
+                Đăng xuất
               </Button>
             </form>
           </div>
@@ -441,9 +446,12 @@ export function LoginFormClient({
           {activeTab === "login" && (
             <div className="mt-4 space-y-4">
               {loginError && (
-                <div className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2">
+                <div
+                  role="alert"
+                  className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2"
+                >
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  {loginError}
+                  <span>{loginError}</span>
                 </div>
               )}
 
@@ -509,9 +517,12 @@ export function LoginFormClient({
           {activeTab === "register" && (
             <div className="mt-4 space-y-4">
               {regError && (
-                <div className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2">
+                <div
+                  role="alert"
+                  className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2"
+                >
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  {regError}
+                  <span>{regError}</span>
                 </div>
               )}
 
