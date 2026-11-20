@@ -1,6 +1,6 @@
 # ⚡ Quiz Maker
 
-> **Nền tảng tạo đề thi, quản lý ngân hàng câu hỏi và làm bài trắc nghiệm trực tuyến.**  
+> **Nền tảng tạo đề thi, quản lý ngân hàng câu hỏi và làm bài trắc nghiệm trực tuyến.**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-quizmaker--weld--seven.vercel.app-FFE600?style=for-the-badge&logo=vercel&logoColor=black)](https://quizmaker-weld-seven.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)

@@ -81,6 +81,7 @@ export function LoginFormClient({
   const [otpStep, setOtpStep] = useState(false);
   const [otpEmail, setOtpEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
+  const [fallbackOtp, setFallbackOtp] = useState<string | null>(null);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSuccess, setOtpSuccess] = useState<string | null>(null);
   const [isOtpPending, setIsOtpPending] = useState(false);
@@ -158,7 +159,13 @@ export function LoginFormClient({
         // Chuyển sang bước nhập OTP
         setOtpEmail(regEmail);
         setOtpStep(true);
-        setOtpCode("");
+        if (data.devOtp) {
+          setFallbackOtp(data.devOtp);
+          setOtpCode(data.devOtp);
+        } else {
+          setFallbackOtp(null);
+          setOtpCode("");
+        }
         setOtpError(null);
         setOtpSuccess(null);
         setResendCountdown(60);
@@ -231,7 +238,15 @@ export function LoginFormClient({
       if (!res.ok) {
         setOtpError(data.error || "Không thể gửi lại mã OTP lúc này.");
       } else {
-        setOtpSuccess("Đã gửi mã OTP mới vào hộp thư của bạn.");
+        if (data.devOtp) {
+          setFallbackOtp(data.devOtp);
+          setOtpCode(data.devOtp);
+        }
+        setOtpSuccess(
+          data.devOtp
+            ? "Đã làm mới mã OTP thử nghiệm."
+            : "Đã gửi mã OTP mới vào hộp thư của bạn.",
+        );
         setResendCountdown(60);
       }
     } catch {
@@ -274,6 +289,21 @@ export function LoginFormClient({
             >
               <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
               <p>{otpSuccess}</p>
+            </div>
+          )}
+
+          {fallbackOtp && (
+            <div className="rounded border-2 border-foreground bg-primary/25 p-3 text-sm font-bold text-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <p className="text-[11px] uppercase font-black tracking-wide text-foreground/80 mb-0.5">
+                ⚡ Mã OTP kích hoạt:
+              </p>
+              <p className="text-2xl font-black tracking-[6px] text-foreground">
+                {fallbackOtp}
+              </p>
+              <p className="text-[11px] font-medium text-muted-foreground mt-1">
+                (Tài khoản Resend miễn phí đang ở chế độ dùng thử nên mã hiển
+                thị sẵn ở đây để bạn xác nhận ngay).
+              </p>
             </div>
           )}
 

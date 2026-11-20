@@ -97,11 +97,11 @@ export async function POST(req: Request) {
       console.warn(
         `[Register] Không gửi được email OTP tới ${normalizedEmail}: ${emailRes.error}`,
       );
-      // Vẫn thông báo để người dùng biết
       return NextResponse.json({
         success: true,
+        devOtp: otp,
         message:
-          "Tài khoản đã tạo nhưng gửi email gặp sự cố. Bạn có thể yêu cầu gửi lại OTP.",
+          "Do tài khoản Resend chưa gắn tên miền riêng nên chỉ gửi được tới email chủ. Mã OTP thử nghiệm của bạn đã được tạo sẵn để xác nhận ngay.",
       });
     }
 
