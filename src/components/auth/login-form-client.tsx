@@ -94,9 +94,9 @@ export function LoginFormClient({
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(
-    initialError === "AccountBlocked"
+    initialError === "AccountBlocked" && !onSignOut
       ? "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên."
-      : initialError
+      : initialError && initialError !== "AccountBlocked"
         ? "Không thể đăng nhập. Vui lòng kiểm tra lại thông tin."
         : null,
   );
