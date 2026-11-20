@@ -15,6 +15,7 @@ describe("Database client & schema", () => {
     expect(prisma.library).toBeDefined();
     expect(prisma.source).toBeDefined();
     expect(prisma.question).toBeDefined();
+    expect(prisma.exam).toBeDefined();
     expect(prisma.attempt).toBeDefined();
     expect(prisma.attemptAnswer).toBeDefined();
   });

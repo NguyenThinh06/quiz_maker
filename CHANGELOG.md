@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Kích thước nút bấm và ô lựa chọn đáp án thân thiện với cảm ứng ngón tay (`tap-target` tối ưu, font 16px chống tự động zoom trên iOS Safari).
   - Bố cục 2 cột mượt mà trên iPad và Desktop.
 
+### Fixed
+
+- **Giao diện hộp thoại Tạo bài kiểm tra (Create Exam Dialog)**:
+  - Căn chỉnh lại kích thước hộp thoại linh hoạt (`w-[calc(100%-2rem)] sm:max-w-xl`), khắc phục tình trạng bó hẹp và tràn chữ ở phần tiêu đề và ô sao chép liên kết.
+  - Tối ưu hàng liên kết chia sẻ dạng xếp chồng (`column`) trên điện thoại và hàng ngang (`row`) trên máy tính bảng/máy tính để bàn.
+- **Tính tương thích cơ sở dữ liệu với CI (GitHub Actions)**:
+  - Đồng bộ định nghĩa cột `updated_at` trong tệp migration với lược đồ Prisma datamodel (`@updatedAt`), loại bỏ default dư thừa gây lỗi kiểm tra `prisma migrate diff` trong CI.
+
 ## [1.0.0] - 2026-11-20
 
 ### Added

@@ -150,7 +150,7 @@ export function CreateExamDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] p-6 sm:p-7">
+      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-xl border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] p-5 sm:p-7">
         {!createdExam ? (
           <>
             <DialogHeader className="border-b-2 border-foreground/20 pb-4 text-left">
@@ -353,39 +353,41 @@ export function CreateExamDialog({
           </>
         ) : (
           /* MÀN HÌNH SAU KHI TẠO XONG: HIỆN LINK & NÚT VÀO LÀM NGAY */
-          <div className="space-y-5 text-center py-2">
+          <div className="space-y-5 text-center py-1">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-3 border-foreground bg-primary shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
               <Check className="h-8 w-8 text-black stroke-[3]" />
             </div>
 
-            <div className="space-y-1">
-              <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">
+            <div className="space-y-1 px-4 sm:px-6">
+              <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground break-words leading-tight">
                 Tạo bài kiểm tra thành công!
               </h3>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground break-words mt-1">
                 {createdExam.title} • Mã đề:{" "}
-                <strong className="font-mono text-foreground uppercase">
+                <strong className="font-mono text-foreground uppercase tracking-wider">
                   {createdExam.shareCode}
                 </strong>
               </p>
             </div>
 
             {/* Ô sao chép link */}
-            <div className="space-y-2 rounded-xl border-2 border-foreground bg-muted p-3.5 text-left shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+            <div className="space-y-2.5 rounded-xl border-2 border-foreground bg-muted/60 p-4 text-left shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
               <Label className="text-[11px] font-black uppercase tracking-wide text-foreground flex items-center gap-1.5">
-                <Share2 className="h-3.5 w-3.5 text-primary" />
-                Liên kết tham gia bài thi (Chia sẻ cho học sinh / thí sinh)
+                <Share2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span>
+                  Liên kết tham gia bài thi (Chia sẻ cho học sinh / thí sinh)
+                </span>
               </Label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <Input
                   readOnly
                   value={getShareUrl()}
-                  className="border-2 border-foreground bg-background font-mono text-xs font-bold selection:bg-primary"
+                  className="min-w-0 flex-1 border-2 border-foreground bg-background font-mono text-xs font-bold selection:bg-primary h-10"
                 />
                 <Button
                   type="button"
                   onClick={handleCopyLink}
-                  className="border-2 border-foreground bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 shrink-0"
+                  className="border-2 border-foreground bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 shrink-0 h-10 px-4 cursor-pointer"
                 >
                   {isCopied ? (
                     <>
@@ -398,18 +400,18 @@ export function CreateExamDialog({
                   )}
                 </Button>
               </div>
-              <p className="text-[11px] font-medium text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">
                 🔒 Thư viện vẫn giữ riêng tư. Bất kỳ ai có liên kết này đều có
                 thể nhập tên và tham gia làm bài mà không cần đăng nhập.
               </p>
             </div>
 
             {/* Hai lựa chọn hành động nổi bật theo đúng yêu cầu người dùng */}
-            <div className="space-y-2.5 pt-2">
+            <div className="space-y-2.5 pt-1">
               <Button
                 type="button"
                 onClick={handleStartExamNow}
-                className="w-full bg-primary text-black font-black uppercase text-sm py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
+                className="w-full bg-primary text-black font-black uppercase text-sm py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition cursor-pointer"
               >
                 <Play className="mr-2 h-4 w-4 fill-current" />
                 Vào làm bài ngay (Dành cho người học)
@@ -419,7 +421,7 @@ export function CreateExamDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] cursor-pointer hover:bg-accent/40"
               >
                 Đóng & Xem danh sách bài kiểm tra
               </Button>
