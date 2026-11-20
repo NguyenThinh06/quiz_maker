@@ -544,6 +544,7 @@ export async function createLibraryFromMultipleSources(
   userId: string,
   libraryName: string,
   topic?: string,
+  isPublic = false,
 ) {
   if (!sourceIds || sourceIds.length === 0) {
     throw new BadRequestError("Vui lòng chọn ít nhất một tài liệu nguồn.");
@@ -587,38 +588,41 @@ export async function createLibraryFromMultipleSources(
     }
   }
 
-  return prisma.$transaction(async (tx) => {
-    const library = await tx.library.create({
-      data: {
-        userId,
-        name: libraryName,
-        topic: topic || "Tài liệu tổng hợp",
-        description: `Thư viện được tạo tự động từ ${sources.length} tài liệu: ${sourceNames.join(", ")}`,
-      },
-    });
-
-    for (let i = 0; i < allQuestions.length; i++) {
-      const q = allQuestions[i];
-      await tx.question.create({
+  return prisma.$transaction(
+    async (tx) => {
+      const library = await tx.library.create({
         data: {
-          libraryId: library.id,
-          text: q.text,
-          type: q.type,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation || null,
-          orderIndex: i,
+          userId,
+          name: libraryName,
+          topic: topic || "Tài liệu tổng hợp",
+          description: `Thư viện được tạo tự động từ ${sources.length} tài liệu: ${sourceNames.join(", ")}`,
+          isPublic,
         },
       });
-    }
 
-    await tx.source.updateMany({
-      where: { id: { in: sourceIds } },
-      data: { libraryId: library.id },
-    });
+      if (allQuestions.length > 0) {
+        await tx.question.createMany({
+          data: allQuestions.map((q, idx) => ({
+            libraryId: library.id,
+            text: q.text,
+            type: q.type,
+            options: q.options as object,
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation || null,
+            orderIndex: idx,
+          })),
+        });
+      }
 
-    return library;
-  });
+      await tx.source.updateMany({
+        where: { id: { in: sourceIds } },
+        data: { libraryId: library.id },
+      });
+
+      return library;
+    },
+    { timeout: 30000, maxWait: 10000 },
+  );
 }
 
 /**
@@ -679,30 +683,32 @@ export async function importSourcesIntoLibrary(
 
   const startIndex = library.questions.length;
 
-  return prisma.$transaction(async (tx) => {
-    for (let i = 0; i < allQuestions.length; i++) {
-      const q = allQuestions[i];
-      await tx.question.create({
-        data: {
-          libraryId: library.id,
-          text: q.text,
-          type: q.type,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation || null,
-          orderIndex: startIndex + i,
-        },
+  return prisma.$transaction(
+    async (tx) => {
+      if (allQuestions.length > 0) {
+        await tx.question.createMany({
+          data: allQuestions.map((q, idx) => ({
+            libraryId: library.id,
+            text: q.text,
+            type: q.type,
+            options: q.options as object,
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation || null,
+            orderIndex: startIndex + idx,
+          })),
+        });
+      }
+
+      await tx.source.updateMany({
+        where: { id: { in: sourceIds } },
+        data: { libraryId: library.id },
       });
-    }
 
-    await tx.source.updateMany({
-      where: { id: { in: sourceIds } },
-      data: { libraryId: library.id },
-    });
-
-    return {
-      libraryId: library.id,
-      addedQuestionsCount: allQuestions.length,
-    };
-  });
+      return {
+        libraryId: library.id,
+        addedQuestionsCount: allQuestions.length,
+      };
+    },
+    { timeout: 30000, maxWait: 10000 },
+  );
 }

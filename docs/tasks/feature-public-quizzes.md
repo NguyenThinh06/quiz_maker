@@ -36,10 +36,14 @@
 
 - **Agent hiện tại**: agy
 - **Tiến độ**: Hoàn tất 100%
+- **Các bổ sung & sửa lỗi**:
+  - Tùy chọn Công khai / Riêng tư khi tạo thư viện mới (cả thủ công và từ tài liệu).
+  - Tùy chọn chỉnh sửa Công khai / Riêng tư khi sửa thư viện trong Modal Edit và nút toggle nhanh trên từng thẻ đề thi Dashboard.
+  - Sửa triệt để lỗi interactive transaction timeout khi tạo thư viện từ tài liệu nhiều câu hỏi bằng `tx.question.createMany` và kéo dài timeout lên 30s.
 - **Kết quả kiểm thử**:
-  - `npm run typecheck`: Passed
-  - `npm run lint`: Passed (0 warnings)
+  - `npm run typecheck`: Passed (0 lỗi)
+  - `npm run lint`: Passed (0 warning)
   - `npm run format:check`: Passed
-  - Unit tests: 46/46 passed
+  - Unit tests: 52/52 passed
   - Production build (`npm run build`): Thành công (tất cả 17 static & dynamic pages)
 - **Nhánh**: `feature/public-quizzes`

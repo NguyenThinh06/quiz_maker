@@ -6,6 +6,7 @@ import { z } from "zod";
 const importSourcesSchema = z.object({
   name: z.string().trim().min(1, "Tên thư viện không được để trống"),
   topic: z.string().trim().optional(),
+  isPublic: z.boolean().optional(),
   sourceIds: z
     .array(z.string().min(1))
     .min(1, "Vui lòng chọn ít nhất 1 tài liệu"),
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
       session.user.id,
       parsed.data.name,
       parsed.data.topic,
+      parsed.data.isPublic ?? false,
     );
 
     return NextResponse.json({ success: true, data: library }, { status: 201 });

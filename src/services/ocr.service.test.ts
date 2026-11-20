@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { parseQuestionsFromText } from "./ocr.service";
+import { describe, it, expect, vi } from "vitest";
+import {
+  parseQuestionsFromText,
+  createLibraryFromMultipleSources,
+} from "./ocr.service";
+import { prisma } from "@/lib/db/prisma";
 
 describe("ocr.service parseQuestionsFromText", () => {
   it("parses multiple choice questions with A, B, C, D options and explicit answer", () => {
@@ -87,5 +91,66 @@ Giải thích: Chuyển động quay quanh Mặt Trời.
     expect(questions.length).toBe(1);
     expect(questions[0].type).toBe("TRUE_FALSE");
     expect(questions[0].correctAnswer).toBe("true");
+  });
+
+  it("createLibraryFromMultipleSources uses batch createMany and preserves isPublic", async () => {
+    vi.spyOn(prisma.source, "findMany").mockResolvedValueOnce([
+      {
+        id: "src1",
+        userId: "u1",
+        fileName: "quiz.json",
+        rawText: JSON.stringify([
+          {
+            text: "Q1",
+            type: "MULTIPLE_CHOICE",
+            options: [{ id: "A", text: "opt" }],
+            correctAnswer: "A",
+          },
+          {
+            text: "Q2",
+            type: "MULTIPLE_CHOICE",
+            options: [{ id: "B", text: "opt2" }],
+            correctAnswer: "B",
+          },
+        ]),
+      },
+    ] as never);
+
+    let createManyCalledWith: unknown = null;
+    let libraryCreatedWith: unknown = null;
+
+    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) => {
+      const mockTx = {
+        library: {
+          create: vi.fn().mockImplementation(({ data }) => {
+            libraryCreatedWith = data;
+            return Promise.resolve({ id: "lib-new", ...data });
+          }),
+        },
+        question: {
+          createMany: vi.fn().mockImplementation(({ data }) => {
+            createManyCalledWith = data;
+            return Promise.resolve({ count: data.length });
+          }),
+        },
+        source: {
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+    });
+
+    const result = await createLibraryFromMultipleSources(
+      ["src1"],
+      "u1",
+      "Thư viện từ JSON",
+      "Chuyên đề RISC-V",
+      true, // isPublic = true
+    );
+
+    expect(result.id).toBe("lib-new");
+    expect((libraryCreatedWith as { isPublic: boolean }).isPublic).toBe(true);
+    expect(Array.isArray(createManyCalledWith)).toBe(true);
+    expect((createManyCalledWith as unknown[]).length).toBe(2);
   });
 });

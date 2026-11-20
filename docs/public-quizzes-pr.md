@@ -3,6 +3,7 @@
 ## Mục đích và thay đổi
 
 Triển khai đầy đủ cả 2 cấp độ chia sẻ đề thi theo yêu cầu của Operator:
+
 1. **Cấp độ 1 - Chia sẻ qua Link & Làm bài trực tiếp:**
    - Giáo viên/Chủ sở hữu có thể bật/tắt chế độ Công khai (`isPublic`) cho đề thi.
    - Thêm nút "Sao chép link làm bài" (`/quiz/take/[id]`) kèm thông báo trực quan.
