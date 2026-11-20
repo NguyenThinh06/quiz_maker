@@ -48,7 +48,7 @@
   - CI now provisions PostgreSQL, migrates a fresh DB, checks schema drift,
     enables real DB tests and e2e, and runs on main/dev pushes and PRs.
     Removed the old integration tests' silent setup-failure/CI bypass behavior.
-- In progress: final e2e, screenshot inspection, publication and runtime cleanup.
+- In progress: GitHub CI verification, publication and runtime cleanup.
 - Checks:
   - npm ci --no-fund: PASS, 512 packages installed; Prisma postinstall PASS.
   - npm audit --audit-level=low: PASS, 0 vulnerabilities (formerly 5 high).
@@ -64,8 +64,11 @@
   - Focused audit e2e: 4/4 PASS (desktop/mobile), including completed sign-out.
     The test waits for sign-out navigation before reading the refreshed session;
     it does not race a cookie-renewing session request against sign-out.
-  - Login, blocked-login and explorer screenshots captured and inspected on
-    desktop/mobile. Final full ten-test e2e rerun remains before publication.
+  - Final full production e2e: 10/10 PASS (22.6s), including desktop/mobile
+    import, manual question API, quiz scoring/guest access, role refresh,
+    account blocking and sign-out. Login, blocked-login and explorer screenshots
+    captured and inspected; existing import/dashboard/library captures refreshed.
+  - Format check, Compose config and git diff --check: PASS.
 - Installation commands/domains:
   - npm install, npm ci --no-fund (registry.npmjs.org; locked SheetJS tarball at
     cdn.sheetjs.com); no forced audit fix or Prisma major upgrade.
@@ -89,8 +92,9 @@
   - Google OAuth redirect/provider exchange cannot be verified without an
     interactive Google login. E2e uses signed local test sessions and verifies
     server authorization against real test accounts, not a production bypass.
-- Remaining: finish final e2e/screenshots, format checks, checkpoint/push, inspect
-  GitHub CI, remove temporary test container and restore local dev.
+- Checkpoint: bb18c88, main; direct commit per operator instruction, no PR.
+- Remaining: push final verification captures/handoff, inspect GitHub CI, remove
+  temporary test container and restore local dev. No implementation fixes pending.
 
 ## Handoff
 
