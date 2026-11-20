@@ -5,8 +5,7 @@ import { ImportClient } from "@/components/import/import-client";
 
 export const metadata = {
   title: "Tải tài liệu - Quiz Maker",
-  description:
-    "Tải lên tài liệu PDF, hình ảnh hoặc tệp JSON để tạo bài kiểm tra.",
+  description: "Nhập tài liệu Excel, CSV hoặc JSON để tạo bài kiểm tra.",
 };
 
 export default async function ImportPage() {

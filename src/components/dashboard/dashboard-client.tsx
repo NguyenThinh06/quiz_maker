@@ -73,7 +73,6 @@ export interface LibraryItem {
 export interface SourceItem {
   id: string;
   fileName: string;
-  fileKey: string;
   fileSize: number;
   mimeType: string;
   status: string;
@@ -358,11 +357,8 @@ export function DashboardClient({
     if (mimeType === "application/vnd.ms-excel" || lower.endsWith(".xls")) {
       return "Excel (.xls)";
     }
-    if (mimeType === "application/pdf") return "PDF";
     if (mimeType === "application/json") return "JSON";
     if (mimeType === "text/csv") return "CSV";
-    if (mimeType === "text/markdown" || mimeType === "text/plain")
-      return "Văn bản";
     if (mimeType.startsWith("image/")) return "Hình ảnh";
     return mimeType;
   };
@@ -1224,8 +1220,7 @@ export function DashboardClient({
                 Tài liệu đã tải lên ({sources.length})
               </h2>
               <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                Tài liệu Excel (.xlsx, .xls), PDF, ảnh scan đề thi, JSON và CSV
-                đã đưa lên hệ thống.
+                Tài liệu Excel (.xlsx, .xls), JSON và CSV đã đưa lên hệ thống.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1286,8 +1281,8 @@ export function DashboardClient({
                     Chưa có tài liệu nào
                   </h3>
                   <p className="text-sm font-medium text-muted-foreground max-w-md">
-                    Tải lên file Excel (.xlsx, .xls), PDF, ảnh đề thi hoặc
-                    JSON/CSV để tự động trích xuất thành ngân hàng câu hỏi.
+                    Nhập file Excel (.xlsx, .xls), JSON hoặc CSV để tạo ngân
+                    hàng câu hỏi.
                   </p>
                 </div>
                 <Button
@@ -1391,7 +1386,7 @@ export function DashboardClient({
                       className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                     >
                       <Link
-                        href={`/ocr/preview/${s.id}`}
+                        href={`/import/${s.id}`}
                         onClick={(e) => {
                           if (!requireAuth()) e.preventDefault();
                         }}
@@ -2068,7 +2063,7 @@ export function DashboardClient({
             </DialogTitle>
             <DialogDescription className="text-xs font-semibold">
               Hành động này sẽ xóa {selectedDashboardSourceIds.length} tài liệu
-              đã chọn khỏi kho lưu trữ S3 và cơ sở dữ liệu. Không thể hoàn tác.
+              đã chọn. Các câu hỏi đã tạo vẫn được giữ lại. Không thể hoàn tác.
             </DialogDescription>
           </DialogHeader>
 

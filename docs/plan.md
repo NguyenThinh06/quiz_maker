@@ -1,3 +1,10 @@
+> Cập nhật phạm vi sản phẩm ngày 2026-11-20 theo người điều hành:
+> chỉ giữ nhập Excel/CSV/JSON và soạn thủ công; bỏ PDF/ảnh/OCR, MinIO/S3,
+> Python worker và model ML. Nội dung nhập lưu trong PostgreSQL, không giữ
+> tệp gốc. Phần OCR/S3 bên dưới là kế hoạch lịch sử đã được thay thế.
+> Spec hiện tại: `docs/tasks/refactor-structured-import.md`; vận hành: README.
+> Theo chỉ thị cùng phiên, task sửa/refactor hiện tại làm trực tiếp trên main.
+
 # Nhiệm vụ: Xây dựng MVP web tạo & quản lý bài kiểm tra
 
 Repo: https://github.com/NguyenThinh06/quiz_maker.git

@@ -1,16 +1,16 @@
+import { importErrorResponse } from "@/lib/http/import-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import {
-  createLibraryFromOcr,
-  NotFoundError,
-  ForbiddenError,
-} from "@/services/ocr.service";
+import { createLibraryFromSource } from "@/services/import.service";
 import { z } from "zod";
 
-const createLibraryFromOcrSchema = z.object({
+const createLibraryFromSourceSchema = z.object({
   name: z.string().trim().min(1, "Tên thư viện không được để trống"),
   topic: z.string().trim().optional(),
-  customText: z.string().optional(),
+  customText: z
+    .string()
+    .max(10 * 1024 * 1024)
+    .optional(),
 });
 
 export async function POST(
@@ -19,7 +19,7 @@ export async function POST(
 ) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
+    if (!session?.user?.id || session.user.isBlocked) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để thực hiện." },
         { status: 401 },
@@ -28,7 +28,7 @@ export async function POST(
 
     const { id } = await context.params;
     const body = await request.json();
-    const parsed = createLibraryFromOcrSchema.safeParse(body);
+    const parsed = createLibraryFromSourceSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -37,7 +37,7 @@ export async function POST(
       );
     }
 
-    const library = await createLibraryFromOcr(
+    const library = await createLibraryFromSource(
       id,
       session.user.id,
       parsed.data.name,
@@ -53,14 +53,6 @@ export async function POST(
       { status: 201 },
     );
   } catch (error: unknown) {
-    if (error instanceof NotFoundError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error instanceof ForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    const message =
-      error instanceof Error ? error.message : "Lỗi tạo bài kiểm tra từ OCR.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return importErrorResponse(error);
   }
 }

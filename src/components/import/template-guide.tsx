@@ -1,14 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Download,
-  Copy,
-  Check,
-  FileCode,
-  FileSpreadsheet,
-  FileText,
-} from "lucide-react";
+import { Download, Copy, Check, FileCode, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,32 +37,8 @@ const CSV_TEMPLATE = `Câu hỏi,Loại câu,Lựa chọn A,Lựa chọn B,Lựa
 "Mặt trời mọc ở hướng Tây đúng hay sai?",TRUE_FALSE,"Đúng","Sai","","",false,"Mặt trời mọc ở hướng Đông."
 "H2O là công thức hóa học của nước nguyên chất.",TRUE_FALSE,"Đúng","Sai","","",true,"H2O gồm 2 nguyên tử H và 1 nguyên tử O."`;
 
-const MARKDOWN_TEMPLATE = `Câu 1: Thủ đô của Việt Nam là thành phố nào?
-A. Hà Nội
-B. Đà Nẵng
-C. TP. Hồ Chí Minh
-D. Cần Thơ
-Đáp án: A
-Giải thích: Hà Nội là thủ đô của nước CHXHCN Việt Nam.
-
-Câu 2: Mặt trời mọc ở hướng Tây đúng hay sai?
-A. Đúng
-B. Sai
-Đáp án: B
-Giải thích: Mặt trời mọc ở hướng Đông do Trái Đất tự quay từ Tây sang Đông.
-
-Câu 3: Đơn vị đo cường độ dòng điện trong hệ SI là gì?
-A. Vôn (V)
-B. Ampe (A)
-C. Ôm (Ω)
-D. Oát (W)
-Đáp án: B
-Giải thích: Ký hiệu của ampe là A, đặt theo tên nhà vật lý André-Marie Ampère.`;
-
 export function TemplateGuide() {
-  const [activeTab, setActiveTab] = React.useState<"json" | "csv" | "markdown">(
-    "json",
-  );
+  const [activeTab, setActiveTab] = React.useState<"json" | "csv">("json");
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = (text: string, typeName: string) => {
@@ -164,7 +133,7 @@ export function TemplateGuide() {
             </p>
           </div>
           <Badge className="border-2 border-foreground bg-secondary font-black text-xs uppercase">
-            Hỗ trợ Excel, CSV, JSON &amp; Markdown
+            Hỗ trợ Excel, CSV và JSON
           </Badge>
         </div>
 
@@ -201,21 +170,6 @@ export function TemplateGuide() {
           >
             <FileSpreadsheet className="mr-1.5 h-4 w-4" />
             Excel / CSV (.xlsx, .csv)
-          </Button>
-
-          <Button
-            type="button"
-            variant={activeTab === "markdown" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("markdown")}
-            className={`border-2 border-foreground font-black text-xs ${
-              activeTab === "markdown"
-                ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                : ""
-            }`}
-          >
-            <FileText className="mr-1.5 h-4 w-4" />
-            Markdown / OCR (.md, .txt)
           </Button>
         </div>
       </div>
@@ -360,43 +314,6 @@ export function TemplateGuide() {
 
             <pre className="max-h-48 overflow-y-auto rounded border-2 border-foreground bg-muted p-4 font-mono text-xs font-bold leading-relaxed">
               {CSV_TEMPLATE}
-            </pre>
-          </div>
-        )}
-
-        {/* TAB 3: Markdown / OCR */}
-        {activeTab === "markdown" && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleCopy(MARKDOWN_TEMPLATE, "Markdown")}
-                className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-              >
-                <Copy className="mr-1.5 h-4 w-4" />
-                Sao chép Markdown
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() =>
-                  handleDownload(
-                    "quiz_template.md",
-                    MARKDOWN_TEMPLATE,
-                    "text/markdown",
-                  )
-                }
-                className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-              >
-                <Download className="mr-1.5 h-4 w-4" />
-                Tải file Markdown mẫu
-              </Button>
-            </div>
-
-            <pre className="max-h-72 overflow-y-auto rounded border-2 border-foreground bg-muted p-4 font-mono text-xs font-bold leading-relaxed">
-              {MARKDOWN_TEMPLATE}
             </pre>
           </div>
         )}

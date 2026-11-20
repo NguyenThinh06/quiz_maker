@@ -1,133 +1,114 @@
-# Quiz Maker (MVP v0.1.0)
+# Quiz Maker
 
-Web tạo và quản lý bài kiểm tra trắc nghiệm cho giáo viên, thiết kế theo phong cách Neobrutalism (BoldKit).
+Web tạo và quản lý bộ câu hỏi cho giáo viên: đăng nhập Google, quản lý thư viện,
+soạn câu hỏi thủ công, nhập Excel/CSV/JSON, chia sẻ đề công khai, làm bài và xem kết quả.
 
-Hệ thống hỗ trợ toàn bộ quy trình:
+## Kiến trúc hiện tại
 
-1. **Đăng nhập & Quản lý vai trò**: Auth.js v5 (NextAuth) với Google OAuth và chế độ đăng nhập tài khoản thử nghiệm nhanh (Local Dev). Hỗ trợ hai vai trò: Giáo viên (`USER`) và Quản trị viên (`ADMIN`).
-2. **Quản lý Thư viện (`/dashboard`)**: Tạo, sửa, xóa, gắn nhãn chủ đề và tìm kiếm bộ câu hỏi.
-3. **Soạn câu hỏi thủ công (`/library/[id]`)**: Tạo câu hỏi nhiều lựa chọn (Multiple Choice) hoặc Đúng/Sai (True/False), chọn đáp án đúng, nhập lời giải thích chi tiết.
-4. **Nhập tài liệu & S3 Storage (`/import`)**: Kéo thả tải tệp PDF hoặc ảnh (PNG, JPEG, WebP lên tới 10MB) vào MinIO/S3 với cơ chế bảo mật và phân quyền nghiêm ngặt.
-5. **Worker OCR & Bóc tách đề thi (`/ocr/preview/[id]`)**: Worker Python FastAPI kết hợp Tesseract OCR (hỗ trợ tiếng Việt và tiếng Pháp), trình chỉnh sửa văn bản trực quan và bộ phân tích bóc tách câu hỏi tự động.
-6. **Làm bài thi trắc nghiệm (`/quiz/take/[id]`)**: Giao diện làm bài trực quan, thanh tiến trình, bảng chọn câu hỏi nhanh và hộp thoại xác nhận nộp bài.
-7. **Bảng điểm & Kết quả (`/quiz/results/[id]`)**: Chấm điểm tự động thang điểm 10, hiển thị tỉ lệ phần trăm, thời gian làm bài, bảng lọc câu đúng/sai kèm giải thích chi tiết.
-8. **Khu vực Quản trị viên (`/admin`)**: Quản lý danh sách người dùng, xem số lượng thư viện/lượt thi, khóa và mở khóa tài khoản người dùng (`isBlocked`).
+- Next.js 16 + React + TypeScript, Tailwind v4 và BoldKit.
+- Auth.js + Google OAuth; Proxy chạy Node.js để bảo vệ các trang riêng tư.
+- PostgreSQL + Prisma lưu tài khoản, tài liệu đã nhập, câu hỏi và lượt làm bài.
+- Import được xử lý trong ứng dụng: đọc tệp trong bộ nhớ, kiểm tra câu hỏi,
+  lưu nội dung chuẩn hóa vào PostgreSQL. Không lưu bản gốc của tệp.
+- Không cần MinIO, S3, Python, worker OCR hoặc model ML.
 
----
+## Chạy local
 
-## 1. Yêu cầu hệ thống
-
-- **Node.js**: Phiên bản 24 LTS (xem file `.nvmrc`).
-- **npm**: Đi kèm với Node.js.
-- **Docker & Docker Compose v2**: Để khởi chạy PostgreSQL, MinIO và OCR Worker.
-- **Python**: Phiên bản 3.11+ (nếu muốn chạy riêng worker OCR ngoài Docker).
-
----
-
-## 2. Hướng dẫn chạy môi trường Local
-
-### Bước 1: Thiết lập biến môi trường
-
-Sao chép tệp mẫu `.env.example` thành `.env`:
+Cần Node.js 24 LTS và npm. Docker Compose chỉ cần khi chạy PostgreSQL local;
+ếu đã có PostgreSQL riêng thì cấu hình kết nối trực tiếp.
 
 ```powershell
 Copy-Item .env.example .env
-```
-
-_(Trên macOS/Linux: `cp .env.example .env`)_
-
-### Bước 2: Cài đặt các gói phụ thuộc
-
-```bash
 npm ci
-```
-
-### Bước 3: Khởi chạy các dịch vụ nền (PostgreSQL & MinIO)
-
-```bash
-docker compose up -d
-```
-
-Kiểm tra trạng thái container:
-
-```bash
-docker compose ps
-```
-
-### Bước 4: Khởi chạy ứng dụng Web
-
-```bash
+docker compose up -d postgres
+npm run db:deploy
 npm run dev
 ```
 
-Mở trình duyệt truy cập: **`http://localhost:3000`**
+Cấu hình `DATABASE_URL` và `DIRECT_URL` cho PostgreSQL của bạn. Với Google OAuth,
+đặt `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_URL` và
+`NEXT_PUBLIC_APP_URL` theo môi trường. Không commit `.env`.
 
-> **Mẹo thử nghiệm nhanh (Local Dev Login):**  
-> Khi chạy ở local, bạn có thể truy cập `http://localhost:3000/login` và bấm nút **"Giáo viên Demo"** (hoặc **"Admin Demo"**) để đăng nhập và trải nghiệm ngay toàn bộ tính năng mà không cần cấu hình Google Cloud Console!
+Địa chỉ local mẫu: `http://localhost:3000`. Callback Google OAuth:
+`http://localhost:3000/api/auth/callback/google`. Production dùng địa chỉ ứng dụng
+thực tế trong biến môi trường và cấu hình Google. Demo credentials chỉ hoạt động
+khi `NODE_ENV=development`; production sử dụng Google OAuth.
 
----
+## Nhập câu hỏi
 
-## 3. Worker OCR (FastAPI + Tesseract)
+1. Vào `/import`, tải mẫu JSON, CSV hoặc Excel.
+2. Điền câu hỏi, lựa chọn, đáp án và lời giải. Tối đa 10MB mỗi tệp, 2.000 câu
+   mỗi lần nhập; nền tảng hosting có thể giới hạn request thấp hơn.
+3. Nhập `.xlsx`, `.xls`, `.csv` hoặc `.json`. PDF, ảnh, Markdown và TXT không
+   được hỗ trợ.
+4. Xem/sửa nội dung JSON chuẩn hóa tại `/import/[id]`, xem trước câu hỏi, rồi
+   tạo thư viện hoặc nhập vào thư viện đang có.
 
-Worker OCR được đóng gói sẵn trong `docker/ocr.Dockerfile` và có thể chạy qua Docker hoặc trực tiếp bằng Python.
+JSON chấp nhận một mảng câu hỏi hoặc `{ "questions": [...] }`:
 
-### Chạy bằng Docker Compose:
-
-```bash
-docker compose --profile worker up -d ocr-worker
+```json
+[
+  {
+    "text": "2 + 2 bằng mấy?",
+    "type": "MULTIPLE_CHOICE",
+    "options": [
+      { "id": "A", "text": "3" },
+      { "id": "B", "text": "4" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "2 + 2 = 4."
+  }
+]
 ```
 
-### Hoặc chạy trực tiếp bằng Python trên máy:
+Câu đúng/sai dùng `type: "TRUE_FALSE"` và `correctAnswer: "true"` hoặc `"false"`.
+Excel/CSV dùng các cột trong tệp mẫu: Câu hỏi, Loại câu, Lựa chọn A/B/C/D,
+Đáp án đúng, Lời giải thích. Tệp có câu hỏi hoặc đáp án không hợp lệ sẽ bị từ chối;
+hệ thống không tự tạo câu hỏi/đáp án thay thế.
 
-```bash
-pip install -r worker/requirements.txt
-uvicorn worker.main:app --host 0.0.0.0 --port 8000 --reload
-```
+## Dữ liệu từ phiên bản cũ
 
-Endpoint kiểm tra sức khỏe worker: `GET http://localhost:8000/health`
+Không cần migration mới. Các thư viện/câu hỏi/lượt thi hiện có được giữ nguyên.
+Nội dung JSON/CSV đã lưu trong PostgreSQL vẫn đọc được, kể cả CSV do Excel cũ tạo.
+Cột `sources.file_key` và enum trạng thái được giữ để tương thích; tài liệu mới
+không dùng storage key. Nội dung OCR/Markdown cũ chưa đúng định dạng cần chuyển
+sang JSON hoặc nhập lại bằng tệp được hỗ trợ.
 
----
+Worker, API `/api/sources/[id]/ocr` và trang `/ocr/preview/[id]` đã được bỏ.
+Xóa tài liệu chỉ xóa bản ghi nội dung trong PostgreSQL; câu hỏi đã tạo vẫn còn.
+Ứng dụng không đọc/xóa object S3 cũ. Không có thao tác xóa bucket, Docker volume
+hay dữ liệu cũ trong bản refactor này. Sau khi tự kiểm tra bản sao dữ liệu, bạn
+có thể ngừng dịch vụ MinIO/OCR cũ và bỏ các biến `S3_*`, `MINIO_*`, `OCR_WORKER_URL`.
 
-## 4. Bộ lệnh kiểm thử chất lượng mã nguồn
+## Kiểm tra
 
-Tất cả các tiêu chuẩn kiểm thử bắt buộc đều có thể chạy độc lập:
-
-```bash
-# 1. Kiểm tra định dạng code (Prettier)
+```powershell
 npm run format:check
-
-# 2. Kiểm tra quy chuẩn linter (ESLint)
 npm run lint
-
-# 3. Kiểm tra kiểu dữ liệu TypeScript (Strict mode)
 npm run typecheck
-
-# 4. Chạy toàn bộ Unit Tests (Vitest)
 npm test
-
-# 5. Kiểm tra build sản phẩm Next.js
 npm run build
-
-# 6. Chạy End-to-End tests (Playwright)
-$env:NEXT_PUBLIC_APP_URL="http://localhost:3000"
+$env:NEXT_PUBLIC_APP_URL="http://localhost:3100"
+$env:AUTH_URL="http://localhost:3100"
+$env:AUTH_SECRET="local-ci-auth-secret-min-32-chars-long"
 npm run test:e2e
+docker compose --env-file .env.example config --quiet
 ```
 
----
+Unit tests cho parser/import/source sử dụng mock DB, không cần MinIO hoặc worker.
+Một số test nghiệp vụ cũ có phần tích hợp PostgreSQL và tự bỏ qua trong CI;
+chúng không chứng minh kết nối DB thực tế khi bị bỏ qua.
 
-## 5. Cấu trúc thư mục dự án
+E2E import thực tế cần PostgreSQL dành cho test. Đặt `E2E_DATABASE_TESTS=true`
+trước khi chạy Playwright để kiểm tra nhập/sửa/tạo thư viện/nhập tiếp/xóa tài liệu
+trên desktop và mobile. Test tạo tài khoản riêng có tiền tố `e2e-import-` rồi
+xóa tài khoản cùng dữ liệu test trong `finally`. Không bật cờ này với DB production.
 
-```
-quizmaker/
-├── docker/                 # Dockerfiles cho MinIO và OCR Worker
-├── docs/                   # Kế hoạch chi tiết, đặc tả task và tài liệu PR
-├── prisma/                 # Prisma schema và versioned migrations
-├── src/
-│   ├── app/                # Next.js App Router (pages, layouts, API routes)
-│   ├── components/         # Neobrutalism UI components (BoldKit)
-│   ├── lib/                # Database, S3 client, Auth, validations
-│   ├── services/           # Service layer phân tách nghiệp vụ độc lập
-│   └── styles/             # Global CSS variables và motion styles
-├── tests/                  # End-to-End tests (Playwright)
-└── worker/                 # Standalone Python FastAPI OCR Worker
-```
+SheetJS được khóa ở 0.20.3 từ CDN chính thức theo
+[hướng dẫn cài đặt của SheetJS](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/).
+Lần cài đặt đầu cần truy cập `registry.npmjs.org` và `cdn.sheetjs.com`.
+
+Thư mục `src/lib/import` chứa parser và decoder tệp; `src/services` chứa nghiệp vụ
+và persistence; `src/app/api` xác thực và kiểm tra input; `src/components/import`
+chứa UI. Các task và handoff trong `docs/tasks` ghi lại quyết định theo từng giai
+đoạn; tài liệu task OCR/S3 cũ là lịch sử, không phải hướng dẫn vận hành hiện tại.

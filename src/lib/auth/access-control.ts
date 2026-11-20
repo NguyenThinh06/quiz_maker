@@ -50,7 +50,6 @@ export function evaluateRouteAccess(
   const isProtectedRoute =
     pathname.startsWith("/library") ||
     pathname.startsWith("/import") ||
-    pathname.startsWith("/ocr") ||
     pathname.startsWith("/quiz") ||
     pathname.startsWith("/settings");
 

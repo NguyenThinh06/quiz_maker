@@ -2,12 +2,10 @@ import { describe, it, expect } from "vitest";
 import { uploadSourceInputSchema, MAX_FILE_SIZE } from "./source";
 
 describe("Source Upload Validation Schema", () => {
-  it("validates valid Excel, JSON, CSV and Markdown files", () => {
+  it("validates valid Excel, JSON and CSV files", () => {
     const validDocs = [
       { fileName: "questions.json", mimeType: "application/json" },
       { fileName: "template.csv", mimeType: "text/csv" },
-      { fileName: "notes.md", mimeType: "text/markdown" },
-      { fileName: "plain.txt", mimeType: "text/plain" },
       {
         fileName: "questions.xlsx",
         mimeType:
@@ -26,8 +24,10 @@ describe("Source Upload Validation Schema", () => {
     }
   });
 
-  it("rejects PDF and image files as OCR is postponed", () => {
+  it("rejects removed PDF, image, Markdown and text formats", () => {
     const postponedDocs = [
+      { fileName: "notes.md", mimeType: "text/markdown" },
+      { fileName: "plain.txt", mimeType: "text/plain" },
       { fileName: "de_thi.pdf", mimeType: "application/pdf" },
       { fileName: "photo.png", mimeType: "image/png" },
       { fileName: "scan.jpeg", mimeType: "image/jpeg" },

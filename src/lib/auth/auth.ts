@@ -21,6 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         role: { label: "Role", type: "text" },
       },
       async authorize(credentials) {
+        if (process.env.NODE_ENV !== "development") return null;
         const email = (credentials?.email as string) || "teacher@example.com";
         const role = credentials?.role === "ADMIN" ? Role.ADMIN : Role.USER;
         let user = await prisma.user.findUnique({ where: { email } });

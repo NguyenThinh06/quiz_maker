@@ -983,7 +983,7 @@ export function QuestionManagerClient({
                 Nhập câu hỏi từ tài liệu đã có
               </DialogTitle>
               <DialogDescription className="font-medium text-foreground/80">
-                Chọn một hoặc nhiều tài liệu đã OCR / JSON / CSV để tự động bóc
+                Chọn một hoặc nhiều tài liệu Excel / JSON / CSV để tự động bóc
                 tách và thêm câu hỏi vào thư viện này.
               </DialogDescription>
             </DialogHeader>
@@ -1005,7 +1005,7 @@ export function QuestionManagerClient({
                     Chưa có tài liệu nào sẵn sàng.
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Vui lòng tải lên tài liệu (PDF, JSON, CSV) trong mục
+                    Vui lòng nhập tài liệu (Excel, JSON, CSV) trong mục
                     &quot;Tải tài liệu&quot; trước.
                   </p>
                   <Button
@@ -1079,7 +1079,7 @@ export function QuestionManagerClient({
                                 ? "Tệp JSON"
                                 : s.mimeType === "text/csv"
                                   ? "Tệp CSV"
-                                  : "Tài liệu OCR"}
+                                  : "Tài liệu đã nhập"}
                             </span>
                           </div>
                         </label>

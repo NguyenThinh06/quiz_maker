@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Import Excel/CSV/JSON directly into PostgreSQL without retaining file binaries.
+- Separate browser-safe question validation from server-side decoding/persistence.
+- Move document preview to `/import/[id]`; reject invalid questions instead of
+  creating fabricated fallback questions or answers.
+- Restrict demo credential authorization to development.
+
+### Removed
+
+- S3/MinIO adapter and dependency, OCR API/worker/models and related Docker services.
+- PDF/image/Markdown/TXT import and obsolete template options.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

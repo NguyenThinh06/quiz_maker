@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth/auth";
 import { redirect } from "next/navigation";
 import { getSourceById } from "@/services/source.service";
-import { OcrPreviewClient } from "@/components/ocr/ocr-preview-client";
+import { SourcePreviewClient } from "@/components/import/source-preview-client";
 
 export const metadata = {
   title: "Xem trước tài liệu - Quiz Maker",
@@ -9,7 +9,7 @@ export const metadata = {
     "Xem trước và chỉnh sửa nội dung tài liệu trước khi tạo bộ câu hỏi.",
 };
 
-export default async function OcrPreviewPage({
+export default async function SourcePreviewPage({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -18,7 +18,7 @@ export default async function OcrPreviewPage({
   const { id } = await params;
 
   if (!session?.user?.id) {
-    redirect(`/login?callbackUrl=/ocr/preview/${id}`);
+    redirect(`/login?callbackUrl=/import/${id}`);
   }
 
   let source = null;
@@ -32,5 +32,5 @@ export default async function OcrPreviewPage({
     redirect("/import");
   }
 
-  return <OcrPreviewClient initialSource={source} />;
+  return <SourcePreviewClient initialSource={source} />;
 }

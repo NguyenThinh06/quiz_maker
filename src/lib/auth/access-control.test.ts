@@ -29,7 +29,6 @@ describe("Route Access Control & Authorization", () => {
       "/library/123",
       "/settings",
       "/import",
-      "/ocr",
     ];
 
     it("redirects unauthenticated visitors to /login with callbackUrl", () => {

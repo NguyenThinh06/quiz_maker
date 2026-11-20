@@ -36,12 +36,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { parseQuestionsFromText, ParsedQuestion } from "@/services/ocr.service";
+import { parseQuestionsFromText, ParsedQuestion } from "@/lib/import/questions";
 
 interface SourceItem {
   id: string;
   fileName: string;
-  fileKey: string;
   fileSize: number;
   mimeType: string;
   rawText: string | null;
@@ -52,11 +51,13 @@ interface SourceItem {
   libraryId?: string | null;
 }
 
-interface OcrPreviewClientProps {
+interface SourcePreviewClientProps {
   initialSource: SourceItem;
 }
 
-export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
+export function SourcePreviewClient({
+  initialSource,
+}: SourcePreviewClientProps) {
   const router = useRouter();
   const [source, setSource] = React.useState<SourceItem>(initialSource);
   const [text, setText] = React.useState<string>(initialSource.rawText || "");
@@ -85,7 +86,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
     setErrorMessage("");
 
     try {
-      const res = await fetch(`/api/sources/${source.id}/ocr`, {
+      const res = await fetch(`/api/sources/${source.id}/content`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rawText: text }),
@@ -113,6 +114,10 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
       return;
     }
 
+    if (parsedQuestions.length === 0) {
+      setCreateLibError("Nội dung JSON chưa có câu hỏi hợp lệ.");
+      return;
+    }
     setIsCreatingLibrary(true);
     setCreateLibError("");
 
@@ -174,7 +179,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
     <div className="mx-auto flex min-h-svh max-w-6xl flex-col px-4 py-8 sm:px-8">
       {/* Navigation Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-3 border-foreground pb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:items-center">
           <Button
             asChild
             variant="outline"
@@ -185,10 +190,10 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
               <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại danh sách
             </Link>
           </Button>
-          <div>
+          <div className="min-w-0 max-w-full">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight flex items-center gap-2">
-              <FileText className="h-6 w-6 text-primary" />
-              {source.fileName}
+              <FileText className="h-6 w-6 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">{source.fileName}</span>
             </h1>
             <p className="text-xs sm:text-sm font-medium text-muted-foreground">
               Dung lượng: {(source.fileSize / 1024 / 1024).toFixed(2)} MB • Định
@@ -196,10 +201,11 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {renderStatusBadge()}
           {source.status === "COMPLETED" && (
             <Button
+              disabled={parsedQuestions.length === 0}
               onClick={() => {
                 setCreateLibError("");
                 setIsCreateModalOpen(true);
@@ -235,7 +241,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
             </CardTitle>
             <CardDescription className="text-base font-medium">
               Tài liệu chưa có văn bản bóc tách. Vui lòng tải lên tệp Excel
-              (.xlsx, .xls), JSON, CSV hoặc Markdown.
+              (.xlsx, .xls), JSON hoặc CSV.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center gap-4 pt-4">
@@ -251,7 +257,7 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
         <div className="space-y-6">
           <Tabs defaultValue="editor" className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-2">
-              <TabsList className="bg-muted border-2 border-foreground">
+              <TabsList className="bg-muted border-2 border-foreground flex-wrap h-auto">
                 <TabsTrigger
                   value="editor"
                   className="font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
@@ -293,11 +299,11 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle className="text-lg font-bold uppercase">
-                        Văn bản bóc tách
+                        Nội dung câu hỏi (JSON)
                       </CardTitle>
                       <CardDescription className="font-medium text-xs">
-                        Bạn có thể trực tiếp sửa các từ nhận dạng sai, thêm/bớt
-                        câu hỏi hoặc đáp án trước khi bấm tạo bài kiểm tra.
+                        Bạn có thể chỉnh sửa nội dung JSON, thêm/bớt câu hỏi
+                        hoặc đáp án trước khi bấm tạo bài kiểm tra.
                       </CardDescription>
                     </div>
                     <span className="text-xs font-bold text-muted-foreground border-2 border-foreground px-2 py-1 bg-muted">
@@ -306,12 +312,16 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                   </div>
                 </CardHeader>
                 <CardContent>
+                  <Label htmlFor="source-content" className="sr-only">
+                    Nội dung câu hỏi JSON
+                  </Label>
                   <Textarea
+                    id="source-content"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     rows={20}
                     className="w-full font-mono text-sm leading-relaxed border-2 border-foreground p-4 bg-background resize-y"
-                    placeholder="Văn bản trích xuất từ tài liệu sẽ hiển thị ở đây..."
+                    placeholder="Nội dung câu hỏi ở định dạng JSON..."
                   />
                 </CardContent>
               </Card>
@@ -325,8 +335,8 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                     Chưa nhận diện được cấu trúc câu hỏi nào.
                   </p>
                   <p className="text-sm mt-1">
-                    Hãy định dạng văn bản theo cú pháp: &quot;Câu 1: ... A. ...
-                    B. ... Đáp án: A&quot; ở tab Soạn thảo văn bản.
+                    Hãy kiểm tra nội dung JSON và đáp án theo mẫu trong trang
+                    Nhập tài liệu.
                   </p>
                 </Card>
               ) : (
@@ -394,14 +404,6 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
                   </div>
                   <div>
                     <dt className="font-bold text-muted-foreground">
-                      Khóa lưu trữ S3:
-                    </dt>
-                    <dd className="font-mono text-xs break-all">
-                      {source.fileKey}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold text-muted-foreground">
                       Thời gian tải lên:
                     </dt>
                     <dd className="font-medium">
@@ -423,13 +425,13 @@ export function OcrPreviewClient({ initialSource }: OcrPreviewClientProps) {
         </div>
       )}
 
-      {/* Modal Tạo bài kiểm tra từ OCR */}
+      {/* Modal tạo bài kiểm tra từ tài liệu */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
         <DialogContent className="border-3 border-foreground bg-background shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
           <form onSubmit={handleCreateLibrary}>
             <DialogHeader>
               <DialogTitle className="text-xl font-black uppercase">
-                Tạo bài kiểm tra từ tài liệu OCR
+                Tạo bài kiểm tra từ tài liệu
               </DialogTitle>
               <DialogDescription className="font-medium text-sm">
                 Hệ thống sẽ tự động bóc tách các câu hỏi và đáp án từ văn bản

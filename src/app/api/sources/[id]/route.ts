@@ -9,7 +9,7 @@ interface RouteParams {
 
 export async function GET(request: Request, context: RouteParams) {
   const session = await auth();
-  if (!session?.user?.id) {
+  if (!session?.user?.id || session.user.isBlocked) {
     return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
   }
 
@@ -31,7 +31,7 @@ export async function GET(request: Request, context: RouteParams) {
 
 export async function DELETE(request: Request, context: RouteParams) {
   const session = await auth();
-  if (!session?.user?.id) {
+  if (!session?.user?.id || session.user.isBlocked) {
     return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
   }
 

@@ -187,13 +187,13 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   };
 
   const validateAndSetFile = (file: File) => {
-    const validExtensions = [".xlsx", ".xls", ".json", ".csv", ".txt", ".md"];
+    const validExtensions = [".xlsx", ".xls", ".json", ".csv"];
     const fileName = file.name.toLowerCase();
     const hasValidExt = validExtensions.some((ext) => fileName.endsWith(ext));
 
     if (!hasValidExt) {
       toast.error(
-        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt). Vui lòng chọn lại.",
+        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), JSON hoặc CSV. Vui lòng chọn lại.",
       );
       return;
     }
@@ -230,7 +230,9 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       }
 
       setUploadProgress(100);
-      toast.success(`Đã tải lên thành công: ${selectedFile.name}`);
+      toast.success(`Đã tải lên thành công: ${selectedFile.name}`, {
+        closeButton: true,
+      });
       setSources((prev) => [data.data, ...prev]);
       setSelectedFile(null);
       if (fileInputRef.current) {
@@ -240,7 +242,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Đã có lỗi xảy ra khi tải file lên kho lưu trữ",
+          : "Đã có lỗi xảy ra khi nhập tài liệu",
       );
     } finally {
       setIsUploading(false);
@@ -320,11 +322,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
     if (mimeType === "application/vnd.ms-excel" || lower.endsWith(".xls")) {
       return "Excel (.xls)";
     }
-    if (mimeType === "application/pdf") return "PDF";
     if (mimeType === "application/json") return "JSON";
     if (mimeType === "text/csv") return "CSV";
-    if (mimeType === "text/markdown" || mimeType === "text/plain")
-      return "Văn bản";
     if (mimeType.startsWith("image/")) return "Hình ảnh";
     return mimeType;
   };
@@ -384,17 +383,17 @@ export function ImportClient({ initialSources }: ImportClientProps) {
 
       {/* Header */}
       <header className="border-b-3 border-foreground pb-6">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
             Tải tài liệu
           </h1>
           <Badge className="bg-primary text-black border-2 border-foreground font-bold">
-            S3 Storage
+            Excel / CSV / JSON
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Tải lên file đề thi Excel (.xlsx, .xls), JSON, CSV hoặc Markdown để
-          tạo bài kiểm tra nhanh chóng.
+          Tải lên file đề thi Excel (.xlsx, .xls), JSON hoặc CSV để tạo bài kiểm
+          tra nhanh chóng.
         </p>
       </header>
 
@@ -414,14 +413,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Kéo thả tài liệu vào đây hoặc chọn từ máy
           </h2>
           <p className="mt-2 text-sm font-medium text-foreground/80">
-            Hỗ trợ file Excel (.xlsx, .xls), JSON, CSV hoặc Markdown (.md, .txt)
-            dung lượng tối đa 10MB.
+            Hỗ trợ file Excel (.xlsx, .xls), JSON hoặc CSV dung lượng tối đa
+            10MB.
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls,.json,.csv,.txt,.md,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv,text/plain,text/markdown"
+            accept=".xlsx,.xls,.json,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"
@@ -443,7 +442,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                 disabled={isUploading}
                 className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
               >
-                {isUploading ? "Đang tải lên..." : "Tải lên kho lưu trữ"}
+                {isUploading ? "Đang tải lên..." : "Nhập tài liệu"}
               </Button>
             )}
           </div>
@@ -586,7 +585,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                     size="sm"
                     className="border-2 border-foreground font-bold hover:bg-accent"
                   >
-                    <Link href={`/ocr/preview/${s.id}`}>
+                    <Link href={`/import/${s.id}`}>
                       <Eye className="mr-1.5 h-4 w-4" />
                       Xem trước
                     </Link>
@@ -740,7 +739,8 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             </DialogTitle>
             <DialogDescription className="font-medium text-foreground/80">
               Bạn có chắc chắn muốn xóa {selectedSourceIds.length} tài liệu đã
-              chọn không? Các tệp tin lưu trên kho lưu trữ sẽ bị xóa vĩnh viễn.
+              chọn không? Nội dung tài liệu đã nhập sẽ bị xóa vĩnh viễn. Các câu
+              hỏi đã tạo vẫn được giữ lại.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex gap-2">
