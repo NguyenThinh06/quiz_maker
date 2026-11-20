@@ -180,6 +180,7 @@ describe("exam.service", () => {
       const now = new Date();
       vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
         id: "exam1",
+        creatorId: "teacher1",
         shareCode: "testcode",
         title: "Thi thử",
         description: null,

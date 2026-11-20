@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getExamRanking } from "@/services/exam.service";
+import { getPageSession } from "@/lib/auth/page-session";
 import { ExamRankingClient } from "@/components/exam/exam-ranking-client";
 
 interface RankingPageProps {
@@ -31,5 +32,16 @@ export default async function ExamRankingPage({ params }: RankingPageProps) {
     notFound();
   }
 
-  return <ExamRankingClient initialData={rankingData} />;
+  const session = await getPageSession(`/exam/${code}/ranking`);
+  const currentUserId = session?.user?.id ?? null;
+  const isCreator =
+    !!currentUserId && currentUserId === rankingData.exam.creatorId;
+
+  return (
+    <ExamRankingClient
+      initialData={rankingData}
+      currentUserId={currentUserId}
+      isCreator={isCreator}
+    />
+  );
 }

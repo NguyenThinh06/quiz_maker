@@ -41,6 +41,7 @@ export interface ExamDetailSafe {
 export interface ExamRankingEntry {
   rank: number;
   attemptId: string;
+  userId?: string | null;
   participantName: string;
   isGuest: boolean;
   score: number;
@@ -60,6 +61,7 @@ export interface ExamRankingResult {
     timeLimitMinutes: number;
     libraryName: string;
     creatorName: string;
+    creatorId: string;
   };
   stats: {
     totalAttempts: number;
@@ -459,6 +461,7 @@ export async function getExamRanking(
 
     return {
       attemptId: att.id,
+      userId: att.userId,
       participantName,
       isGuest: !att.userId,
       score: att.score,
@@ -499,6 +502,7 @@ export async function getExamRanking(
       timeLimitMinutes: exam.timeLimitMinutes,
       libraryName: exam.library.name,
       creatorName: exam.creator.username || exam.creator.name || "Giáo viên",
+      creatorId: exam.creatorId,
     },
     stats: {
       totalAttempts,

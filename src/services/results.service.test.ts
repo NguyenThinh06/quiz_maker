@@ -89,6 +89,71 @@ describe("results.service", () => {
     expect(res.isGuest).toBe(true);
   });
 
+  it("allows exam creator to view student attempt for an exam on private library", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
+      id: "exam-attempt-1",
+      userId: "student-1",
+      libraryId: "lib1",
+      examId: "exam-1",
+      score: 9,
+      totalQuestions: 10,
+      correctCount: 9,
+      startedAt: new Date(),
+      completedAt: new Date(),
+      library: {
+        name: "Lịch sử",
+        topic: null,
+        userId: "teacher-1",
+        isPublic: false,
+      },
+      exam: {
+        id: "exam-1",
+        title: "Kiểm tra 15 phút Sử",
+        shareCode: "his123",
+        creatorId: "teacher-1",
+      },
+      answers: [],
+    } as never);
+
+    const res = await getAttemptDetails("exam-attempt-1", "teacher-1");
+    expect(res.id).toBe("exam-attempt-1");
+    expect(res.examTitle).toBe("Kiểm tra 15 phút Sử");
+    expect(res.isExamCreator).toBe(true);
+  });
+
+  it("allows guest to view their exam attempt even when library is private", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
+      id: "exam-attempt-guest",
+      userId: null,
+      guestName: "Khách 1",
+      libraryId: "lib1",
+      examId: "exam-1",
+      score: 7,
+      totalQuestions: 10,
+      correctCount: 7,
+      startedAt: new Date(),
+      completedAt: new Date(),
+      library: {
+        name: "Địa lý",
+        topic: null,
+        userId: "teacher-1",
+        isPublic: false,
+      },
+      exam: {
+        id: "exam-1",
+        title: "Kiểm tra Địa",
+        shareCode: "geo123",
+        creatorId: "teacher-1",
+      },
+      answers: [],
+    } as never);
+
+    const res = await getAttemptDetails("exam-attempt-guest", undefined);
+    expect(res.id).toBe("exam-attempt-guest");
+    expect(res.isGuest).toBe(true);
+    expect(res.examShareCode).toBe("geo123");
+  });
+
   it("deleteAttempt deletes attempt when owned by user", async () => {
     vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
       id: "att-1",

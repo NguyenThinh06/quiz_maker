@@ -48,20 +48,69 @@ export function QuizResultsClient({
         <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-3 border-foreground bg-primary/20 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <div>
             <h3 className="font-black uppercase tracking-tight text-foreground text-sm sm:text-base">
-              💡 Bạn đang xem kết quả với tư cách thí sinh tự do
+              {result.examShareCode
+                ? "🎉 Bạn đã hoàn thành bài kiểm tra!"
+                : "💡 Bạn đang xem kết quả với tư cách thí sinh tự do"}
             </h3>
             <p className="text-xs text-muted-foreground font-semibold">
               {result.guestName ? `Thí sinh: ${result.guestName} • ` : ""}
-              Đăng nhập ngay để lưu lại kết quả và xem lại lịch sử mọi lúc.
+              {result.examShareCode
+                ? "Kết quả của bạn đã được lưu và cập nhật vào Bảng xếp hạng bài thi."
+                : "Đăng nhập ngay để lưu lại kết quả và xem lại lịch sử mọi lúc."}
             </p>
           </div>
-          <Button
-            asChild
-            size="sm"
-            className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-          >
-            <Link href="/login">Đăng nhập tài khoản</Link>
-          </Button>
+          {result.examShareCode ? (
+            <Button
+              asChild
+              size="sm"
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              <Link href={`/exam/${result.examShareCode}/ranking`}>
+                <Trophy className="mr-1.5 h-3.5 w-3.5" /> Xem Bảng xếp hạng
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              asChild
+              size="sm"
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              <Link href="/login">Đăng nhập tài khoản</Link>
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Teacher viewing student result banner */}
+      {result.isExamCreator && (
+        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-3 border-foreground bg-amber-400/25 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">👨‍🏫</span>
+            <div>
+              <h3 className="font-black uppercase tracking-tight text-foreground text-sm sm:text-base">
+                Chế độ Giáo viên / Người tạo đề thi
+              </h3>
+              <p className="text-xs font-semibold text-muted-foreground">
+                Đang xem bài làm của học sinh:{" "}
+                <strong className="text-foreground">
+                  {result.guestName || "Thí sinh"}
+                </strong>
+                {result.examTitle ? ` • ${result.examTitle}` : ""}
+              </p>
+            </div>
+          </div>
+          {result.examShareCode && (
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              <Link href={`/exam/${result.examShareCode}/ranking`}>
+                <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Quay lại Xếp hạng
+              </Link>
+            </Button>
+          )}
         </div>
       )}
 
@@ -74,20 +123,30 @@ export function QuizResultsClient({
             size="sm"
             className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
           >
-            <Link
-              href={isLoggedIn ? `/library/${result.libraryId}` : "/explore"}
-            >
-              <ArrowLeft className="mr-1.5 h-4 w-4" />{" "}
-              {isLoggedIn ? "Về thư viện" : "Khám phá đề thi"}
-            </Link>
+            {result.examShareCode ? (
+              <Link href={`/exam/${result.examShareCode}/ranking`}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" /> Về Bảng xếp hạng
+              </Link>
+            ) : (
+              <Link
+                href={isLoggedIn ? `/library/${result.libraryId}` : "/explore"}
+              >
+                <ArrowLeft className="mr-1.5 h-4 w-4" />{" "}
+                {isLoggedIn ? "Về thư viện" : "Khám phá đề thi"}
+              </Link>
+            )}
           </Button>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
-              Kết quả bài làm: {result.libraryName}
+              {result.examTitle
+                ? `Kết quả bài kiểm tra: ${result.examTitle}`
+                : `Kết quả bài làm: ${result.libraryName}`}
             </h1>
             {result.guestName && (
               <Badge className="bg-primary text-black border-2 border-foreground font-bold uppercase">
-                {result.guestName}
+                {result.isExamCreator
+                  ? `Học sinh: ${result.guestName}`
+                  : result.guestName}
               </Badge>
             )}
           </div>
@@ -99,14 +158,36 @@ export function QuizResultsClient({
         </div>
 
         <div className="flex items-center gap-3">
-          <Button
-            asChild
-            className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
-          >
-            <Link href={`/quiz/take/${result.libraryId}`}>
-              <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
-            </Link>
-          </Button>
+          {result.examShareCode ? (
+            <>
+              <Button
+                asChild
+                variant="outline"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href={`/exam/${result.examShareCode}/ranking`}>
+                  <Trophy className="mr-2 h-4 w-4" /> Bảng xếp hạng
+                </Link>
+              </Button>
+              <Button
+                asChild
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                <Link href={`/exam/${result.examShareCode}`}>
+                  <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài thi
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <Button
+              asChild
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+            >
+              <Link href={`/quiz/take/${result.libraryId}`}>
+                <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

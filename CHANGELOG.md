@@ -18,9 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Link thi bảo mật & Khách tham gia không cần đăng nhập**:
   - Mã chia sẻ duy nhất (`/exam/[shareCode]`) cho phép thí sinh/học sinh tham gia làm bài ngay cả khi Thư viện gốc đang ở chế độ **Private**.
   - Người nhận link chỉ cần nhập Họ tên/Biệt danh và bắt đầu làm bài.
-- **Bảng xếp hạng trực tuyến (Leaderboard & Ranking)**:
+- **Bảng xếp hạng trực tuyến & Giáo viên xem bài làm học sinh (Leaderboard & Submission Review)**:
   - Trang xếp hạng công khai `/exam/[shareCode]/ranking` với bục vinh danh Top 3 (Vàng, Bạc, Đồng) và bảng thống kê chi tiết.
   - Sắp xếp thứ hạng công bằng theo Điểm số cao nhất, Thời gian hoàn thành nhanh nhất và Thời điểm nộp bài.
+  - **Giáo viên xem bài làm học sinh**: Người tạo link có thể bấm nút **"Xem bài làm"** ở từng thí sinh trên bảng xếp hạng hoặc bục Top 3 để mở Modal xem nhanh từng câu đúng/sai, đáp án học sinh chọn và giải thích chi tiết.
+- **Xem kết quả & Chi tiết bài làm cho thí sinh (Exam Results Review)**:
+  - Người làm bài sau khi nộp có thể xem ngay điểm số thang 10, số câu đúng/sai, thời gian làm và tỷ lệ chính xác.
+  - Xem chi tiết từng câu hỏi với màu sắc phân biệt trực quan: đáp án bạn chọn, đáp án đúng của hệ thống và giải thích đáp án.
+  - Cho phép thí sinh xem lại kết quả bài làm của mình ngay cả khi Thư viện gốc đang ở chế độ **Private**.
 - **Tối ưu hóa toàn diện giao diện Mobile, iPad & Desktop**:
   - Thanh trạng thái và đồng hồ đếm ngược cố định trên đỉnh màn hình (Sticky Header) với cảnh báo thời gian khẩn cấp.
   - Bảng điều hướng câu hỏi dạng Drawer/Bottom Sheet tiện lợi trên điện thoại, không che khuất đề thi và cho phép nhảy câu tức thì.

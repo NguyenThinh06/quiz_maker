@@ -18,6 +18,10 @@ export interface AttemptDetailResult {
   libraryId: string;
   libraryName: string;
   libraryTopic: string | null;
+  examId?: string | null;
+  examTitle?: string | null;
+  examShareCode?: string | null;
+  isExamCreator?: boolean;
   score: number;
   totalQuestions: number;
   correctCount: number;
@@ -42,6 +46,13 @@ export async function getAttemptDetails(
     where: { id: attemptId },
     include: {
       library: true,
+      exam: {
+        include: {
+          creator: {
+            select: { id: true, name: true, username: true },
+          },
+        },
+      },
       answers: {
         include: {
           question: true,
@@ -60,23 +71,32 @@ export async function getAttemptDetails(
   }
 
   // Access check:
-  // If attempt has userId: only that user or library owner can view
-  // If attempt has NO userId (guest attempt): anyone with the link can view
-  if (attempt.userId) {
-    if (!userId || attempt.userId !== userId) {
-      if (attempt.library.userId !== userId) {
+  // Is the viewer the exam creator or the library owner?
+  const isExamCreator =
+    !!userId &&
+    (attempt.exam?.creatorId === userId || attempt.library.userId === userId);
+  const isAttemptOwner = !!userId && attempt.userId === userId;
+
+  if (attempt.examId) {
+    // Exam attempt:
+    // If made by a registered user, only that user, the exam creator, or library owner can view.
+    if (attempt.userId && !isAttemptOwner && !isExamCreator) {
+      throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
+    }
+    // Guest exam attempts can be viewed by the guest (who holds the attemptId) and by the exam creator.
+  } else {
+    // Standard library quiz attempt (legacy flow):
+    if (attempt.userId) {
+      if (!isAttemptOwner && !isExamCreator) {
         throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
       }
+    } else {
+      if (!attempt.library.isPublic && !isExamCreator) {
+        throw new ForbiddenError(
+          "Đề thi đã chuyển sang riêng tư. Bạn không có quyền xem kết quả này.",
+        );
+      }
     }
-  }
-  if (
-    !attempt.userId &&
-    !attempt.library.isPublic &&
-    attempt.library.userId !== userId
-  ) {
-    throw new ForbiddenError(
-      "Đề thi đã chuyển sang riêng tư. Bạn không có quyền xem kết quả này.",
-    );
   }
 
   const durationSeconds = attempt.completedAt
@@ -109,6 +129,10 @@ export async function getAttemptDetails(
     libraryId: attempt.libraryId,
     libraryName: attempt.library.name,
     libraryTopic: attempt.library.topic,
+    examId: attempt.examId,
+    examTitle: attempt.exam?.title ?? null,
+    examShareCode: attempt.exam?.shareCode ?? null,
+    isExamCreator,
     score: attempt.score,
     totalQuestions: attempt.totalQuestions,
     correctCount: attempt.correctCount,
