@@ -34,6 +34,7 @@ model User {
   libraries Library[]
   sources   Source[]
   attempts  Attempt[]
+  exams     Exam[]
 
   @@map("users")
 }
@@ -101,10 +102,40 @@ model Library {
   sources   Source[]
   questions Question[]
   attempts  Attempt[]
+  exams     Exam[]
 
   @@index([userId])
   @@index([isPublic])
   @@map("libraries")
+}
+
+// ----------------------------------------------------
+// 2b. Exam (Bài kiểm tra được tạo từ Thư viện)
+// ----------------------------------------------------
+model Exam {
+  id               String    @id @default(cuid())
+  libraryId        String    @map("library_id")
+  creatorId        String    @map("creator_id")
+  title            String
+  description      String?   @db.Text
+  questionCount    Int       @default(10) @map("question_count")
+  questionIds      Json?     @map("question_ids")
+  timeLimitMinutes Int       @default(15) @map("time_limit_minutes")
+  shuffleQuestions Boolean   @default(true) @map("shuffle_questions")
+  shuffleOptions   Boolean   @default(false) @map("shuffle_options")
+  shareCode        String    @unique @map("share_code")
+  isActive         Boolean   @default(true) @map("is_active")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  library  Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  creator  User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  attempts Attempt[]
+
+  @@index([libraryId])
+  @@index([creatorId])
+  @@index([shareCode])
+  @@map("exams")
 }
 
 // ----------------------------------------------------
@@ -174,6 +205,7 @@ model Attempt {
   userId         String?   @map("user_id")
   guestName      String?   @map("guest_name")
   libraryId      String    @map("library_id")
+  examId         String?   @map("exam_id")
   score          Float     @default(0)
   totalQuestions Int       @map("total_questions")
   correctCount   Int       @default(0) @map("correct_count")
@@ -184,10 +216,12 @@ model Attempt {
 
   user    User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
   library Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  exam    Exam?           @relation(fields: [examId], references: [id], onDelete: SetNull)
   answers AttemptAnswer[]
 
   @@index([userId])
   @@index([libraryId])
+  @@index([examId])
   @@map("attempts")
 }
 

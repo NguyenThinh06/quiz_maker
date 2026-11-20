@@ -3,6 +3,7 @@
 > **Nền tảng tạo đề thi, quản lý ngân hàng câu hỏi và làm bài trắc nghiệm trực tuyến.**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-quizmaker--weld--seven.vercel.app-FFE600?style=for-the-badge&logo=vercel&logoColor=black)](https://quizmaker-weld-seven.vercel.app)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-FF5722?style=for-the-badge)](https://github.com/NguyenThinh06/quiz_maker/releases/tag/v1.1.0)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.3.1-2563EB?style=for-the-badge&logo=react)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)

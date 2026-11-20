@@ -83,6 +83,8 @@ export function QuizTakeClient({
   const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0);
   const [isTimeOutModalOpen, setIsTimeOutModalOpen] =
     React.useState<boolean>(false);
+  const [isMobilePaletteOpen, setIsMobilePaletteOpen] =
+    React.useState<boolean>(false);
 
   const totalQuestions = activeQuestions.length;
   const answeredCount = Object.keys(answers).length;
@@ -162,6 +164,7 @@ export function QuizTakeClient({
 
   const scrollToQuestion = (idx: number) => {
     setActiveQuestionIndex(idx);
+    setIsMobilePaletteOpen(false);
     const el = document.getElementById(`question-card-${idx}`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -416,32 +419,43 @@ export function QuizTakeClient({
           </div>
         </div>
 
-        {/* Live Timer Pill */}
-        <div
-          className={`flex items-center gap-2 border-2 border-foreground px-3.5 py-1.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
-            isTimeUrgent
-              ? "bg-destructive/20 text-destructive animate-pulse"
-              : "bg-card"
-          }`}
-        >
-          <Clock
-            className={`h-4 w-4 ${isTimeUrgent ? "text-destructive" : "text-primary"}`}
-          />
-          <span className="text-xs font-bold uppercase">
-            {timeLimitMinutes > 0 ? "Còn lại:" : "Thời gian:"}
-          </span>
-          <span className="font-mono text-sm sm:text-base font-black">
-            {timeLimitMinutes > 0
-              ? formatTimer(remainingSeconds)
-              : formatTimer(elapsedSeconds)}
-          </span>
+        {/* Live Timer Pill & Mobile Palette Trigger */}
+        <div className="flex items-center gap-2">
+          <div
+            className={`flex items-center gap-2 border-2 border-foreground px-3.5 py-1.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
+              isTimeUrgent
+                ? "bg-destructive/20 text-destructive animate-pulse"
+                : "bg-card"
+            }`}
+          >
+            <Clock
+              className={`h-4 w-4 ${isTimeUrgent ? "text-destructive" : "text-primary"}`}
+            />
+            <span className="text-xs font-bold uppercase">
+              {timeLimitMinutes > 0 ? "Còn lại:" : "Thời gian:"}
+            </span>
+            <span className="font-mono text-sm sm:text-base font-black">
+              {timeLimitMinutes > 0
+                ? formatTimer(remainingSeconds)
+                : formatTimer(elapsedSeconds)}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            onClick={() => setIsMobilePaletteOpen(true)}
+            className="lg:hidden h-9 border-2 border-foreground bg-primary text-black font-black text-xs px-2.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+          >
+            <ListChecks className="mr-1 h-3.5 w-3.5" />
+            {answeredCount}/{totalQuestions}
+          </Button>
         </div>
       </header>
 
       {/* Main 2-Column Layout (Sidebar left + Exam Paper right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* ==================== LEFT COLUMN: QUESTION PALETTE ==================== */}
-        <aside className="lg:col-span-4 xl:col-span-4 sticky top-6 z-10 space-y-4">
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-4 sticky top-6 z-10 space-y-4">
           <div className="rounded-xl border-3 border-foreground bg-card p-5 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
             <div className="flex items-center justify-between border-b-2 border-foreground/20 pb-3 mb-4">
               <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
@@ -672,6 +686,74 @@ export function QuizTakeClient({
           </div>
         </main>
       </div>
+
+      {/* Mobile Question Palette Dialog */}
+      <Dialog open={isMobilePaletteOpen} onOpenChange={setIsMobilePaletteOpen}>
+        <DialogContent className="max-w-sm border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] p-5">
+          <DialogHeader className="border-b-2 border-foreground/20 pb-3 text-left">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-base font-black uppercase flex items-center gap-1.5">
+                <ListChecks className="h-4 w-4 text-primary" />
+                Bảng điều hướng câu hỏi
+              </DialogTitle>
+              <span className="rounded border border-foreground bg-primary px-2 py-0.5 text-xs font-black text-black">
+                {answeredCount}/{totalQuestions}
+              </span>
+            </div>
+            <DialogDescription className="text-xs font-semibold text-muted-foreground mt-0.5">
+              Chạm vào câu hỏi bất kỳ để nhảy nhanh đến câu đó
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* 5-col Grid on Mobile */}
+          <div className="grid grid-cols-5 gap-2 max-h-[300px] overflow-y-auto py-2 pr-1">
+            {activeQuestions.map((q, idx) => {
+              const isAnswered = !!answers[q.id];
+              const isActive = activeQuestionIndex === idx;
+
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => scrollToQuestion(idx)}
+                  className={`h-10 w-full rounded border-2 border-foreground font-black text-xs transition-all flex items-center justify-center cursor-pointer ${
+                    isActive ? "ring-2 ring-primary ring-offset-2" : ""
+                  } ${
+                    isAnswered
+                      ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                      : "bg-background text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <DialogFooter className="border-t-2 border-foreground/15 pt-3 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsMobilePaletteOpen(false)}
+              className="flex-1 border-2 border-foreground font-bold"
+            >
+              Đóng bảng
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setIsMobilePaletteOpen(false);
+                setIsConfirmOpen(true);
+              }}
+              className="flex-1 bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              Nộp bài ({answeredCount})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation Dialog */}
       <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>

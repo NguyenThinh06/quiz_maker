@@ -1,0 +1,432 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import {
+  FileCheck,
+  Clock,
+  Shuffle,
+  Copy,
+  Check,
+  Play,
+  Share2,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+
+interface CreateExamDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  libraryId: string;
+  libraryName: string;
+  totalQuestions: number;
+  onExamCreated?: () => void;
+}
+
+export function CreateExamDialog({
+  open,
+  onOpenChange,
+  libraryId,
+  libraryName,
+  totalQuestions,
+  onExamCreated,
+}: CreateExamDialogProps) {
+  const router = useRouter();
+
+  const [title, setTitle] = React.useState(`Bài kiểm tra: ${libraryName}`);
+  const [questionCount, setQuestionCount] = React.useState<number>(
+    Math.min(10, Math.max(1, totalQuestions)),
+  );
+  const [timeLimitMinutes, setTimeLimitMinutes] = React.useState<number>(15);
+  const [isCustomTime, setIsCustomTime] = React.useState<boolean>(false);
+  const [customMinutesInput, setCustomMinutesInput] =
+    React.useState<string>("15");
+  const [shuffleQuestions, setShuffleQuestions] = React.useState<boolean>(true);
+  const [shuffleOptions, setShuffleOptions] = React.useState<boolean>(false);
+
+  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = React.useState<string>("");
+
+  // Result state after creation
+  const [createdExam, setCreatedExam] = React.useState<{
+    id: string;
+    shareCode: string;
+    title: string;
+  } | null>(null);
+  const [isCopied, setIsCopied] = React.useState<boolean>(false);
+
+  // Handle dialog open/close with reset
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen) {
+      setTitle(`Bài kiểm tra: ${libraryName}`);
+      setQuestionCount(Math.min(10, Math.max(1, totalQuestions)));
+      setCreatedExam(null);
+      setErrorMsg("");
+      setIsCopied(false);
+    }
+    onOpenChange(isOpen);
+  };
+
+  const handleCreateExam = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setErrorMsg("Vui lòng nhập tiêu đề bài kiểm tra.");
+      return;
+    }
+
+    const finalTime = isCustomTime
+      ? parseInt(customMinutesInput, 10) || 15
+      : timeLimitMinutes;
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+
+    try {
+      const res = await fetch("/api/exams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          libraryId,
+          title: title.trim(),
+          questionCount: Number(questionCount),
+          timeLimitMinutes: finalTime,
+          shuffleQuestions,
+          shuffleOptions,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể tạo bài kiểm tra.");
+      }
+
+      setCreatedExam(data.exam);
+      toast.success("Tạo bài kiểm tra thành công!");
+      if (onExamCreated) {
+        onExamCreated();
+      }
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Đã có lỗi xảy ra khi tạo.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const getShareUrl = () => {
+    if (!createdExam) return "";
+    return `${window.location.origin}/exam/${createdExam.shareCode}`;
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(getShareUrl());
+      setIsCopied(true);
+      toast.success("Đã sao chép liên kết vào bộ nhớ tạm!");
+      setTimeout(() => setIsCopied(false), 2500);
+    } catch {
+      toast.error("Không thể sao chép liên kết.");
+    }
+  };
+
+  const handleStartExamNow = () => {
+    if (createdExam) {
+      onOpenChange(false);
+      router.push(`/exam/${createdExam.shareCode}`);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-lg border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] p-6 sm:p-7">
+        {!createdExam ? (
+          <>
+            <DialogHeader className="border-b-2 border-foreground/20 pb-4 text-left">
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <FileCheck className="h-5 w-5 text-black" />
+                </span>
+                <div>
+                  <DialogTitle className="text-xl font-black uppercase tracking-tight">
+                    Tạo bài kiểm tra mới
+                  </DialogTitle>
+                  <DialogDescription className="text-xs font-semibold text-muted-foreground mt-0.5">
+                    Tùy chỉnh số câu, thời gian và tạo link chia sẻ cho học sinh
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            {errorMsg && (
+              <div className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive">
+                {errorMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateExam} className="space-y-4 pt-1">
+              {/* Tiêu đề bài kiểm tra */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="examTitle"
+                  className="text-xs font-black uppercase"
+                >
+                  Tên bài kiểm tra
+                </Label>
+                <Input
+                  id="examTitle"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ví dụ: Kiểm tra 15 phút - Chương 1"
+                  required
+                  className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                />
+              </div>
+
+              {/* Chọn số lượng câu hỏi */}
+              <div className="space-y-2 rounded-lg border-2 border-foreground bg-muted/40 p-3.5">
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="questionCount"
+                    className="text-xs font-black uppercase flex items-center gap-1.5"
+                  >
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Số lượng câu hỏi lấy từ thư viện
+                  </Label>
+                  <span className="rounded border border-foreground bg-primary px-2 py-0.5 text-xs font-black text-black">
+                    {questionCount} / {totalQuestions} câu
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={1}
+                    max={totalQuestions}
+                    value={questionCount}
+                    onChange={(e) => setQuestionCount(Number(e.target.value))}
+                    className="flex-1 accent-primary cursor-pointer"
+                  />
+                  <Input
+                    type="number"
+                    min={1}
+                    max={totalQuestions}
+                    value={questionCount}
+                    onChange={(e) => {
+                      const v = Math.min(
+                        totalQuestions,
+                        Math.max(1, Number(e.target.value)),
+                      );
+                      setQuestionCount(v);
+                    }}
+                    className="w-16 h-8 text-center font-black border-2 border-foreground text-xs"
+                  />
+                </div>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Hệ thống sẽ lấy ngẫu nhiên {questionCount} câu từ tổng số{" "}
+                  {totalQuestions} câu trong thư viện này.
+                </p>
+              </div>
+
+              {/* Thời gian làm bài */}
+              <div className="space-y-2">
+                <Label className="text-xs font-black uppercase flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-primary" />
+                  Thời gian làm bài thi
+                </Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: "15 phút", val: 15 },
+                    { label: "30 phút", val: 30 },
+                    { label: "45 phút", val: 45 },
+                    { label: "60 phút", val: 60 },
+                    { label: "Không giới hạn", val: 0 },
+                    { label: "Tùy chỉnh", val: -1 },
+                  ].map((t) => {
+                    const isSelected =
+                      t.val === -1
+                        ? isCustomTime
+                        : !isCustomTime && timeLimitMinutes === t.val;
+                    return (
+                      <button
+                        key={t.label}
+                        type="button"
+                        onClick={() => {
+                          if (t.val === -1) {
+                            setIsCustomTime(true);
+                          } else {
+                            setIsCustomTime(false);
+                            setTimeLimitMinutes(t.val);
+                          }
+                        }}
+                        className={`p-2 rounded border-2 border-foreground text-xs font-bold transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                            : "bg-muted text-foreground hover:bg-accent/40"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {isCustomTime && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <span className="text-xs font-bold text-muted-foreground">
+                      Số phút:
+                    </span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={300}
+                      value={customMinutesInput}
+                      onChange={(e) => setCustomMinutesInput(e.target.value)}
+                      className="w-20 h-8 border-2 border-foreground font-black text-center text-xs"
+                    />
+                    <span className="text-xs font-bold">phút</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Tùy chọn xáo trộn */}
+              <div className="space-y-2 border-t border-foreground/15 pt-3">
+                <Label className="text-xs font-black uppercase flex items-center gap-1.5">
+                  <Shuffle className="h-4 w-4 text-primary" />
+                  Tùy chọn xáo trộn
+                </Label>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
+                    <input
+                      type="checkbox"
+                      checked={shuffleQuestions}
+                      onChange={(e) => setShuffleQuestions(e.target.checked)}
+                      className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                    />
+                    <span className="text-xs font-bold">
+                      Xáo trộn thứ tự câu hỏi khi làm bài
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
+                    <input
+                      type="checkbox"
+                      checked={shuffleOptions}
+                      onChange={(e) => setShuffleOptions(e.target.checked)}
+                      className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                    />
+                    <span className="text-xs font-bold">
+                      Xáo trộn thứ tự các lựa chọn (A, B, C, D)
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-foreground/15">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                  className="border-2 border-foreground font-bold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || totalQuestions === 0}
+                  className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                >
+                  {isSubmitting ? "Đang tạo..." : "Xác nhận tạo bài kiểm tra"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        ) : (
+          /* MÀN HÌNH SAU KHI TẠO XONG: HIỆN LINK & NÚT VÀO LÀM NGAY */
+          <div className="space-y-5 text-center py-2">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-3 border-foreground bg-primary shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
+              <Check className="h-8 w-8 text-black stroke-[3]" />
+            </div>
+
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">
+                Tạo bài kiểm tra thành công!
+              </h3>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {createdExam.title} • Mã đề:{" "}
+                <strong className="font-mono text-foreground uppercase">
+                  {createdExam.shareCode}
+                </strong>
+              </p>
+            </div>
+
+            {/* Ô sao chép link */}
+            <div className="space-y-2 rounded-xl border-2 border-foreground bg-muted p-3.5 text-left shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <Label className="text-[11px] font-black uppercase tracking-wide text-foreground flex items-center gap-1.5">
+                <Share2 className="h-3.5 w-3.5 text-primary" />
+                Liên kết tham gia bài thi (Chia sẻ cho học sinh / thí sinh)
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  value={getShareUrl()}
+                  className="border-2 border-foreground bg-background font-mono text-xs font-bold selection:bg-primary"
+                />
+                <Button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="border-2 border-foreground bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 shrink-0"
+                >
+                  {isCopied ? (
+                    <>
+                      <Check className="mr-1.5 h-4 w-4" /> Đã chép
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="mr-1.5 h-4 w-4" /> Sao chép
+                    </>
+                  )}
+                </Button>
+              </div>
+              <p className="text-[11px] font-medium text-muted-foreground">
+                🔒 Thư viện vẫn giữ riêng tư. Bất kỳ ai có liên kết này đều có
+                thể nhập tên và tham gia làm bài mà không cần đăng nhập.
+              </p>
+            </div>
+
+            {/* Hai lựa chọn hành động nổi bật theo đúng yêu cầu người dùng */}
+            <div className="space-y-2.5 pt-2">
+              <Button
+                type="button"
+                onClick={handleStartExamNow}
+                className="w-full bg-primary text-black font-black uppercase text-sm py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
+              >
+                <Play className="mr-2 h-4 w-4 fill-current" />
+                Vào làm bài ngay (Dành cho người học)
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                className="w-full border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                Đóng & Xem danh sách bài kiểm tra
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

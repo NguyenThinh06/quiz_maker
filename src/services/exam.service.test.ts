@@ -1,0 +1,227 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  createExam,
+  getExamForTaking,
+  submitExamAttempt,
+  getExamRanking,
+} from "./exam.service";
+import { prisma } from "@/lib/db/prisma";
+import { NotFoundError, ForbiddenError } from "@/lib/errors";
+
+describe("exam.service", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe("createExam", () => {
+    it("creates an exam with subset of questions and unique share code", async () => {
+      vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+        id: "lib1",
+        userId: "teacher1",
+        questions: [{ id: "q1" }, { id: "q2" }, { id: "q3" }, { id: "q4" }],
+      } as never);
+
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce(null);
+
+      const mockExam = {
+        id: "exam1",
+        libraryId: "lib1",
+        creatorId: "teacher1",
+        title: "Kiểm tra 15p",
+        questionCount: 2,
+        questionIds: ["q1", "q2"],
+        timeLimitMinutes: 15,
+        shuffleQuestions: true,
+        shuffleOptions: false,
+        shareCode: "abc12345",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        library: { id: "lib1", name: "Toán 12", topic: "Giải tích" },
+      };
+
+      vi.spyOn(prisma.exam, "create").mockResolvedValueOnce(mockExam as never);
+
+      const result = await createExam("teacher1", {
+        libraryId: "lib1",
+        title: "Kiểm tra 15p",
+        questionCount: 2,
+        timeLimitMinutes: 15,
+        shuffleQuestions: true,
+        shuffleOptions: false,
+      });
+
+      expect(result.id).toBe("exam1");
+      expect(result.shareCode).toBe("abc12345");
+      expect(result.questionCount).toBe(2);
+    });
+
+    it("throws ForbiddenError if user does not own the library", async () => {
+      vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+        id: "lib1",
+        userId: "different_user",
+        questions: [{ id: "q1" }],
+      } as never);
+
+      await expect(
+        createExam("teacher1", {
+          libraryId: "lib1",
+          title: "Kiểm tra",
+          questionCount: 1,
+          timeLimitMinutes: 10,
+          shuffleQuestions: true,
+          shuffleOptions: false,
+        }),
+      ).rejects.toThrow(ForbiddenError);
+    });
+  });
+
+  describe("getExamForTaking", () => {
+    it("returns safe questions without leaking correct answers even if library is private", async () => {
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam1",
+        shareCode: "testcode",
+        title: "Đề thi thử",
+        description: null,
+        questionCount: 2,
+        questionIds: ["q1", "q2"],
+        timeLimitMinutes: 20,
+        shuffleQuestions: true,
+        shuffleOptions: false,
+        isActive: true,
+        libraryId: "lib1",
+        library: { id: "lib1", name: "Văn 12", topic: null, isPublic: false },
+        creator: { id: "teacher1", name: "Thầy Hùng", username: "thayhung" },
+      } as never);
+
+      vi.spyOn(prisma.question, "findMany").mockResolvedValueOnce([
+        {
+          id: "q1",
+          libraryId: "lib1",
+          text: "Tác giả bài thơ Tây Tiến là ai?",
+          type: "MULTIPLE_CHOICE",
+          options: [
+            { id: "A", text: "Quang Dũng" },
+            { id: "B", text: "Tố Hữu" },
+          ],
+          correctAnswer: "A",
+          explanation: "Quang Dũng sáng tác năm 1948",
+          orderIndex: 0,
+        },
+      ] as never);
+
+      const examData = await getExamForTaking("testcode");
+      expect(examData.title).toBe("Đề thi thử");
+      expect(examData.library.isPublic).toBe(false);
+      expect(examData.questions.length).toBe(1);
+      expect("correctAnswer" in examData.questions[0]).toBe(false);
+      expect("explanation" in examData.questions[0]).toBe(false);
+    });
+
+    it("throws NotFoundError if exam does not exist or is inactive", async () => {
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce(null);
+      await expect(getExamForTaking("nonexistent")).rejects.toThrow(
+        NotFoundError,
+      );
+    });
+  });
+
+  describe("submitExamAttempt & getExamRanking", () => {
+    it("submits exam attempt and correctly calculates score", async () => {
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam1",
+        shareCode: "testcode",
+        libraryId: "lib1",
+        questionIds: ["q1", "q2"],
+        isActive: true,
+        library: { id: "lib1" },
+      } as never);
+
+      vi.spyOn(prisma.question, "findMany").mockResolvedValueOnce([
+        { id: "q1", correctAnswer: "A", options: [{ id: "A" }, { id: "B" }] },
+        { id: "q2", correctAnswer: "B", options: [{ id: "A" }, { id: "B" }] },
+      ] as never);
+
+      vi.spyOn(prisma, "$transaction").mockImplementation(
+        async (cb: unknown) => {
+          const mockTx = {
+            attempt: {
+              create: vi.fn().mockResolvedValue({
+                id: "att-1",
+                guestName: "Học sinh A",
+              }),
+            },
+            attemptAnswer: {
+              create: vi.fn().mockResolvedValue({}),
+            },
+          };
+          return (cb as (tx: unknown) => unknown)(mockTx);
+        },
+      );
+
+      const result = await submitExamAttempt(
+        "testcode",
+        null,
+        [
+          { questionId: "q1", selectedAnswer: "A" },
+          { questionId: "q2", selectedAnswer: "A" }, // sai
+        ],
+        new Date(),
+        "Học sinh A",
+      );
+
+      expect(result.score).toBe(5); // 1/2 = 5/10
+      expect(result.correctCount).toBe(1);
+      expect(result.totalQuestions).toBe(2);
+      expect(result.guestName).toBe("Học sinh A");
+    });
+
+    it("generates correct rankings sorted by score desc and duration asc", async () => {
+      const now = new Date();
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam1",
+        shareCode: "testcode",
+        title: "Thi thử",
+        description: null,
+        questionCount: 10,
+        timeLimitMinutes: 15,
+        library: { name: "Lý 12" },
+        creator: { name: "Cô Hoa", username: "cohoa" },
+        attempts: [
+          {
+            id: "att-2",
+            score: 8,
+            correctCount: 8,
+            totalQuestions: 10,
+            startedAt: new Date(now.getTime() - 600000), // 10 mins
+            completedAt: now,
+            guestName: "Học sinh 2",
+            userId: null,
+            user: null,
+          },
+          {
+            id: "att-1",
+            score: 10,
+            correctCount: 10,
+            totalQuestions: 10,
+            startedAt: new Date(now.getTime() - 300000), // 5 mins
+            completedAt: now,
+            guestName: "Học sinh 1",
+            userId: null,
+            user: null,
+          },
+        ],
+      } as never);
+
+      const rankingData = await getExamRanking("testcode");
+      expect(rankingData.stats.totalAttempts).toBe(2);
+      expect(rankingData.stats.highestScore).toBe(10);
+      expect(rankingData.stats.averageScore).toBe(9);
+      expect(rankingData.rankings[0].rank).toBe(1);
+      expect(rankingData.rankings[0].participantName).toBe("Học sinh 1");
+      expect(rankingData.rankings[0].score).toBe(10);
+      expect(rankingData.rankings[1].rank).toBe(2);
+      expect(rankingData.rankings[1].participantName).toBe("Học sinh 2");
+    });
+  });
+});

@@ -12,12 +12,18 @@ import {
   HelpCircle,
   PlayCircle,
   FileQuestion,
+  FileCheck,
   Sparkles,
   Globe,
   Lock,
   Share2,
   Check,
 } from "lucide-react";
+import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
+import {
+  LibraryExamsList,
+  ExamItem,
+} from "@/components/exam/library-exams-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,6 +78,43 @@ export function QuestionManagerClient({
 }: QuestionManagerClientProps) {
   const [questions, setQuestions] =
     React.useState<QuestionItem[]>(initialQuestions);
+
+  // Exam states
+  const [isCreateExamOpen, setIsCreateExamOpen] = React.useState(false);
+  const [libraryExams, setLibraryExams] = React.useState<ExamItem[]>([]);
+  const [activeViewTab, setActiveViewTab] = React.useState<
+    "questions" | "exams"
+  >("questions");
+
+  const fetchExams = React.useCallback(async () => {
+    try {
+      const res = await fetch(`/api/libraries/${library.id}/exams`);
+      if (res.ok) {
+        const data = await res.json();
+        setLibraryExams(data.data || []);
+      }
+    } catch (err) {
+      console.error("Lỗi tải danh sách bài kiểm tra:", err);
+    }
+  }, [library.id]);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    fetch(`/api/libraries/${library.id}/exams`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (isMounted && data?.data) {
+          setLibraryExams(data.data);
+        }
+      })
+      .catch((err) => {
+        console.error("Lỗi tải danh sách bài kiểm tra:", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [library.id]);
 
   // Sharing & Public state
   const [isPublic, setIsPublic] = React.useState<boolean>(
@@ -514,6 +557,17 @@ export function QuestionManagerClient({
 
             {questions.length > 0 && (
               <Button
+                type="button"
+                onClick={() => setIsCreateExamOpen(true)}
+                className="bg-primary text-black border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                <FileCheck className="mr-2 h-4 w-4" />
+                Tạo bài kiểm tra
+              </Button>
+            )}
+
+            {questions.length > 0 && (
+              <Button
                 asChild
                 className="bg-success text-black border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
               >
@@ -533,138 +587,200 @@ export function QuestionManagerClient({
         )}
       </header>
 
-      {/* Questions List */}
-      <section className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-2xl font-black uppercase tracking-tight">
-            Danh sách câu hỏi ({questions.length})
-          </h2>
-        </div>
+      {/* View Tabs */}
+      <div className="mt-8 flex flex-wrap items-center gap-2 border-b-2 border-foreground pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveViewTab("questions")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 border-foreground font-black uppercase text-xs sm:text-sm transition-all cursor-pointer ${
+            activeViewTab === "questions"
+              ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+              : "bg-muted text-foreground hover:bg-accent/40"
+          }`}
+        >
+          <FileQuestion className="h-4 w-4" />
+          Ngân hàng câu hỏi ({questions.length})
+        </button>
 
-        {questions.length === 0 ? (
-          <Card className="border-3 border-dashed border-foreground bg-card p-12 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
-            <FileQuestion className="mx-auto h-12 w-12 text-foreground/60" />
-            <h3 className="mt-4 text-xl font-bold uppercase">
-              Thư viện chưa có câu hỏi
-            </h3>
-            <p className="mt-2 text-foreground/80">
-              Nhấn &quot;Thêm câu hỏi&quot; để bắt đầu soạn câu hỏi trắc nghiệm
-              hoặc đúng/sai cho đề thi này.
-            </p>
-            <Button
-              onClick={openCreateModal}
-              className="mt-6 bg-primary text-black font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Soạn câu hỏi ngay
-            </Button>
-          </Card>
-        ) : (
-          <div className="space-y-6">
-            {questions.map((q, index) => {
-              const opts = Array.isArray(q.options)
-                ? (q.options as QuestionOptionItem[])
-                : [];
+        <button
+          type="button"
+          onClick={() => setActiveViewTab("exams")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 border-foreground font-black uppercase text-xs sm:text-sm transition-all cursor-pointer ${
+            activeViewTab === "exams"
+              ? "bg-primary text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+              : "bg-muted text-foreground hover:bg-accent/40"
+          }`}
+        >
+          <FileCheck className="h-4 w-4" />
+          Bài kiểm tra đã tạo ({libraryExams.length})
+        </button>
+      </div>
 
-              return (
-                <Card
-                  key={q.id}
-                  className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className="border-2 border-foreground font-black"
-                        >
-                          Câu {index + 1}
-                        </Badge>
-                        <Badge className="bg-info text-black border-2 border-foreground font-bold">
-                          {q.type === QuestionType.MULTIPLE_CHOICE
-                            ? "Trắc nghiệm"
-                            : "Đúng / Sai"}
-                        </Badge>
-                      </div>
+      {activeViewTab === "questions" ? (
+        <section className="mt-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-2xl font-black uppercase tracking-tight">
+              Danh sách câu hỏi ({questions.length})
+            </h2>
+          </div>
 
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => openEditModal(q)}
-                          className="h-8 w-8 border-2 border-foreground hover:bg-accent"
-                          title="Sửa câu hỏi"
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setDeletingQuestion(q)}
-                          className="h-8 w-8 border-2 border-foreground hover:bg-destructive hover:text-white"
-                          title="Xóa câu hỏi"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
+          {questions.length === 0 ? (
+            <Card className="border-3 border-dashed border-foreground bg-card p-12 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+              <FileQuestion className="mx-auto h-12 w-12 text-foreground/60" />
+              <h3 className="mt-4 text-xl font-bold uppercase">
+                Thư viện chưa có câu hỏi
+              </h3>
+              <p className="mt-2 text-foreground/80">
+                Nhấn &quot;Thêm câu hỏi&quot; để bắt đầu soạn câu hỏi trắc
+                nghiệm hoặc đúng/sai cho đề thi này.
+              </p>
+              <Button
+                onClick={openCreateModal}
+                className="mt-6 bg-primary text-black font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Soạn câu hỏi ngay
+              </Button>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              {questions.map((q, index) => {
+                const opts = Array.isArray(q.options)
+                  ? (q.options as QuestionOptionItem[])
+                  : [];
 
-                    <CardTitle className="mt-3 text-lg font-bold">
-                      {q.text}
-                    </CardTitle>
-                  </CardHeader>
-
-                  <CardContent className="pt-2">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {opts.map((opt) => {
-                        const isCorrect = opt.id === q.correctAnswer;
-                        const isTrueFalse = q.type === QuestionType.TRUE_FALSE;
-                        const badgeLabel = isTrueFalse
-                          ? opt.id.toLowerCase() === "true"
-                            ? "Đ"
-                            : "S"
-                          : opt.id.toUpperCase();
-                        return (
-                          <div
-                            key={opt.id}
-                            className={`flex items-center justify-between rounded border-2 border-foreground p-3 font-medium transition ${
-                              isCorrect
-                                ? "bg-success/20 border-foreground font-bold"
-                                : "bg-card hover:bg-muted"
-                            }`}
+                return (
+                  <Card
+                    key={q.id}
+                    className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                  >
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className="border-2 border-foreground font-black"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
-                                {badgeLabel}
-                              </span>
-                              <span>{opt.text}</span>
-                            </div>
-                            {isCorrect && (
-                              <CheckCircle2 className="h-5 w-5 text-foreground shrink-0" />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            Câu {index + 1}
+                          </Badge>
+                          <Badge className="bg-info text-black border-2 border-foreground font-bold">
+                            {q.type === QuestionType.MULTIPLE_CHOICE
+                              ? "Trắc nghiệm"
+                              : "Đúng / Sai"}
+                          </Badge>
+                        </div>
 
-                    {q.explanation && (
-                      <div className="mt-4 flex items-start gap-2 rounded border-2 border-foreground bg-accent/20 p-3 text-sm text-foreground">
-                        <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                        <div>
-                          <strong className="block font-bold">
-                            Giải thích:
-                          </strong>
-                          <span>{q.explanation}</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => openEditModal(q)}
+                            className="h-8 w-8 border-2 border-foreground hover:bg-accent"
+                            title="Sửa câu hỏi"
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setDeletingQuestion(q)}
+                            className="h-8 w-8 border-2 border-foreground hover:bg-destructive hover:text-white"
+                            title="Xóa câu hỏi"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+
+                      <CardTitle className="mt-3 text-lg font-bold">
+                        {q.text}
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="pt-2">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {opts.map((opt) => {
+                          const isCorrect = opt.id === q.correctAnswer;
+                          const isTrueFalse =
+                            q.type === QuestionType.TRUE_FALSE;
+                          const badgeLabel = isTrueFalse
+                            ? opt.id.toLowerCase() === "true"
+                              ? "Đ"
+                              : "S"
+                            : opt.id.toUpperCase();
+                          return (
+                            <div
+                              key={opt.id}
+                              className={`flex items-center justify-between rounded border-2 border-foreground p-3 font-medium transition ${
+                                isCorrect
+                                  ? "bg-success/20 border-foreground font-bold"
+                                  : "bg-card hover:bg-muted"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
+                                  {badgeLabel}
+                                </span>
+                                <span>{opt.text}</span>
+                              </div>
+                              {isCorrect && (
+                                <CheckCircle2 className="h-5 w-5 text-foreground shrink-0" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {q.explanation && (
+                        <div className="mt-4 flex items-start gap-2 rounded border-2 border-foreground bg-accent/20 p-3 text-sm text-foreground">
+                          <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                          <div>
+                            <strong className="block font-bold">
+                              Giải thích:
+                            </strong>
+                            <span>{q.explanation}</span>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="mt-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight">
+                Bài kiểm tra đã tạo ({libraryExams.length})
+              </h2>
+              <p className="text-xs font-semibold text-muted-foreground mt-0.5">
+                Các bài kiểm tra riêng biệt được tạo từ thư viện này kèm link
+                chia sẻ và bảng xếp hạng
+              </p>
+            </div>
+            {questions.length > 0 && (
+              <Button
+                type="button"
+                onClick={() => setIsCreateExamOpen(true)}
+                className="bg-primary text-black border-2 border-foreground font-black uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                Tạo bài kiểm tra mới
+              </Button>
+            )}
           </div>
-        )}
-      </section>
+
+          <LibraryExamsList
+            libraryId={library.id}
+            exams={libraryExams}
+            onOpenCreateExam={() => setIsCreateExamOpen(true)}
+            onExamDeleted={() => fetchExams()}
+          />
+        </section>
+      )}
 
       {/* Add / Edit Question Dialog */}
       <Dialog open={isOpenModal} onOpenChange={setIsOpenModal}>
@@ -1114,6 +1230,19 @@ export function QuestionManagerClient({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Create Exam Dialog */}
+      <CreateExamDialog
+        open={isCreateExamOpen}
+        onOpenChange={setIsCreateExamOpen}
+        libraryId={library.id}
+        libraryName={library.name}
+        totalQuestions={questions.length}
+        onExamCreated={() => {
+          fetchExams();
+          setActiveViewTab("exams");
+        }}
+      />
     </div>
   );
 }

@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-21
+
+### Added
+
+- **Tạo & Quản lý bài kiểm tra riêng biệt (Exam Model)**:
+  - Cho phép người tạo tùy chọn số câu hỏi lấy từ thư viện (không bắt buộc lấy hết).
+  - Tùy chỉnh thời lượng bài thi (15, 30, 45, 60 phút, không giới hạn hoặc số phút tùy ý).
+  - Tùy chọn xáo trộn ngẫu nhiên thứ tự câu hỏi và thứ tự đáp án (A, B, C, D).
+  - Tùy chọn chuyển hướng: vào làm bài ngay lập tức cho người học hoặc tạo link chia sẻ cho giáo viên.
+  - Quản lý danh sách các bài kiểm tra đã tạo ngay trong Thư viện: hỗ trợ làm lại, lấy link chia sẻ, xem bảng xếp hạng và xóa bài kiểm tra.
+- **Link thi bảo mật & Khách tham gia không cần đăng nhập**:
+  - Mã chia sẻ duy nhất (`/exam/[shareCode]`) cho phép thí sinh/học sinh tham gia làm bài ngay cả khi Thư viện gốc đang ở chế độ **Private**.
+  - Người nhận link chỉ cần nhập Họ tên/Biệt danh và bắt đầu làm bài.
+- **Bảng xếp hạng trực tuyến (Leaderboard & Ranking)**:
+  - Trang xếp hạng công khai `/exam/[shareCode]/ranking` với bục vinh danh Top 3 (Vàng, Bạc, Đồng) và bảng thống kê chi tiết.
+  - Sắp xếp thứ hạng công bằng theo Điểm số cao nhất, Thời gian hoàn thành nhanh nhất và Thời điểm nộp bài.
+- **Tối ưu hóa toàn diện giao diện Mobile, iPad & Desktop**:
+  - Thanh trạng thái và đồng hồ đếm ngược cố định trên đỉnh màn hình (Sticky Header) với cảnh báo thời gian khẩn cấp.
+  - Bảng điều hướng câu hỏi dạng Drawer/Bottom Sheet tiện lợi trên điện thoại, không che khuất đề thi và cho phép nhảy câu tức thì.
+  - Kích thước nút bấm và ô lựa chọn đáp án thân thiện với cảm ứng ngón tay (`tap-target` tối ưu, font 16px chống tự động zoom trên iOS Safari).
+  - Bố cục 2 cột mượt mà trên iPad và Desktop.
+
 ## [1.0.0] - 2026-11-20
 
 ### Added
