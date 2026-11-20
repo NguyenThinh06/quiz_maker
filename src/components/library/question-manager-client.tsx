@@ -978,9 +978,9 @@ export function QuestionManagerClient({
         <DialogContent className="max-h-[90vh] overflow-y-auto border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-lg">
           <form onSubmit={handleImportSources}>
             <DialogHeader>
-              <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">
-                <Sparkles className="h-6 w-6 text-primary" />
-                Nhập câu hỏi từ tài liệu đã có
+              <DialogTitle className="text-xl sm:text-2xl font-black uppercase flex items-center gap-2 pr-8">
+                <Sparkles className="h-6 w-6 shrink-0 text-primary" />
+                Nhập câu hỏi từ tài liệu
               </DialogTitle>
               <DialogDescription className="font-medium text-foreground/80">
                 Chọn một hoặc nhiều tài liệu Excel / JSON / CSV để tự động bóc

@@ -46,7 +46,7 @@
   client preview imports a service containing Prisma/storage dependencies;
   failed parsing can fabricate questions; OCR API remains reachable although
   PDF/images are already rejected by upload validation.
-- In progress: final verification and desktop/mobile screenshot refresh.
+- In progress: none; implementation and verification complete.
 - Validation:
   - `npm test`: 109 passed across 17 files, local mode (not CI bypass).
     New import/source/API/auth tests mock persistence and do not need storage.
@@ -55,8 +55,16 @@
     Each test creates its own user and removes it in finally.
   - First mobile e2e found an upload toast intercepting the preview link.
     Added a close button and exercised dismissal through the UI; rerun passed.
-  - Build, typecheck, lint, format and Compose config passed; final rerun pending
-    the last responsive header, screenshot coverage and API-boundary refinements.
+  - Final `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`,
+    `npm run format:check`, `git diff --check` and
+    `docker compose --env-file .env.example config --quiet`: PASS.
+  - Final production e2e: 6/6 PASS (34.0s) with E2E_DATABASE_TESTS=true,
+    NEXT_PUBLIC_APP_URL/AUTH_URL=http://localhost:3100 and the non-secret CI
+    AUTH_SECRET in the command environment. Also confirms the removed OCR API
+    returns 404 and PDF upload is rejected. All fixture users cleaned up.
+  - Captured and inspected desktop/mobile screenshots for import, source preview,
+    dashboard sources and library import dialog in docs/screenshots. Adjusted
+    preview header wrapping and dialog title clearance for mobile.
   - Build manifests still declare `/_middleware` runtime nodejs with no Edge middleware.
 - Install commands / domains:
   - `npm uninstall @aws-sdk/client-s3` (registry.npmjs.org).
@@ -78,10 +86,14 @@
     Existing questions/libraries/results are not removed.
   - Application limit: 10MB per file, 2,000 questions per import; hosting can
     impose a lower request limit. E2E database mode is opt-in and must use a test DB.
-- Remaining: finish final checks/screenshots, commit and push main. No deployment.
+- Implementation checkpoint: `8281e2e` on main.
+- Delivery: main, direct commits per operator instruction; final publish command
+  `git push origin main`. No PR or deployment commands.
+- Remaining implementation work: none in this task. Prisma/Zod major-version
+  security remediation and hosted deployment verification remain separate work.
 
 ## Handoff
 
 - 2026-11-20: user confirmed Excel/CSV/JSON plus manual entry only.
-- 2026-11-20: core refactor and initial real-DB desktop/mobile workflows pass;
-  final screenshot coverage and verification in progress.
+- 2026-11-20: core refactor checkpoint 8281e2e; completed final production
+  verification and screenshots. No unfinished OCR/storage removal work.
