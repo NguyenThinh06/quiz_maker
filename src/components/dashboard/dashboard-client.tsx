@@ -609,7 +609,9 @@ export function DashboardClient({
                 variant="secondary"
                 className="border-2 border-foreground font-black uppercase text-xs"
               >
-                {userEmail ? userEmail.split("@")[0] : "Giáo viên"}
+                {userProfile?.username ||
+                  userProfile?.name ||
+                  (userEmail ? userEmail.split("@")[0] : "Giáo viên")}
               </Badge>
             ) : (
               <Badge
@@ -715,7 +717,11 @@ export function DashboardClient({
                 Trung tâm khảo thí &amp; chuẩn bị đề thi
               </div>
               <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
-                Xin chào{userEmail ? `, ${userEmail.split("@")[0]}` : ""}! 👋
+                Xin chào
+                {userProfile?.username ||
+                  userProfile?.name ||
+                  (userEmail ? `, ${userEmail.split("@")[0]}` : "")}
+                ! 👋
               </h2>
 
               {/* Quick Metrics Bar */}

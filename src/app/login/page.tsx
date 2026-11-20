@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { LoginFormClient } from "@/components/auth/login-form-client";
 
 export const metadata = {
-  title: "Đăng nhập - Quiz Maker",
-  description: "Đăng nhập vào hệ thống Quiz Maker.",
+  title: "Đăng nhập / Đăng ký - Quiz Maker",
+  description: "Đăng nhập hoặc tạo tài khoản mới trên Quiz Maker.",
 };
 
 export default async function LoginPage({
@@ -30,6 +30,46 @@ export default async function LoginPage({
     await signIn("google", {
       redirectTo: destination,
     });
+  }
+
+  async function handleCredentialsSignIn(formData: FormData) {
+    "use server";
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+
+    if (!email || !password) {
+      return { error: "Vui lòng nhập đầy đủ Email và Mật khẩu." };
+    }
+
+    try {
+      await signIn("credentials", {
+        email,
+        password,
+        redirectTo: destination,
+      });
+    } catch (err) {
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "digest" in err &&
+        typeof (err as { digest: string }).digest === "string" &&
+        (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+      ) {
+        throw err;
+      }
+
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("AccountBlocked")) {
+        return { error: "Tài khoản của bạn đã bị khóa." };
+      }
+      if (msg.includes("EmailNotVerified")) {
+        return {
+          error:
+            "Tài khoản chưa được xác thực email. Vui lòng xác thực mã OTP trước khi đăng nhập.",
+        };
+      }
+      return { error: "Email hoặc mật khẩu không chính xác." };
+    }
   }
 
   async function handleSignOut() {
@@ -54,8 +94,9 @@ export default async function LoginPage({
 
       <LoginFormClient
         onGoogleSignIn={handleGoogleSignIn}
+        onCredentialsSignIn={handleCredentialsSignIn}
         onSignOut={session?.user?.isBlocked ? handleSignOut : undefined}
-        error={session?.user?.isBlocked ? "AccountBlocked" : error}
+        initialError={session?.user?.isBlocked ? "AccountBlocked" : error}
       />
     </main>
   );

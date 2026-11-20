@@ -5,13 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-20
+
+### Added
+
+- **Xác thực đa phương thức & OTP Email**:
+  - Hỗ trợ đăng ký và đăng nhập bằng Email và Mật khẩu (bảo mật với `bcryptjs`).
+  - Hỗ trợ trường `username` cá nhân hóa trên toàn bộ ứng dụng.
+  - Tích hợp dịch vụ Resend tự động gửi mã OTP 6 số xác minh kích hoạt email.
+  - Khởi tạo tài khoản quản trị viên mặc định (`thinh@admin.com` / `01102006`).
+- **Tối ưu hóa hiệu năng & Vùng địa lý**:
+  - Chuyển toàn bộ cơ sở dữ liệu và Vercel Serverless Functions sang cụm **Singapore (`sin1` / `ap-southeast-1`)** cho độ trễ <30ms từ Việt Nam.
 
 ### Fixed
 
 - Remove duplicate Proxy/page session lookups while preserving server authorization,
   load library editing data together, and overlap public explore reads with auth.
-- Configure Vercel Functions for Tokyo (`hnd1`) alongside the Supabase database.
 - Refresh account status and role from the database on JWT validation; revoke
   deleted-user sessions and keep blocked-account sign-out working.
 - Validate local sign-in callback paths; remove the client-only CAPTCHA gate.
@@ -30,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Separate browser-safe question validation from server-side decoding/persistence.
 - Move document preview to `/import/[id]`; reject invalid questions instead of
   creating fabricated fallback questions or answers.
-- Restrict demo credential authorization to development.
 
 ### Removed
 
