@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma, Role } from "@/lib/db/prisma";
-import { generateAndSaveOtp } from "@/services/otp.service";
-import { sendOtpEmail } from "@/lib/email";
 
 const registerSchema = z.object({
   email: z.string().trim().email("Email không đúng định dạng."),
@@ -50,15 +48,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Kiểm tra email đã tồn tại chưa
+    // 2. Kiểm tra email đã tồn tại và đã có mật khẩu chưa
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
 
-    if (existingUser && existingUser.emailVerified) {
+    if (existingUser && existingUser.password) {
       return NextResponse.json(
         {
-          error: "Email này đã được đăng ký và kích hoạt. Vui lòng đăng nhập.",
+          error: "Email này đã được đăng ký tài khoản. Vui lòng đăng nhập.",
         },
         { status: 400 },
       );
@@ -66,14 +64,15 @@ export async function POST(req: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 3. Tạo hoặc cập nhật tài khoản chưa verify
+    // 3. Tạo mới hoặc cập nhật tài khoản (kích hoạt ngay, không cần OTP)
     if (existingUser) {
       await prisma.user.update({
         where: { id: existingUser.id },
         data: {
           username: normalizedUsername,
-          name: username,
+          name: existingUser.name || username,
           password: hashedPassword,
+          emailVerified: existingUser.emailVerified || new Date(),
         },
       });
     } else {
@@ -84,30 +83,14 @@ export async function POST(req: Request) {
           name: username,
           password: hashedPassword,
           role: Role.USER,
-          emailVerified: null,
+          emailVerified: new Date(),
         },
-      });
-    }
-
-    // 4. Sinh OTP và gửi qua Resend
-    const otp = await generateAndSaveOtp(normalizedEmail);
-    const emailRes = await sendOtpEmail(normalizedEmail, otp);
-
-    if (!emailRes.success) {
-      console.warn(
-        `[Register] Không gửi được email OTP tới ${normalizedEmail}: ${emailRes.error}`,
-      );
-      return NextResponse.json({
-        success: true,
-        devOtp: otp,
-        message:
-          "Do tài khoản Resend chưa gắn tên miền riêng nên chỉ gửi được tới email chủ. Mã OTP thử nghiệm của bạn đã được tạo sẵn để xác nhận ngay.",
       });
     }
 
     return NextResponse.json({
       success: true,
-      message: "Mã xác thực OTP đã được gửi về email của bạn.",
+      message: "Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.",
     });
   } catch (error) {
     console.error("[Register Error]", error);

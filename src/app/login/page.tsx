@@ -64,8 +64,7 @@ export default async function LoginPage({
       }
       if (msg.includes("EmailNotVerified")) {
         return {
-          error:
-            "Tài khoản chưa được xác thực email. Vui lòng xác thực mã OTP trước khi đăng nhập.",
+          error: "Tài khoản chưa được kích hoạt. Vui lòng đăng nhập lại.",
         };
       }
       return { error: "Email hoặc mật khẩu không chính xác." };
