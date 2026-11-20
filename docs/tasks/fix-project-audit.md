@@ -48,7 +48,7 @@
   - CI now provisions PostgreSQL, migrates a fresh DB, checks schema drift,
     enables real DB tests and e2e, and runs on main/dev pushes and PRs.
     Removed the old integration tests' silent setup-failure/CI bypass behavior.
-- In progress: GitHub CI verification, publication and runtime cleanup.
+- In progress: none; implementation, verification and runtime cleanup complete.
 - Checks:
   - npm ci --no-fund: PASS, 512 packages installed; Prisma postinstall PASS.
   - npm audit --audit-level=low: PASS, 0 vulnerabilities (formerly 5 high).
@@ -69,6 +69,12 @@
     account blocking and sign-out. Login, blocked-login and explorer screenshots
     captured and inspected; existing import/dashboard/library captures refreshed.
   - Format check, Compose config and git diff --check: PASS.
+  - Linux GitHub CI at 8a5d607: SUCCESS, 22 test files / 140 tests and 10/10 e2e
+    (16.0s), fresh DB migrations/schema drift checks, install, audit 0, format,
+    lint, typecheck, production build and Compose validation all passed.
+    Run: https://github.com/NguyenThinh06/quiz_maker/actions/runs/44728209018
+    No application code changed after this verified run; final handoff update
+    only records the result and cleanup.
 - Installation commands/domains:
   - npm install, npm ci --no-fund (registry.npmjs.org; locked SheetJS tarball at
     cdn.sheetjs.com); no forced audit fix or Prisma major upgrade.
@@ -77,9 +83,13 @@
   - No .env edits or production DB mutations. Test DATABASE_URL/DIRECT_URL point
     to 127.0.0.1:15433, container quizmaker-audit-20261120 with a disposable tmpfs.
   - Started Docker Desktop for validation; existing project Postgres/MinIO
-    containers also resumed. Test container cleanup is pending.
+    containers also resumed. Removed the disposable test container after fixture
+    counts returned to zero, stopped the unused legacy MinIO container without
+    deleting its volume, and left the existing local Postgres healthy.
   - Temporarily stopped the project's next dev process because it held the
-    Windows Prisma engine DLL. Generation/install then passed; dev restart pending.
+    Windows Prisma engine DLL. Generation/install then passed; restarted next dev
+    in the background with hidden output logs in the system temp folder. Local
+    http://localhost:3000/api/health returns 200 and {"status":"ok"}.
 - Risks/migrations:
   - Run npm run db:deploy for real environments before relying on a clean setup.
     The new migration is additive/relaxes guest nullability and preserves data;
@@ -93,9 +103,14 @@
     interactive Google login. E2e uses signed local test sessions and verifies
     server authorization against real test accounts, not a production bypass.
 - Checkpoint: bb18c88, main; direct commit per operator instruction, no PR.
-- Remaining: push final verification captures/handoff, inspect GitHub CI, remove
-  temporary test container and restore local dev. No implementation fixes pending.
+- Verified publication: 8a5d607 on origin/main. Final documentation-only handoff
+  commit follows on main. No PR, merge or deployment command was run.
+- Remaining implementation work: none in this audit. Real Google OAuth login and
+  production migration/deployment verification require the actual target
+  environment; those were not represented as completed by local test sessions.
 
 ## Handoff
 
 - 2026-11-20: accepted the operator's project-wide repair request.
+- 2026-11-20: bb18c88 checkpoint, 8a5d607 verified on Linux CI; all fixes and
+  checks complete, local dev restored, disposable DB removed, legacy MinIO stopped.
