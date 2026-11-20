@@ -379,12 +379,16 @@ export async function processOcrJob(
     if (source.mimeType === "application/json") {
       extractedText = Buffer.from(fileBytes).toString("utf-8");
     } else {
-      const workerUrl = process.env.OCR_WORKER_URL || "http://localhost:8000";
+      const workerBase = process.env.OCR_WORKER_URL || "http://localhost:8000";
+      const targetUrl = new URL(
+        "ocr/process",
+        workerBase.endsWith("/") ? workerBase : `${workerBase}/`,
+      );
 
       // Try communicating with FastAPI worker
       try {
         const base64Data = Buffer.from(fileBytes).toString("base64");
-        const res = await fetch(`${workerUrl}/ocr/process`, {
+        const res = await fetch(targetUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

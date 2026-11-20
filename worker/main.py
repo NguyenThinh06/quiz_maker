@@ -13,7 +13,10 @@ except ImportError:
     boto3 = None
     Config = None
 
-from worker.ocr import process_file_data
+try:
+    from worker.ocr import process_file_data
+except ImportError:
+    from ocr import process_file_data
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ocr_api")
