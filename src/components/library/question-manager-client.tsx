@@ -16,8 +16,6 @@ import {
   Sparkles,
   Globe,
   Lock,
-  Share2,
-  Check,
 } from "lucide-react";
 import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
 import {
@@ -122,7 +120,6 @@ export function QuestionManagerClient({
   );
   const [isTogglingPublic, setIsTogglingPublic] =
     React.useState<boolean>(false);
-  const [isCopied, setIsCopied] = React.useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = React.useState<string>("");
 
   const handleTogglePublic = async () => {
@@ -152,17 +149,6 @@ export function QuestionManagerClient({
       alert(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
     } finally {
       setIsTogglingPublic(false);
-    }
-  };
-
-  const handleCopyShareLink = async () => {
-    try {
-      const shareUrl = `${window.location.origin}/quiz/take/${library.id}`;
-      await navigator.clipboard.writeText(shareUrl);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2500);
-    } catch {
-      alert("Không thể sao chép liên kết vào bộ nhớ tạm.");
     }
   };
 
@@ -512,27 +498,6 @@ export function QuestionManagerClient({
                 <>
                   <Globe className="mr-1.5 h-4 w-4 text-emerald-800" /> Bật công
                   khai
-                </>
-              )}
-            </Button>
-
-            {/* Copy Share Link Button */}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopyShareLink}
-              className="border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-              title="Sao chép link làm bài thi để chia sẻ"
-            >
-              {isCopied ? (
-                <>
-                  <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> Đã chép
-                  link!
-                </>
-              ) : (
-                <>
-                  <Share2 className="mr-1.5 h-4 w-4 text-primary" /> Sao chép
-                  link thi
                 </>
               )}
             </Button>
