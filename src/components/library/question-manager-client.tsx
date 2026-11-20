@@ -13,6 +13,10 @@ import {
   PlayCircle,
   FileQuestion,
   Sparkles,
+  Globe,
+  Lock,
+  Share2,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +58,7 @@ export interface LibraryDetail {
   name: string;
   topic: string | null;
   description: string | null;
+  isPublic?: boolean;
 }
 
 interface QuestionManagerClientProps {
@@ -67,6 +72,56 @@ export function QuestionManagerClient({
 }: QuestionManagerClientProps) {
   const [questions, setQuestions] =
     React.useState<QuestionItem[]>(initialQuestions);
+
+  // Sharing & Public state
+  const [isPublic, setIsPublic] = React.useState<boolean>(
+    Boolean(library.isPublic),
+  );
+  const [isTogglingPublic, setIsTogglingPublic] =
+    React.useState<boolean>(false);
+  const [isCopied, setIsCopied] = React.useState<boolean>(false);
+  const [shareFeedback, setShareFeedback] = React.useState<string>("");
+
+  const handleTogglePublic = async () => {
+    setIsTogglingPublic(true);
+    setShareFeedback("");
+    try {
+      const nextPublic = !isPublic;
+      const res = await fetch(`/api/libraries/${library.id}/public`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPublic: nextPublic }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể cập nhật trạng thái chia sẻ");
+      }
+
+      setIsPublic(nextPublic);
+      setShareFeedback(
+        nextPublic
+          ? "Đề thi đã được chuyển sang chế độ CÔNG KHAI! Bất kỳ ai có liên kết đều có thể vào làm bài."
+          : "Đề thi đã chuyển về chế độ RIÊNG TƯ.",
+      );
+      setTimeout(() => setShareFeedback(""), 5000);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
+    } finally {
+      setIsTogglingPublic(false);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      const shareUrl = `${window.location.origin}/quiz/take/${library.id}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2500);
+    } catch {
+      alert("Không thể sao chép liên kết vào bộ nhớ tạm.");
+    }
+  };
 
   // Create / Edit modal state
   const [isOpenModal, setIsOpenModal] = React.useState(false);
@@ -365,10 +420,22 @@ export function QuestionManagerClient({
       <header className="border-3 border-foreground bg-card p-6 shadow-[4px_4px_0px_hsl(var(--shadow-color))] sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Badge className="bg-primary text-black border-2 border-foreground font-bold uppercase">
                 {library.topic || "Chung"}
               </Badge>
+              {isPublic ? (
+                <Badge className="bg-emerald-400 text-black border-2 border-foreground font-black uppercase flex items-center gap-1 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <Globe className="h-3.5 w-3.5" /> Đề thi công khai
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="border-2 border-foreground font-black uppercase flex items-center gap-1 bg-muted/60 text-foreground"
+                >
+                  <Lock className="h-3.5 w-3.5" /> Đề riêng tư
+                </Badge>
+              )}
               <span className="text-sm font-bold text-foreground/80">
                 {questions.length} câu hỏi
               </span>
@@ -382,35 +449,88 @@ export function QuestionManagerClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {/* Toggle Public Button */}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isTogglingPublic}
+              onClick={handleTogglePublic}
+              className={`border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] transition-all ${
+                isPublic
+                  ? "bg-amber-200 hover:bg-amber-300 text-black"
+                  : "bg-emerald-200 hover:bg-emerald-300 text-black"
+              }`}
+            >
+              {isPublic ? (
+                <>
+                  <Lock className="mr-1.5 h-4 w-4" /> Chuyển riêng tư
+                </>
+              ) : (
+                <>
+                  <Globe className="mr-1.5 h-4 w-4 text-emerald-800" /> Bật công
+                  khai
+                </>
+              )}
+            </Button>
+
+            {/* Copy Share Link Button */}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCopyShareLink}
+              className="border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+              title="Sao chép link làm bài thi để chia sẻ"
+            >
+              {isCopied ? (
+                <>
+                  <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> Đã chép
+                  link!
+                </>
+              ) : (
+                <>
+                  <Share2 className="mr-1.5 h-4 w-4 text-primary" /> Sao chép
+                  link thi
+                </>
+              )}
+            </Button>
+
             <Button
               type="button"
               variant="outline"
               onClick={openImportModal}
-              className="border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+              className="border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent"
             >
-              <Sparkles className="mr-2 h-5 w-5 text-primary" />
-              Nhập từ tài liệu đã có
+              <Sparkles className="mr-2 h-4 w-4 text-primary" />
+              Nhập từ tài liệu
             </Button>
+
             <Button
               onClick={openCreateModal}
-              className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+              className="bg-primary text-black border-2 border-foreground font-bold uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
             >
-              <Plus className="mr-2 h-5 w-5" />
+              <Plus className="mr-2 h-4 w-4" />
               Thêm câu hỏi
             </Button>
+
             {questions.length > 0 && (
               <Button
                 asChild
-                className="bg-success text-black border-2 border-foreground font-bold uppercase shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                className="bg-success text-black border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
               >
                 <Link href={`/quiz/take/${library.id}`}>
-                  <PlayCircle className="mr-2 h-5 w-5" />
+                  <PlayCircle className="mr-2 h-4 w-4" />
                   Làm bài thi
                 </Link>
               </Button>
             )}
           </div>
         </div>
+
+        {shareFeedback && (
+          <div className="mt-4 rounded border-2 border-foreground bg-primary/20 p-3 text-sm font-bold text-foreground">
+            📢 {shareFeedback}
+          </div>
+        )}
       </header>
 
       {/* Questions List */}

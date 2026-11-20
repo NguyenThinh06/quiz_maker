@@ -37,7 +37,16 @@ export function evaluateRouteAccess(
     return { allow: true };
   }
 
-  // 3. Protected user routes (dashboard is open to guests with login prompts on actions)
+  // 3. Publicly accessible test taking & community explorer routes
+  if (
+    pathname.startsWith("/quiz/take") ||
+    pathname.startsWith("/quiz/results") ||
+    pathname.startsWith("/explore")
+  ) {
+    return { allow: true };
+  }
+
+  // 4. Protected user routes (dashboard is open to guests with login prompts on actions)
   const isProtectedRoute =
     pathname.startsWith("/library") ||
     pathname.startsWith("/import") ||

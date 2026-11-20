@@ -13,6 +13,8 @@ import {
   ArrowLeft,
   Sparkles,
   Eye,
+  Lock,
+  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -73,6 +75,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   const [isCreateLibOpen, setIsCreateLibOpen] = React.useState(false);
   const [libName, setLibName] = React.useState("");
   const [libTopic, setLibTopic] = React.useState("");
+  const [libIsPublic, setLibIsPublic] = React.useState(false);
   const [isCreatingLib, setIsCreatingLib] = React.useState(false);
   const [createLibError, setCreateLibError] = React.useState("");
 
@@ -132,6 +135,7 @@ export function ImportClient({ initialSources }: ImportClientProps) {
           name: libName.trim(),
           topic: libTopic.trim() || undefined,
           sourceIds: selectedSourceIds,
+          isPublic: libIsPublic,
         }),
       });
 
@@ -658,6 +662,50 @@ export function ImportClient({ initialSources }: ImportClientProps) {
                   placeholder="Ví dụ: Toán học, Vật lý..."
                   className="mt-1 border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 />
+              </div>
+
+              {/* Visibility Mode */}
+              <div className="space-y-1.5">
+                <Label className="font-bold text-xs uppercase">
+                  Chế độ hiển thị
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLibIsPublic(false)}
+                    className={`p-2 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                      !libIsPublic
+                        ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>Riêng tư</span>
+                    </div>
+                    <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                      Chỉ mình bạn xem & làm bài
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setLibIsPublic(true)}
+                    className={`p-2 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                      libIsPublic
+                        ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <Globe className="h-3.5 w-3.5 text-emerald-800" />
+                      <span>Công khai</span>
+                    </div>
+                    <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                      Ai có link/kho đề đều làm được
+                    </p>
+                  </button>
+                </div>
               </div>
             </div>
 

@@ -7,6 +7,13 @@ describe("Route Access Control & Authorization", () => {
     it("allows unauthenticated visitors to access public routes", () => {
       expect(evaluateRouteAccess("/", null)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/dashboard", null)).toEqual({ allow: true });
+      expect(evaluateRouteAccess("/explore", null)).toEqual({ allow: true });
+      expect(evaluateRouteAccess("/quiz/take/456", null)).toEqual({
+        allow: true,
+      });
+      expect(evaluateRouteAccess("/quiz/results/789", null)).toEqual({
+        allow: true,
+      });
       expect(evaluateRouteAccess("/login", undefined)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/api/health", null)).toEqual({ allow: true });
       expect(evaluateRouteAccess("/api/auth/session", null)).toEqual({
@@ -20,9 +27,9 @@ describe("Route Access Control & Authorization", () => {
       "/library",
       "/library/new",
       "/library/123",
-      "/quiz/take/456",
       "/settings",
       "/import",
+      "/ocr",
     ];
 
     it("redirects unauthenticated visitors to /login with callbackUrl", () => {

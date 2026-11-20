@@ -38,6 +38,8 @@ export interface AttemptDetailResult {
   startedAt: Date;
   completedAt: Date | null;
   durationSeconds: number;
+  guestName?: string | null;
+  isGuest?: boolean;
   answers: AttemptDetailAnswer[];
 }
 
@@ -46,7 +48,7 @@ export interface AttemptDetailResult {
  */
 export async function getAttemptDetails(
   attemptId: string,
-  userId: string,
+  userId?: string,
 ): Promise<AttemptDetailResult> {
   const attempt = await prisma.attempt.findUnique({
     where: { id: attemptId },
@@ -69,8 +71,15 @@ export async function getAttemptDetails(
     throw new NotFoundError("Lượt làm bài không tồn tại.");
   }
 
-  if (attempt.userId !== userId) {
-    throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
+  // Access check:
+  // If attempt has userId: only that user or library owner can view
+  // If attempt has NO userId (guest attempt): anyone with the link can view
+  if (attempt.userId) {
+    if (!userId || attempt.userId !== userId) {
+      if (attempt.library.userId !== userId) {
+        throw new ForbiddenError("Bạn không có quyền xem kết quả này.");
+      }
+    }
   }
 
   const durationSeconds = attempt.completedAt
@@ -111,6 +120,8 @@ export async function getAttemptDetails(
     startedAt: attempt.startedAt,
     completedAt: attempt.completedAt,
     durationSeconds,
+    guestName: attempt.guestName,
+    isGuest: !attempt.userId,
     answers,
   };
 }

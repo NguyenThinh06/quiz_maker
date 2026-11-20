@@ -43,6 +43,7 @@ describe("quiz.service", () => {
   it("submitQuiz computes correct scores and records attempt", async () => {
     vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
       id: "lib1",
+      userId: "user1",
       questions: [
         { id: "q1", correctAnswer: "B" },
         { id: "q2", correctAnswer: "true" },
@@ -70,5 +71,85 @@ describe("quiz.service", () => {
     expect(result.totalQuestions).toBe(2);
     expect(result.correctCount).toBe(1);
     expect(result.score).toBe(5); // 1/2 * 10 = 5
+  });
+
+  it("getQuizForTaking allows unauthenticated guest when quiz is public", async () => {
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+      id: "lib-pub",
+      userId: "user-author",
+      name: "Toán học vui",
+      topic: "Toán",
+      isPublic: true,
+      questions: [
+        {
+          id: "q-math",
+          text: "1 + 1 = ?",
+          type: "MULTIPLE_CHOICE",
+          options: [{ id: "A", text: "2" }],
+          correctAnswer: "A",
+          explanation: "Hiển nhiên",
+          orderIndex: 0,
+        },
+      ],
+    } as never);
+
+    const quiz = await getQuizForTaking("lib-pub", undefined);
+    expect(quiz.library.isPublic).toBe(true);
+    expect(quiz.questions.length).toBe(1);
+  });
+
+  it("getQuizForTaking rejects unauthenticated guest when quiz is private", async () => {
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+      id: "lib-priv",
+      userId: "user-author",
+      name: "Đề riêng tư",
+      isPublic: false,
+      questions: [],
+    } as never);
+
+    await expect(getQuizForTaking("lib-priv", undefined)).rejects.toThrow(
+      "Vui lòng đăng nhập để làm đề thi riêng tư này.",
+    );
+  });
+
+  it("submitQuiz records guest submission with guestName", async () => {
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+      id: "lib-pub",
+      isPublic: true,
+      userId: "author-1",
+      questions: [{ id: "q1", correctAnswer: "A" }],
+    } as never);
+
+    let createdAttemptData: Record<string, unknown> = {};
+    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) => {
+      const mockTx = {
+        attempt: {
+          create: vi.fn().mockImplementation(({ data }) => {
+            createdAttemptData = data;
+            return Promise.resolve({
+              id: "att-guest-1",
+              guestName: data.guestName,
+            });
+          }),
+        },
+        attemptAnswer: {
+          create: vi.fn().mockResolvedValue({ id: "ans-1" }),
+        },
+      };
+      return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+    });
+
+    const result = await submitQuiz(
+      "lib-pub",
+      null,
+      [{ questionId: "q1", selectedAnswer: "A" }],
+      new Date(),
+      "Nguyễn Văn Khách",
+    );
+
+    expect(result.attemptId).toBe("att-guest-1");
+    expect(result.guestName).toBe("Nguyễn Văn Khách");
+    expect(createdAttemptData.userId).toBeNull();
+    expect(createdAttemptData.guestName).toBe("Nguyễn Văn Khách");
   });
 });

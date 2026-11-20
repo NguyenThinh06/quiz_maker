@@ -18,9 +18,13 @@ import { AttemptDetailResult } from "@/services/results.service";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
+  isLoggedIn?: boolean;
 }
 
-export function QuizResultsClient({ result }: QuizResultsClientProps) {
+export function QuizResultsClient({
+  result,
+  isLoggedIn = true,
+}: QuizResultsClientProps) {
   const [filterMode, setFilterMode] = React.useState<
     "all" | "wrong" | "correct"
   >("all");
@@ -39,6 +43,28 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
 
   return (
     <div className="mx-auto flex min-h-svh max-w-5xl flex-col px-4 py-8 sm:px-8">
+      {/* Guest notice banner */}
+      {!isLoggedIn && (
+        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-3 border-foreground bg-primary/20 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+          <div>
+            <h3 className="font-black uppercase tracking-tight text-foreground text-sm sm:text-base">
+              💡 Bạn đang xem kết quả với tư cách thí sinh tự do
+            </h3>
+            <p className="text-xs text-muted-foreground font-semibold">
+              {result.guestName ? `Thí sinh: ${result.guestName} • ` : ""}
+              Đăng nhập ngay để lưu lại kết quả và xem lại lịch sử mọi lúc.
+            </p>
+          </div>
+          <Button
+            asChild
+            size="sm"
+            className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+          >
+            <Link href="/login">Đăng nhập tài khoản</Link>
+          </Button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-3 border-foreground pb-4">
         <div>
@@ -48,13 +74,23 @@ export function QuizResultsClient({ result }: QuizResultsClientProps) {
             size="sm"
             className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
           >
-            <Link href={`/library/${result.libraryId}`}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" /> Về thư viện
+            <Link
+              href={isLoggedIn ? `/library/${result.libraryId}` : "/explore"}
+            >
+              <ArrowLeft className="mr-1.5 h-4 w-4" />{" "}
+              {isLoggedIn ? "Về thư viện" : "Khám phá đề thi"}
             </Link>
           </Button>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-black uppercase tracking-tight">
-            Kết quả bài làm: {result.libraryName}
-          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+              Kết quả bài làm: {result.libraryName}
+            </h1>
+            {result.guestName && (
+              <Badge className="bg-primary text-black border-2 border-foreground font-bold uppercase">
+                {result.guestName}
+              </Badge>
+            )}
+          </div>
           {result.libraryTopic && (
             <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
               Chủ đề: {result.libraryTopic}

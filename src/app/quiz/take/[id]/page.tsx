@@ -16,26 +16,26 @@ export default async function QuizTakePage({
   const session = await auth();
   const { id } = await params;
 
-  if (!session?.user?.id) {
-    redirect(`/login?callbackUrl=/quiz/take/${id}`);
-  }
-
   let quizData = null;
   try {
-    quizData = await getQuizForTaking(id, session.user.id);
+    quizData = await getQuizForTaking(id, session?.user?.id);
   } catch {
+    if (!session?.user?.id) {
+      redirect(`/login?callbackUrl=/quiz/take/${id}`);
+    }
     redirect("/dashboard");
   }
 
   if (!quizData || quizData.questions.length === 0) {
-    redirect(`/library/${id}`);
+    redirect(session?.user?.id ? `/library/${id}` : "/dashboard");
   }
 
   return (
     <QuizTakeClient
       library={quizData.library}
       questions={quizData.questions}
-      userEmail={session.user.email}
+      userEmail={session?.user?.email}
+      isLoggedIn={!!session?.user?.id}
     />
   );
 }
