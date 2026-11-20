@@ -25,6 +25,8 @@ import {
   Layers,
   LogIn,
   ShieldAlert,
+  Globe,
+  Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +61,7 @@ export interface LibraryItem {
   name: string;
   topic: string | null;
   description: string | null;
+  isPublic?: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
   _count?: {
@@ -593,7 +596,18 @@ export function DashboardClient({
             )}
           </div>
 
-          <div>
+          <div className="flex items-center gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-black uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
+            >
+              <Link href="/explore">
+                <Globe className="mr-1.5 h-4 w-4 text-emerald-600" />
+                Kho đề cộng đồng
+              </Link>
+            </Button>
             {!isLoggedIn ? (
               <Button
                 asChild
@@ -723,7 +737,7 @@ export function DashboardClient({
               <Layers className="h-5 w-5 text-primary" />
               Lối tắt tính năng chính
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {/* Button 1: Thư viện đề */}
               <div
                 onClick={() => setActiveTab("libraries")}
@@ -821,6 +835,27 @@ export function DashboardClient({
                   <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
+
+              {/* Button 5: Kho đề cộng đồng */}
+              <Link
+                href="/explore"
+                className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-emerald-500/15 transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded border-2 border-foreground bg-emerald-400">
+                    <Globe className="h-5 w-5 text-black" />
+                  </div>
+                  <span className="rounded border border-foreground bg-emerald-500/20 px-2.5 py-0.5 text-xs font-black uppercase text-foreground">
+                    Cộng đồng
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-base font-black uppercase tracking-tight group-hover:text-emerald-700 transition-colors">
+                    Kho đề công khai
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-foreground transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
             </div>
           </div>
 
@@ -1000,12 +1035,26 @@ export function DashboardClient({
                   >
                     <CardHeader className="pb-3 border-b-0">
                       <div className="flex items-start justify-between gap-2">
-                        <Badge
-                          variant="secondary"
-                          className="border border-foreground font-bold text-xs uppercase"
-                        >
-                          {lib.topic || "Chung"}
-                        </Badge>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Badge
+                            variant="secondary"
+                            className="border border-foreground font-bold text-xs uppercase"
+                          >
+                            {lib.topic || "Chung"}
+                          </Badge>
+                          {lib.isPublic ? (
+                            <Badge className="bg-emerald-300 text-black border border-foreground font-black text-[10px] uppercase">
+                              Công khai
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="border border-foreground font-semibold text-[10px] uppercase text-muted-foreground"
+                            >
+                              Riêng tư
+                            </Badge>
+                          )}
+                        </div>
                         <Badge
                           variant="outline"
                           className="border border-foreground font-bold text-xs"
@@ -1055,6 +1104,26 @@ export function DashboardClient({
                               <Play className="mr-2 h-4 w-4 fill-current" /> Làm
                               bài thi
                             </Link>
+                          </Button>
+                        )}
+
+                        {lib.isPublic && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                `${window.location.origin}/quiz/take/${lib.id}`,
+                              );
+                              alert(
+                                "Đã sao chép liên kết làm bài thi vào bộ nhớ tạm!",
+                              );
+                            }}
+                            className="w-full border-2 border-foreground font-bold uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                          >
+                            <Share2 className="mr-1.5 h-3.5 w-3.5 text-primary" />{" "}
+                            Sao chép link làm bài
                           </Button>
                         )}
                       </div>

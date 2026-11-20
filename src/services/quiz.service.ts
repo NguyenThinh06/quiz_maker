@@ -28,6 +28,7 @@ export interface QuizForTaking {
     name: string;
     topic: string | null;
     description: string | null;
+    isPublic: boolean;
   };
   questions: QuizQuestionSafe[];
 }
@@ -37,7 +38,7 @@ export interface QuizForTaking {
  */
 export async function getQuizForTaking(
   libraryId: string,
-  userId: string,
+  userId?: string,
 ): Promise<QuizForTaking> {
   const library = await prisma.library.findUnique({
     where: { id: libraryId },
@@ -52,9 +53,13 @@ export async function getQuizForTaking(
     throw new NotFoundError("Thư viện câu hỏi không tồn tại.");
   }
 
-  // Teacher or student access check
-  if (library.userId !== userId) {
-    // In our MVP, libraries can be taken by their owner or registered users
+  // Access check: allow if public or if user is owner
+  if (!library.isPublic && library.userId !== userId) {
+    throw new ForbiddenError(
+      userId
+        ? "Đề thi này đang ở chế độ riêng tư."
+        : "Vui lòng đăng nhập để làm đề thi riêng tư này.",
+    );
   }
 
   const safeQuestions: QuizQuestionSafe[] = library.questions.map((q) => ({
@@ -71,6 +76,7 @@ export async function getQuizForTaking(
       name: library.name,
       topic: library.topic,
       description: library.description,
+      isPublic: library.isPublic,
     },
     questions: safeQuestions,
   };
@@ -81,9 +87,10 @@ export async function getQuizForTaking(
  */
 export async function submitQuiz(
   libraryId: string,
-  userId: string,
+  userId: string | null | undefined,
   submissions: Array<{ questionId: string; selectedAnswer: string }>,
   startedAt?: Date,
+  guestName?: string,
 ) {
   const library = await prisma.library.findUnique({
     where: { id: libraryId },
@@ -94,6 +101,15 @@ export async function submitQuiz(
 
   if (!library) {
     throw new NotFoundError("Thư viện câu hỏi không tồn tại.");
+  }
+
+  // Access check: If private, only owner can submit
+  if (!library.isPublic && library.userId !== userId) {
+    throw new ForbiddenError(
+      userId
+        ? "Đề thi này đang ở chế độ riêng tư."
+        : "Vui lòng đăng nhập để nộp bài thi cho đề thi này.",
+    );
   }
 
   const questions = library.questions;
@@ -138,7 +154,8 @@ export async function submitQuiz(
   const attempt = await prisma.$transaction(async (tx) => {
     const createdAttempt = await tx.attempt.create({
       data: {
-        userId,
+        userId: userId || null,
+        guestName: !userId ? guestName?.trim() || "Thí sinh tự do" : null,
         libraryId,
         score,
         totalQuestions,
@@ -168,5 +185,6 @@ export async function submitQuiz(
     totalQuestions,
     correctCount,
     completedAt,
+    guestName: attempt.guestName,
   };
 }

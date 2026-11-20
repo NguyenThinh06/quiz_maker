@@ -7,6 +7,12 @@ export const answerSubmissionSchema = z.object({
 
 export const submitAttemptSchema = z.object({
   answers: z.array(answerSubmissionSchema),
+  guestName: z
+    .string()
+    .trim()
+    .max(100, "Tên không được quá 100 ký tự")
+    .optional(),
+  startedAt: z.string().optional(),
 });
 
 export type AnswerSubmissionInput = z.infer<typeof answerSubmissionSchema>;

@@ -91,6 +91,7 @@ model Library {
   name        String
   topic       String?
   description String?  @db.Text
+  isPublic    Boolean  @default(false) @map("is_public")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -100,6 +101,7 @@ model Library {
   attempts  Attempt[]
 
   @@index([userId])
+  @@index([isPublic])
   @@map("libraries")
 }
 
@@ -167,7 +169,8 @@ model Question {
 // ----------------------------------------------------
 model Attempt {
   id             String    @id @default(cuid())
-  userId         String    @map("user_id")
+  userId         String?   @map("user_id")
+  guestName      String?   @map("guest_name")
   libraryId      String    @map("library_id")
   score          Float     @default(0)
   totalQuestions Int       @map("total_questions")
@@ -177,7 +180,7 @@ model Attempt {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
   library Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
   answers AttemptAnswer[]
 

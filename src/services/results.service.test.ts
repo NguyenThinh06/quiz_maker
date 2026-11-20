@@ -55,11 +55,33 @@ describe("results.service", () => {
     vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
       id: "attempt1",
       userId: "other_user",
+      library: { userId: "other_author" },
     } as never);
 
     await expect(getAttemptDetails("attempt1", "my_user")).rejects.toThrow(
       "Bạn không có quyền xem kết quả này.",
     );
+  });
+
+  it("allows unauthenticated viewer to view guest attempt", async () => {
+    vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce({
+      id: "guest-attempt-1",
+      userId: null,
+      guestName: "Học sinh A",
+      libraryId: "lib1",
+      score: 8,
+      totalQuestions: 10,
+      correctCount: 8,
+      startedAt: new Date(),
+      completedAt: new Date(),
+      library: { name: "Khoa học", topic: "Vật lý", userId: "teacher-1" },
+      answers: [],
+    } as never);
+
+    const res = await getAttemptDetails("guest-attempt-1", undefined);
+    expect(res.id).toBe("guest-attempt-1");
+    expect(res.guestName).toBe("Học sinh A");
+    expect(res.isGuest).toBe(true);
   });
 
   it("deleteAttempt deletes attempt when owned by user", async () => {

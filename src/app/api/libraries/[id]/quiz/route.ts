@@ -14,15 +14,8 @@ export async function GET(
 ) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Vui lòng đăng nhập để làm bài thi." },
-        { status: 401 },
-      );
-    }
-
     const { id } = await context.params;
-    const quizData = await getQuizForTaking(id, session.user.id);
+    const quizData = await getQuizForTaking(id, session?.user?.id);
 
     return NextResponse.json(quizData);
   } catch (error: unknown) {
@@ -45,13 +38,6 @@ export async function POST(
 ) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Vui lòng đăng nhập để nộp bài thi." },
-        { status: 401 },
-      );
-    }
-
     const { id } = await context.params;
     const body = await request.json();
     const parsed = submitAttemptSchema.safeParse(body);
@@ -68,9 +54,10 @@ export async function POST(
 
     const result = await submitQuiz(
       id,
-      session.user.id,
+      session?.user?.id,
       parsed.data.answers,
-      body.startedAt ? new Date(body.startedAt) : undefined,
+      parsed.data.startedAt ? new Date(parsed.data.startedAt) : undefined,
+      parsed.data.guestName,
     );
 
     return NextResponse.json(
@@ -83,6 +70,9 @@ export async function POST(
   } catch (error: unknown) {
     if (error instanceof NotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof ForbiddenError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
     }
     const message = error instanceof Error ? error.message : "Lỗi nộp bài thi.";
     return NextResponse.json({ error: message }, { status: 500 });
