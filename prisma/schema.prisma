@@ -95,6 +95,7 @@ model Library {
   topic       String?
   description String?  @db.Text
   isPublic    Boolean  @default(false) @map("is_public")
+  shareCode   String?  @unique @map("share_code")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -106,6 +107,7 @@ model Library {
 
   @@index([userId])
   @@index([isPublic])
+  @@index([shareCode])
   @@map("libraries")
 }
 

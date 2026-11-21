@@ -47,6 +47,7 @@ export default async function LibraryDetailPage({ params }: LibraryPageProps) {
         topic: library.topic,
         description: library.description,
         isPublic: library.isPublic,
+        shareCode: library.shareCode,
       }}
       initialQuestions={questions}
     />

@@ -10,12 +10,14 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  PlayCircle,
   FileQuestion,
   FileCheck,
   Sparkles,
   Globe,
   Lock,
+  KeyRound,
+  Copy,
+  Check,
 } from "lucide-react";
 import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
 import {
@@ -63,6 +65,7 @@ export interface LibraryDetail {
   topic: string | null;
   description: string | null;
   isPublic?: boolean;
+  shareCode?: string | null;
 }
 
 interface QuestionManagerClientProps {
@@ -118,19 +121,23 @@ export function QuestionManagerClient({
   const [isPublic, setIsPublic] = React.useState<boolean>(
     Boolean(library.isPublic),
   );
-  const [isTogglingPublic, setIsTogglingPublic] =
+  const [shareCode, setShareCode] = React.useState<string | null>(
+    library.shareCode || null,
+  );
+  const [isShareModalOpen, setIsShareModalOpen] =
     React.useState<boolean>(false);
+  const [isUpdatingShare, setIsUpdatingShare] = React.useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = React.useState<string>("");
+  const [copiedCode, setCopiedCode] = React.useState<boolean>(false);
 
-  const handleTogglePublic = async () => {
-    setIsTogglingPublic(true);
+  const handleUpdateSharing = async (mode: "PUBLIC" | "CODE" | "PRIVATE") => {
+    setIsUpdatingShare(true);
     setShareFeedback("");
     try {
-      const nextPublic = !isPublic;
       const res = await fetch(`/api/libraries/${library.id}/public`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPublic: nextPublic }),
+        body: JSON.stringify({ shareMode: mode }),
       });
 
       const data = await res.json();
@@ -138,18 +145,21 @@ export function QuestionManagerClient({
         throw new Error(data.error || "Không thể cập nhật trạng thái chia sẻ");
       }
 
-      setIsPublic(nextPublic);
-      setShareFeedback(
-        nextPublic
-          ? "Đề thi đã được chuyển sang chế độ CÔNG KHAI! Bất kỳ ai có liên kết đều có thể vào làm bài."
-          : "Đề thi đã chuyển về chế độ RIÊNG TƯ.",
-      );
+      setIsPublic(Boolean(data.data?.isPublic));
+      setShareCode(data.data?.shareCode || null);
+      setShareFeedback(data.message || "Đã cập nhật trạng thái chia sẻ.");
       setTimeout(() => setShareFeedback(""), 5000);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
     } finally {
-      setIsTogglingPublic(false);
+      setIsUpdatingShare(false);
     }
+  };
+
+  const handleCopyShareCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
   };
 
   // Create / Edit modal state
@@ -478,26 +488,34 @@ export function QuestionManagerClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Toggle Public Button */}
+            {/* Share / Public Settings Button */}
             <Button
               type="button"
               variant="outline"
-              disabled={isTogglingPublic}
-              onClick={handleTogglePublic}
+              disabled={isUpdatingShare}
+              onClick={() => setIsShareModalOpen(true)}
               className={`border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))] transition-all ${
                 isPublic
-                  ? "bg-amber-200 hover:bg-amber-300 text-black"
-                  : "bg-emerald-200 hover:bg-emerald-300 text-black"
+                  ? "bg-emerald-300 hover:bg-emerald-400 text-black"
+                  : shareCode
+                    ? "bg-sky-300 hover:bg-sky-400 text-black"
+                    : "bg-background hover:bg-muted text-foreground"
               }`}
             >
               {isPublic ? (
                 <>
-                  <Lock className="mr-1.5 h-4 w-4" /> Chuyển riêng tư
+                  <Globe className="mr-1.5 h-4 w-4 text-emerald-950" /> Đang
+                  công khai
+                </>
+              ) : shareCode ? (
+                <>
+                  <KeyRound className="mr-1.5 h-4 w-4 text-sky-950" /> Mã chia
+                  sẻ: {shareCode}
                 </>
               ) : (
                 <>
-                  <Globe className="mr-1.5 h-4 w-4 text-emerald-800" /> Bật công
-                  khai
+                  <Globe className="mr-1.5 h-4 w-4 text-muted-foreground" /> Bật
+                  công khai / Chia sẻ
                 </>
               )}
             </Button>
@@ -528,18 +546,6 @@ export function QuestionManagerClient({
               >
                 <FileCheck className="mr-2 h-4 w-4" />
                 Tạo bài kiểm tra
-              </Button>
-            )}
-
-            {questions.length > 0 && (
-              <Button
-                asChild
-                className="bg-success text-black border-2 border-foreground font-black uppercase shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
-              >
-                <Link href={`/quiz/take/${library.id}`}>
-                  <PlayCircle className="mr-2 h-4 w-4" />
-                  Làm bài thi
-                </Link>
               </Button>
             )}
           </div>
@@ -1193,6 +1199,181 @@ export function QuestionManagerClient({
               )}
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Share Settings Dialog */}
+      <Dialog open={isShareModalOpen} onOpenChange={setIsShareModalOpen}>
+        <DialogContent className="border-3 border-foreground bg-card p-6 shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2">
+              <Globe className="h-5 w-5 text-primary" /> Cài đặt chia sẻ kho đề
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold text-muted-foreground">
+              Tùy chọn cách thức chia sẻ bộ câu hỏi &ldquo;{library.name}&rdquo;
+              cho người khác
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Current Status Bar */}
+          <div className="my-2 p-3 rounded-lg border-2 border-foreground bg-muted/50 flex items-center justify-between">
+            <span className="text-xs font-black uppercase text-muted-foreground">
+              Trạng thái hiện tại:
+            </span>
+            {isPublic ? (
+              <Badge className="bg-emerald-300 text-black border border-foreground font-black text-xs uppercase">
+                🌐 Công khai toàn bộ
+              </Badge>
+            ) : shareCode ? (
+              <Badge className="bg-sky-300 text-black border border-foreground font-black text-xs uppercase">
+                🔑 Chia sẻ bằng mã
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="border border-foreground font-bold text-xs uppercase text-muted-foreground"
+              >
+                🔒 Riêng tư
+              </Badge>
+            )}
+          </div>
+
+          <div className="space-y-4 py-2">
+            {/* Option 1: Công khai cho toàn bộ */}
+            <div
+              className={`p-4 rounded-xl border-3 border-foreground transition-all ${
+                isPublic
+                  ? "bg-emerald-500/10 border-emerald-600"
+                  : "bg-card hover:bg-muted/30"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-lg border-2 border-foreground bg-emerald-300 flex items-center justify-center shrink-0">
+                  <Globe className="h-5 w-5 text-black" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <h4 className="font-black uppercase text-sm">
+                    Công khai cho toàn bộ
+                  </h4>
+                  <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
+                    Kho đề sẽ xuất hiện trực tiếp trên trang{" "}
+                    <strong>Khám phá (/explore)</strong>. Bất kỳ ai vào web đều
+                    có thể tìm kiếm, xem câu hỏi và tải về thư viện của họ.
+                  </p>
+                  <div className="pt-2">
+                    <Button
+                      type="button"
+                      disabled={isUpdatingShare || isPublic}
+                      onClick={() => handleUpdateSharing("PUBLIC")}
+                      className={`text-xs font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
+                        isPublic
+                          ? "bg-emerald-300 text-black cursor-default"
+                          : "bg-primary text-black hover:bg-primary/90"
+                      }`}
+                    >
+                      {isPublic
+                        ? "✓ Đang công khai toàn bộ"
+                        : "Bật công khai toàn bộ"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Option 2: Tạo mã để người khác lấy */}
+            <div
+              className={`p-4 rounded-xl border-3 border-foreground transition-all ${
+                !isPublic && shareCode
+                  ? "bg-sky-500/10 border-sky-600"
+                  : "bg-card hover:bg-muted/30"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-lg border-2 border-foreground bg-sky-300 flex items-center justify-center shrink-0">
+                  <KeyRound className="h-5 w-5 text-black" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <h4 className="font-black uppercase text-sm">
+                    Tạo mã để người khác lấy
+                  </h4>
+                  <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
+                    Kho đề <strong>KHÔNG</strong> xuất hiện trên trang Khám phá.
+                    Chỉ những ai có mã chia sẻ bí mật mới có thể nhập mã và lấy
+                    đề về tài khoản.
+                  </p>
+
+                  {!isPublic && shareCode ? (
+                    <div className="pt-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 font-mono text-base font-black px-3 py-2 bg-background border-2 border-foreground rounded text-center tracking-widest text-primary">
+                          {shareCode}
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={() => handleCopyShareCode(shareCode)}
+                          className="bg-primary text-black font-black uppercase border-2 border-foreground text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        >
+                          {copiedCode ? (
+                            <>
+                              <Check className="mr-1 h-3.5 w-3.5" /> Đã chép
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="mr-1 h-3.5 w-3.5" /> Chép mã
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                      <p className="text-[11px] font-bold text-muted-foreground">
+                        💡 Hướng dẫn: Người nhận chỉ cần vào{" "}
+                        <strong>Khám phá &gt; Nhập mã kho đề</strong> và điền mã
+                        trên.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="pt-2">
+                      <Button
+                        type="button"
+                        disabled={isUpdatingShare}
+                        onClick={() => handleUpdateSharing("CODE")}
+                        className="bg-sky-300 text-black hover:bg-sky-400 text-xs font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                      >
+                        <KeyRound className="mr-1.5 h-3.5 w-3.5" /> Tạo mã chia
+                        sẻ ngay
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Option 3: Chuyển về riêng tư nếu đang bật bất kỳ hình thức chia sẻ nào */}
+            {(isPublic || shareCode) && (
+              <div className="pt-2 border-t-2 border-foreground/10 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isUpdatingShare}
+                  onClick={() => handleUpdateSharing("PRIVATE")}
+                  className="text-xs font-bold uppercase border-2 border-destructive text-destructive hover:bg-destructive/10"
+                >
+                  <Lock className="mr-1.5 h-3.5 w-3.5" /> Chuyển về riêng tư
+                  (Tắt chia sẻ &amp; hủy mã)
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsShareModalOpen(false)}
+              className="border-2 border-foreground font-black uppercase text-xs"
+            >
+              Đóng
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
