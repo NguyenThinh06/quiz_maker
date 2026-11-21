@@ -13,7 +13,10 @@ import {
   UserX,
   UserCog,
   Search,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -193,6 +196,33 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
     }
   };
 
+  const [isCleaningR2, setIsCleaningR2] = React.useState(false);
+
+  const handleCleanupR2 = async () => {
+    setIsCleaningR2(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const res = await fetch("/api/admin/cleanup-images", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể dọn dẹp ảnh mồ côi.");
+      }
+
+      setSuccessMessage(data.message || "Đã dọn dẹp Cloudflare R2 thành công.");
+      toast.success(data.message || "Đã dọn dẹp Cloudflare R2 thành công.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Lỗi thao tác.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setIsCleaningR2(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex min-h-svh max-w-6xl flex-col px-4 py-8 sm:px-8">
       {/* Header */}
@@ -217,9 +247,32 @@ export function AdminClient({ initialUsers, currentUserId }: AdminClientProps) {
           </p>
         </div>
 
-        <Badge className="bg-destructive text-white border-2 border-foreground font-black uppercase">
-          Quyền: Administrator
-        </Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCleanupR2}
+            disabled={isCleaningR2}
+            className="border-2 border-foreground bg-primary/20 font-black uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/30"
+            title="Quét và xóa các ảnh trên Cloudflare R2 không thuộc câu hỏi nào trong database"
+          >
+            {isCleaningR2 ? (
+              <>
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                Đang quét & dọn dẹp...
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                Dọn rác Cloudflare R2
+              </>
+            )}
+          </Button>
+
+          <Badge className="bg-destructive text-white border-2 border-foreground font-black uppercase">
+            Quyền: Administrator
+          </Badge>
+        </div>
       </div>
 
       {/* Notifications */}

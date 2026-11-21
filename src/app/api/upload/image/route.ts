@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { auth } from "@/lib/auth/auth";
 import { apiErrorResponse } from "@/lib/http/api-error";
-import { uploadImageToR2 } from "@/lib/storage/r2";
+import {
+  uploadImageToR2,
+  deleteImageFromR2,
+  parseR2KeyFromUrl,
+} from "@/lib/storage/r2";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -66,6 +70,59 @@ export async function POST(request: Request) {
     const url = await uploadImageToR2(buffer, fileName, file.type);
 
     return NextResponse.json({ data: { url } }, { status: 201 });
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await auth();
+    if (session?.user?.isBlocked) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị khóa." },
+        { status: 403 },
+      );
+    }
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { url } = body;
+
+    if (!url || typeof url !== "string") {
+      return NextResponse.json(
+        { error: "Thiếu thông tin URL hình ảnh cần xóa." },
+        { status: 400 },
+      );
+    }
+
+    const key = parseR2KeyFromUrl(url);
+    if (!key) {
+      return NextResponse.json(
+        { error: "Đường dẫn ảnh không hợp lệ." },
+        { status: 400 },
+      );
+    }
+
+    // Security check: Only allow deleting images that belong to user's folder or ADMIN
+    const isOwner = key.startsWith(`questions/${session.user.id}/`);
+    const isAdmin = session.user.role === "ADMIN";
+
+    if (!isOwner && !isAdmin) {
+      return NextResponse.json(
+        { error: "Bạn không có quyền xóa tệp ảnh này." },
+        { status: 403 },
+      );
+    }
+
+    await deleteImageFromR2(key);
+
+    return NextResponse.json({
+      success: true,
+      message: "Đã xóa ảnh thành công.",
+    });
   } catch (error) {
     return apiErrorResponse(error);
   }

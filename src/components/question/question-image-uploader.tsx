@@ -96,10 +96,23 @@ export function QuestionImageUploader({
     }
   };
 
-  const handleRemove = () => {
+  const handleRemove = async () => {
+    const currentUrl = imageUrl;
     onImageChange(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+
+    if (currentUrl) {
+      try {
+        await fetch("/api/upload/image", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: currentUrl }),
+        });
+      } catch (err) {
+        console.warn("Lỗi khi xóa ảnh:", err);
+      }
     }
   };
 
