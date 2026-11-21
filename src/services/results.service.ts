@@ -23,6 +23,7 @@ export interface AttemptDetailResult {
   examId?: string | null;
   examTitle?: string | null;
   examShareCode?: string | null;
+  showResultsMode?: string;
   isExamCreator?: boolean;
   score: number;
   totalQuestions: number;
@@ -115,17 +116,20 @@ export async function getAttemptDetails(
       ? Math.round((attempt.correctCount / attempt.totalQuestions) * 100)
       : 0;
 
+  const isScoreOnly =
+    attempt.exam?.showResultsMode === "SCORE_ONLY" && !isExamCreator;
+
   const answers: AttemptDetailAnswer[] = attempt.answers.map((a) => ({
     questionId: a.questionId,
     questionText: a.question.text,
     questionType: a.question.type,
     options: a.question.options as Array<{ id: string; text: string }>,
     selectedAnswer: a.selectedAnswer,
-    correctAnswer: a.question.correctAnswer,
+    correctAnswer: isScoreOnly ? "" : a.question.correctAnswer,
     isCorrect: a.isCorrect,
     points: a.question.points,
     earnedPoints: a.earnedPoints ?? 0,
-    explanation: a.question.explanation,
+    explanation: isScoreOnly ? null : a.question.explanation,
   }));
 
   return {
@@ -136,6 +140,7 @@ export async function getAttemptDetails(
     examId: attempt.examId,
     examTitle: attempt.exam?.title ?? null,
     examShareCode: attempt.exam?.shareCode ?? null,
+    showResultsMode: attempt.exam?.showResultsMode ?? "FULL",
     isExamCreator,
     score: attempt.score,
     totalQuestions: attempt.totalQuestions,

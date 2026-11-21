@@ -124,7 +124,10 @@ export async function submitQuiz(
     }
     const options = question.options as Array<{ id: string }>;
     if (
-      !Array.isArray(options) ||
+      question.type !== "SHORT_ANSWER" &&
+      question.type !== "TRUE_FALSE" &&
+      Array.isArray(options) &&
+      options.length > 0 &&
       !options.some((option) => option.id === s.selectedAnswer)
     ) {
       throw new BadRequestError("Đáp án đã chọn không thuộc câu hỏi.");

@@ -37,6 +37,7 @@ export async function POST(
       parsed.data.answers,
       parsed.data.startedAt ? new Date(parsed.data.startedAt) : undefined,
       parsed.data.guestName,
+      parsed.data.accessCode,
     );
 
     return NextResponse.json(
