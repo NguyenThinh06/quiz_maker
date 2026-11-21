@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST, DELETE } from "./route";
 import { auth } from "@/lib/auth/auth";
-import {
-  uploadImageToR2,
-  deleteImageFromR2,
-} from "@/lib/storage/r2";
+import { uploadImageToR2, deleteImageFromR2 } from "@/lib/storage/r2";
 
 vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/storage/r2", () => ({
