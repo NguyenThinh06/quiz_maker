@@ -16,6 +16,7 @@ import {
   Trophy,
   CheckCircle2,
   XCircle,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
   const [guestName, setGuestName] = React.useState<string>(
     user?.username || user?.name || "",
   );
+  const [accessCodeInput, setAccessCodeInput] = React.useState<string>("");
 
   // Exam phase
   const [isStarted, setIsStarted] = React.useState<boolean>(false);
@@ -88,8 +90,20 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
 
   // Initialize and shuffle questions upon starting
   const handleStartExam = () => {
+    if (exam.isActive === false) {
+      toast.error("Bài kiểm tra này hiện đang đóng nhận bài.");
+      return;
+    }
+
     if (!user && !guestName.trim()) {
       toast.error("Vui lòng nhập họ và tên của bạn trước khi làm bài!");
+      return;
+    }
+
+    if (exam.hasAccessCode && !accessCodeInput.trim()) {
+      toast.error(
+        "Bài thi yêu cầu mật mã truy cập. Vui lòng nhập mật mã bài thi!",
+      );
       return;
     }
 
@@ -196,6 +210,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
           answers: answerPayload,
           startedAt: startedAt.toISOString(),
           guestName: !user ? guestName.trim() || "Thí sinh tự do" : undefined,
+          accessCode: exam.hasAccessCode ? accessCodeInput.trim() : undefined,
         }),
       });
 
@@ -278,49 +293,110 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
             </div>
           </div>
 
-          {/* Guest Name Input */}
-          <div className="space-y-2 rounded-xl border-2 border-foreground bg-primary/10 p-4 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-            <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
-              <User className="h-4 w-4 text-primary" />
-              Họ và tên thí sinh làm bài
-            </label>
-            <Input
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Nhập họ và tên hoặc biệt danh của bạn..."
-              required
-              className="border-2 border-foreground bg-background font-bold text-sm sm:text-base py-5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-            />
-            <p className="text-[11px] text-muted-foreground font-medium">
-              {user
-                ? "Bạn đang đăng nhập. Tên của bạn sẽ được lưu tự động vào bảng xếp hạng."
-                : "Bạn đang tham gia dưới dạng Thí sinh tự do (không cần tạo tài khoản). Điểm và thứ hạng sẽ ghi nhận theo tên này."}
-            </p>
-          </div>
+          {/* User Status / Guest Name Input */}
+          {user ? (
+            <div className="flex items-center gap-3 rounded-xl border-2 border-foreground bg-primary/15 p-4 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary shadow-[1px_1px_0px_hsl(var(--shadow-color))]">
+                <User className="h-5 w-5 text-black" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-[11px] font-black uppercase text-muted-foreground block">
+                  Thí sinh làm bài
+                </span>
+                <span className="text-base font-black text-foreground truncate block">
+                  {user.name || user.username || user.email}
+                </span>
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  ✓ Đã đăng nhập • Điểm số sẽ lưu tự động vào tài khoản
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border-2 border-foreground bg-primary/10 p-4 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                <User className="h-4 w-4 text-primary" />
+                Họ và tên thí sinh làm bài
+              </label>
+              <Input
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="Nhập họ và tên hoặc biệt danh của bạn..."
+                required
+                className="border-2 border-foreground bg-background font-bold text-sm sm:text-base py-5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              />
+              <p className="text-[11px] text-muted-foreground font-medium">
+                Bạn đang tham gia dưới dạng Thí sinh tự do (không cần tạo tài
+                khoản). Điểm và thứ hạng sẽ ghi nhận theo tên này.
+              </p>
+            </div>
+          )}
+
+          {/* Access Code Input if required */}
+          {exam.hasAccessCode && (
+            <div className="space-y-2 rounded-xl border-2 border-foreground bg-amber-400/15 p-4 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+              <label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-amber-500" />
+                Mật mã bài kiểm tra
+              </label>
+              <Input
+                type="password"
+                value={accessCodeInput}
+                onChange={(e) => setAccessCodeInput(e.target.value)}
+                placeholder="Nhập mật mã do giáo viên cung cấp..."
+                required
+                className="border-2 border-foreground bg-background font-bold text-sm sm:text-base py-5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              />
+              <p className="text-[11px] text-muted-foreground font-medium">
+                Bài kiểm tra này yêu cầu mật mã truy cập để tham gia làm bài.
+              </p>
+            </div>
+          )}
+
+          {/* Closed Exam Notice */}
+          {exam.isActive === false && (
+            <div className="rounded-xl border-2 border-destructive bg-destructive/15 p-4 text-center space-y-1">
+              <span className="text-xs font-black uppercase text-destructive block">
+                ⛔ Bài kiểm tra đã đóng nhận bài
+              </span>
+              <p className="text-xs font-medium text-destructive">
+                Người ra đề đã tạm dừng nhận bài thi. Bạn không thể làm bài vào
+                thời điểm này.
+              </p>
+            </div>
+          )}
 
           {/* Actions: Start & Ranking */}
           <div className="space-y-3 pt-2">
             <Button
               type="button"
+              disabled={exam.isActive === false}
               onClick={handleStartExam}
-              className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-6 text-base"
+              className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 py-6 text-base disabled:opacity-50"
             >
               <Play className="mr-2 h-5 w-5 fill-current" />
-              Bắt đầu làm bài thi
+              {exam.isActive === false
+                ? "Bài thi đã đóng"
+                : "Bắt đầu làm bài thi"}
             </Button>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="flex-1 border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-              >
-                <Link href={`/exam/${exam.shareCode}/ranking`}>
-                  <Trophy className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
-                  Xem bảng xếp hạng
-                </Link>
-              </Button>
+              {exam.showRanking !== false ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                >
+                  <Link href={`/exam/${exam.shareCode}/ranking`}>
+                    <Trophy className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
+                    Xem bảng xếp hạng
+                  </Link>
+                </Button>
+              ) : (
+                <span className="text-xs font-bold text-muted-foreground italic">
+                  🔒 Bảng xếp hạng ẩn bởi người tạo đề
+                </span>
+              )}
 
               <Button
                 asChild
