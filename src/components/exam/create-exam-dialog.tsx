@@ -11,6 +11,9 @@ import {
   Play,
   Share2,
   Sparkles,
+  Lock,
+  Eye,
+  Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +57,13 @@ export function CreateExamDialog({
     React.useState<string>("15");
   const [shuffleQuestions, setShuffleQuestions] = React.useState<boolean>(true);
   const [shuffleOptions, setShuffleOptions] = React.useState<boolean>(false);
+  const [showResultsMode, setShowResultsMode] = React.useState<
+    "FULL" | "SCORE_ONLY"
+  >("FULL");
+  const [maxAttemptsPreset, setMaxAttemptsPreset] = React.useState<number>(0);
+  const [customMaxAttempts, setCustomMaxAttempts] = React.useState<string>("2");
+  const [accessCode, setAccessCode] = React.useState<string>("");
+  const [showRanking, setShowRanking] = React.useState<boolean>(true);
 
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
   const [errorMsg, setErrorMsg] = React.useState<string>("");
@@ -71,6 +81,16 @@ export function CreateExamDialog({
     if (isOpen) {
       setTitle(`Bài kiểm tra: ${libraryName}`);
       setQuestionCount(Math.min(10, Math.max(1, totalQuestions)));
+      setTimeLimitMinutes(15);
+      setIsCustomTime(false);
+      setCustomMinutesInput("15");
+      setShuffleQuestions(true);
+      setShuffleOptions(false);
+      setShowResultsMode("FULL");
+      setMaxAttemptsPreset(0);
+      setCustomMaxAttempts("2");
+      setAccessCode("");
+      setShowRanking(true);
       setCreatedExam(null);
       setErrorMsg("");
       setIsCopied(false);
@@ -89,6 +109,11 @@ export function CreateExamDialog({
       ? parseInt(customMinutesInput, 10) || 15
       : timeLimitMinutes;
 
+    const finalMaxAttempts =
+      maxAttemptsPreset === -1
+        ? parseInt(customMaxAttempts, 10) || 0
+        : maxAttemptsPreset;
+
     setIsSubmitting(true);
     setErrorMsg("");
 
@@ -103,6 +128,10 @@ export function CreateExamDialog({
           timeLimitMinutes: finalTime,
           shuffleQuestions,
           shuffleOptions,
+          showResultsMode,
+          maxAttempts: finalMaxAttempts,
+          accessCode: accessCode.trim() || undefined,
+          showRanking,
         }),
       });
 
@@ -150,7 +179,7 @@ export function CreateExamDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-xl border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] p-5 sm:p-7">
+      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-2xl max-h-[90vh] overflow-y-auto border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] p-5 sm:p-7">
         {!createdExam ? (
           <>
             <DialogHeader className="border-b-2 border-foreground/20 pb-4 text-left">
@@ -298,6 +327,133 @@ export function CreateExamDialog({
                     <span className="text-xs font-bold">phút</span>
                   </div>
                 )}
+              </div>
+
+              {/* Chế độ xem kết quả */}
+              <div className="space-y-2 border-t border-foreground/15 pt-3">
+                <Label className="text-xs font-black uppercase flex items-center gap-1.5">
+                  <Eye className="h-4 w-4 text-primary" />
+                  Chế độ xem kết quả sau khi nộp bài
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowResultsMode("FULL")}
+                    className={`p-2.5 rounded border-2 text-left transition-all cursor-pointer ${
+                      showResultsMode === "FULL"
+                        ? "border-foreground bg-primary/20 text-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        : "border-foreground/40 bg-muted/30 text-muted-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <span className="text-xs font-bold block text-foreground">
+                      🟢 Xem đầy đủ (Điểm + Đáp án)
+                    </span>
+                    <span className="text-[11px] block mt-0.5 leading-snug">
+                      Hiện điểm, đáp án đúng & lời giải chi tiết (ôn tập tự do).
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowResultsMode("SCORE_ONLY")}
+                    className={`p-2.5 rounded border-2 text-left transition-all cursor-pointer ${
+                      showResultsMode === "SCORE_ONLY"
+                        ? "border-foreground bg-primary/20 text-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        : "border-foreground/40 bg-muted/30 text-muted-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <span className="text-xs font-bold block text-foreground">
+                      🔒 Chỉ xem điểm số (Bảo mật)
+                    </span>
+                    <span className="text-[11px] block mt-0.5 leading-snug">
+                      Ẩn đáp án đúng và lời giải để chống học sinh chia sẻ đề.
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Giới hạn số lượt làm bài & Mật mã */}
+              <div className="space-y-3 border-t border-foreground/15 pt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-black uppercase flex items-center gap-1.5">
+                      <FileCheck className="h-4 w-4 text-primary" />
+                      Số lượt làm bài
+                    </Label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { label: "Vô hạn", val: 0 },
+                        { label: "1 lần", val: 1 },
+                        { label: "Tùy chỉnh", val: -1 },
+                      ].map((p) => {
+                        const isSel = maxAttemptsPreset === p.val;
+                        return (
+                          <button
+                            key={p.label}
+                            type="button"
+                            onClick={() => setMaxAttemptsPreset(p.val)}
+                            className={`p-1.5 rounded border-2 border-foreground text-xs font-bold transition-all cursor-pointer ${
+                              isSel
+                                ? "bg-primary text-black font-black shadow-[1px_1px_0px_hsl(var(--shadow-color))]"
+                                : "bg-muted text-foreground hover:bg-accent/40"
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {maxAttemptsPreset === -1 && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={100}
+                          value={customMaxAttempts}
+                          onChange={(e) => setCustomMaxAttempts(e.target.value)}
+                          className="w-20 h-7 border-2 border-foreground font-black text-center text-xs"
+                        />
+                        <span className="text-[11px] font-bold text-muted-foreground">
+                          lượt / thí sinh
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="accessCode"
+                      className="text-xs font-black uppercase flex items-center gap-1.5"
+                    >
+                      <Lock className="h-4 w-4 text-primary" />
+                      Mật mã bài thi (Tùy chọn)
+                    </Label>
+                    <Input
+                      id="accessCode"
+                      type="text"
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value)}
+                      placeholder="VD: TOAN12A1 (bỏ trống nếu tự do)"
+                      className="h-8 border-2 border-foreground text-xs font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* Bảng xếp hạng toggle */}
+                <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
+                  <input
+                    type="checkbox"
+                    checked={showRanking}
+                    onChange={(e) => setShowRanking(e.target.checked)}
+                    className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                    <span className="text-xs font-bold">
+                      Hiển thị Bảng xếp hạng công khai cho học sinh xem
+                    </span>
+                  </div>
+                </label>
               </div>
 
               {/* Tùy chọn xáo trộn */}

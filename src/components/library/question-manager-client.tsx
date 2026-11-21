@@ -912,6 +912,7 @@ export function QuestionManagerClient({
             exams={libraryExams}
             onOpenCreateExam={() => setIsCreateExamOpen(true)}
             onExamDeleted={() => fetchExams()}
+            onExamUpdated={() => fetchExams()}
           />
         </section>
       )}
