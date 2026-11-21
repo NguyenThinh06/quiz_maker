@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { ExamRankingResult } from "@/services/exam.service";
 import { AttemptDetailResult } from "@/services/results.service";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { toast } from "sonner";
 
 interface ExamRankingClientProps {
@@ -633,6 +634,16 @@ export function ExamRankingClient({
                           {ans.isCorrect ? "✓ Đúng" : "✗ Sai"}
                         </span>
                       </div>
+
+                      {ans.questionImageUrl && (
+                        <div className="my-1.5">
+                          <ImageLightbox
+                            src={ans.questionImageUrl}
+                            alt={ans.questionText}
+                            thumbnailClassName="max-h-40 w-auto object-contain"
+                          />
+                        </div>
+                      )}
 
                       {/* Options list */}
                       <div className="space-y-1.5 pt-1">

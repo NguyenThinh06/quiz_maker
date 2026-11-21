@@ -1,6 +1,11 @@
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 export { NotFoundError, ForbiddenError };
 import { prisma, Role } from "@/lib/db/prisma";
+import {
+  listR2Objects,
+  parseR2KeyFromUrl,
+  deleteImagesFromR2,
+} from "@/lib/storage/r2";
 
 export async function ensureAdmin(userId: string) {
   const user = await prisma.user.findUnique({
@@ -102,4 +107,60 @@ export async function updateUserRole(
       isBlocked: true,
     },
   });
+}
+
+/**
+ * Scans Cloudflare R2 and deletes images that are not referenced in any question
+ * and are older than 2 hours.
+ */
+export async function cleanupOrphanedImages(adminUserId: string) {
+  await ensureAdmin(adminUserId);
+
+  // 1. Get all objects in R2 under questions/
+  const r2Objects = await listR2Objects("questions/");
+
+  if (r2Objects.length === 0) {
+    return {
+      scannedCount: 0,
+      orphanedCount: 0,
+      deletedCount: 0,
+      freedBytes: 0,
+    };
+  }
+
+  // 2. Query all image URLs currently in use in questions table
+  const questions = await prisma.question.findMany({
+    where: { imageUrl: { not: null } },
+    select: { imageUrl: true },
+  });
+
+  const activeKeys = new Set(
+    questions
+      .map((q) => parseR2KeyFromUrl(q.imageUrl || ""))
+      .filter((k): k is string => Boolean(k)),
+  );
+
+  // 3. Find files on R2 that are not in activeKeys and older than 2 hours
+  const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000;
+  const orphanedObjects = r2Objects.filter((obj) => {
+    if (activeKeys.has(obj.key)) return false;
+    const modifiedTime = obj.lastModified ? obj.lastModified.getTime() : 0;
+    return modifiedTime < twoHoursAgo;
+  });
+
+  const orphanedKeys = orphanedObjects.map((o) => o.key);
+  const freedBytes = orphanedObjects.reduce(
+    (acc, cur) => acc + (cur.size || 0),
+    0,
+  );
+
+  // 4. Bulk delete orphaned objects from Cloudflare R2
+  const deletedCount = await deleteImagesFromR2(orphanedKeys);
+
+  return {
+    scannedCount: r2Objects.length,
+    orphanedCount: orphanedKeys.length,
+    deletedCount,
+    freedBytes,
+  };
 }
