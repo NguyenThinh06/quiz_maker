@@ -61,6 +61,7 @@ describe("quiz.service", () => {
         },
         attemptAnswer: {
           create: vi.fn().mockResolvedValue({ id: "ans-1" }),
+          createMany: vi.fn().mockResolvedValue({ count: 2 }),
         },
       };
       return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
@@ -140,6 +141,7 @@ describe("quiz.service", () => {
         },
         attemptAnswer: {
           create: vi.fn().mockResolvedValue({ id: "ans-1" }),
+          createMany: vi.fn().mockResolvedValue({ count: 2 }),
         },
       };
       return (cb as (tx: unknown) => Promise<unknown>)(mockTx);

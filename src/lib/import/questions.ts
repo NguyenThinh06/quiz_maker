@@ -15,39 +15,107 @@ export type ParsedQuestion = Omit<
 function normalizeQuestion(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
   const item = value as Record<string, unknown>;
-  const type = item.type ?? "MULTIPLE_CHOICE";
-  const answer = item.correctAnswer ?? item.answer ?? item.correct;
-  const normalizedAnswer =
-    type === "TRUE_FALSE" ? String(answer).toLowerCase() : answer;
-  const options =
-    type === "TRUE_FALSE"
-      ? [
-          { id: "true", text: "Đúng" },
-          { id: "false", text: "Sai" },
-        ]
-      : Array.isArray(item.options)
-        ? item.options.map((option, index) =>
-            typeof option === "string"
-              ? { id: String.fromCharCode(65 + index), text: option }
-              : option,
-          )
-        : item.options;
-  const matchingOption =
-    typeof normalizedAnswer === "string" && Array.isArray(options)
-      ? options.find(
-          (option: unknown) =>
-            option !== null &&
-            typeof option === "object" &&
-            "id" in option &&
-            typeof option.id === "string" &&
-            option.id.toLowerCase() === normalizedAnswer.toLowerCase(),
+  const rawType = String(item.type ?? "MULTIPLE_CHOICE").toUpperCase();
+  const type =
+    rawType === "SHORT_ANSWER" ||
+    rawType === "DIEN_DAP_AN" ||
+    rawType === "TRA_LOI_NGAN" ||
+    rawType === "FILL_IN"
+      ? "SHORT_ANSWER"
+      : rawType === "TRUE_FALSE"
+        ? "TRUE_FALSE"
+        : "MULTIPLE_CHOICE";
+
+  const answer = item.correctAnswer ?? item.answer ?? item.correct ?? "";
+  const points =
+    typeof item.points === "number" && item.points > 0
+      ? item.points
+      : typeof item.points === "string" && !isNaN(parseFloat(item.points))
+        ? parseFloat(item.points)
+        : 1.0;
+
+  let options: unknown;
+  let normalizedAnswer: unknown = answer;
+
+  if (type === "SHORT_ANSWER") {
+    options = [];
+    normalizedAnswer = String(answer).trim();
+  } else if (type === "TRUE_FALSE") {
+    const rawOptions = Array.isArray(item.options) ? item.options : [];
+    const lowerAns = String(answer).toLowerCase().trim();
+    const isSingleTrueFalse =
+      lowerAns === "true" ||
+      lowerAns === "false" ||
+      lowerAns === "đúng" ||
+      lowerAns === "sai";
+
+    // If sub-items are provided for THPT QG format (3-4 items, or 2 items with key-value answer)
+    if (
+      !isSingleTrueFalse &&
+      rawOptions.length >= 2 &&
+      rawOptions.length <= 4 &&
+      rawOptions.some(
+        (o) =>
+          typeof o === "object" &&
+          o &&
+          "id" in o &&
+          ["a", "b", "c", "d"].includes(String(o.id).toLowerCase()),
+      )
+    ) {
+      options = rawOptions;
+      normalizedAnswer = String(answer).trim();
+    } else if (
+      !isSingleTrueFalse &&
+      rawOptions.length === 4 &&
+      rawOptions.every((o) => typeof o === "string")
+    ) {
+      const letters = ["a", "b", "c", "d"];
+      options = rawOptions.map((opt, idx) => ({
+        id: letters[idx],
+        text: opt,
+      }));
+      normalizedAnswer = String(answer).trim();
+    } else {
+      // Legacy 2-item true/false
+      options = [
+        { id: "true", text: "Đúng" },
+        { id: "false", text: "Sai" },
+      ];
+      normalizedAnswer =
+        lowerAns === "false" || lowerAns === "sai" ? "false" : "true";
+    }
+  } else {
+    // MULTIPLE_CHOICE
+    options = Array.isArray(item.options)
+      ? item.options.map((option, index) =>
+          typeof option === "string"
+            ? { id: String.fromCharCode(65 + index), text: option }
+            : option,
         )
-      : undefined;
+      : item.options;
+
+    const matchingOption =
+      typeof answer === "string" && Array.isArray(options)
+        ? options.find(
+            (option: unknown) =>
+              option !== null &&
+              typeof option === "object" &&
+              "id" in option &&
+              typeof option.id === "string" &&
+              option.id.toLowerCase() === String(answer).toLowerCase(),
+          )
+        : undefined;
+    normalizedAnswer = matchingOption
+      ? (matchingOption as { id: string }).id
+      : answer;
+  }
+
   return {
     text: item.text ?? item.question ?? item.content,
     type,
     options,
-    correctAnswer: matchingOption?.id ?? normalizedAnswer,
+    correctAnswer: normalizedAnswer,
+    points,
     explanation: item.explanation,
   };
 }
@@ -68,8 +136,16 @@ export function validateQuestions(values: unknown): ParsedQuestion[] {
         `Câu ${index + 1}: ${parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ"}`,
       );
     }
-    const { text, type, options, correctAnswer, explanation } = parsed.data;
-    const question = { text, type, options, correctAnswer, explanation };
+    const { text, type, options, correctAnswer, points, explanation } =
+      parsed.data;
+    const question = {
+      text,
+      type,
+      options,
+      correctAnswer,
+      points,
+      explanation,
+    };
     return question;
   });
 }

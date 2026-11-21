@@ -1,0 +1,877 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Settings,
+  Save,
+  Edit3,
+  Check,
+  CheckCircle2,
+  FileQuestion,
+  Loader2,
+  Search,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { QuestionType } from "@prisma/client";
+import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
+import { toast } from "sonner";
+
+interface QuestionOption {
+  id: string;
+  text: string;
+}
+
+interface QuestionData {
+  id: string;
+  libraryId: string;
+  text: string;
+  type: QuestionType;
+  options: QuestionOption[] | unknown;
+  correctAnswer: string;
+  explanation: string | null;
+  points?: number;
+  orderIndex: number;
+}
+
+interface ExamPageData {
+  id: string;
+  shareCode: string;
+  title: string;
+  description: string | null;
+  questionCount: number;
+  questionIds: string[] | unknown;
+  timeLimitMinutes: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  showResultsMode: string;
+  maxAttempts: number | null;
+  accessCode: string | null;
+  showRanking: boolean;
+  allowRetake: boolean;
+  isActive: boolean;
+  library: {
+    id: string;
+    name: string;
+    topic: string | null;
+    questions: QuestionData[];
+  };
+}
+
+interface ExamQuestionsPageClientProps {
+  initialExam: ExamPageData;
+}
+
+export function ExamQuestionsPageClient({
+  initialExam,
+}: ExamQuestionsPageClientProps) {
+  const router = useRouter();
+  const [exam, setExam] = React.useState<ExamPageData>(initialExam);
+  const [selectedQuestionIds, setSelectedQuestionIds] = React.useState<
+    string[]
+  >(
+    Array.isArray(initialExam.questionIds)
+      ? (initialExam.questionIds as string[])
+      : initialExam.library.questions.map((q) => q.id),
+  );
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
+  const [search, setSearch] = React.useState("");
+  const [typeFilter, setTypeFilter] = React.useState<string>("all");
+
+  // Sub-dialog state for editing a single question
+  const [editingQuestion, setEditingQuestion] =
+    React.useState<QuestionData | null>(null);
+  const [isQuestionModalOpen, setIsQuestionModalOpen] = React.useState(false);
+  const [qText, setQText] = React.useState("");
+  const [qType, setQType] = React.useState<QuestionType>(
+    QuestionType.MULTIPLE_CHOICE,
+  );
+  const [qPoints, setQPoints] = React.useState<number>(1.0);
+  const [qShortAnswer, setQShortAnswer] = React.useState("");
+  const [qOptions, setQOptions] = React.useState<QuestionOption[]>([
+    { id: "A", text: "" },
+    { id: "B", text: "" },
+    { id: "C", text: "" },
+    { id: "D", text: "" },
+  ]);
+  const [qTfSubitems, setQTfSubitems] = React.useState<
+    Array<{ id: string; text: string; isTrue: boolean }>
+  >([
+    { id: "a", text: "", isTrue: true },
+    { id: "b", text: "", isTrue: false },
+    { id: "c", text: "", isTrue: true },
+    { id: "d", text: "", isTrue: false },
+  ]);
+  const [qCorrectAnswer, setQCorrectAnswer] = React.useState("A");
+  const [qExplanation, setQExplanation] = React.useState("");
+  const [isSavingQuestion, setIsSavingQuestion] = React.useState(false);
+  const [questionError, setQuestionError] = React.useState("");
+
+  // Filtered questions
+  const filteredQuestions = React.useMemo(() => {
+    return exam.library.questions.filter((q) => {
+      const matchSearch =
+        !search.trim() ||
+        q.text.toLowerCase().includes(search.toLowerCase()) ||
+        q.correctAnswer.toLowerCase().includes(search.toLowerCase());
+      const matchType = typeFilter === "all" || q.type === typeFilter;
+      return matchSearch && matchType;
+    });
+  }, [exam.library.questions, search, typeFilter]);
+
+  // Toggle selection
+  const handleToggleQuestion = (id: string) => {
+    setSelectedQuestionIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleSelectAll = () => {
+    setSelectedQuestionIds(exam.library.questions.map((q) => q.id));
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedQuestionIds([]);
+  };
+
+  // Open modal to edit question
+  const handleOpenEditQuestion = (q: QuestionData) => {
+    setEditingQuestion(q);
+    setQText(q.text);
+    setQType(q.type);
+    setQPoints(q.points ?? 1.0);
+    setQExplanation(q.explanation || "");
+    setQuestionError("");
+
+    if (q.type === QuestionType.SHORT_ANSWER) {
+      setQShortAnswer(q.correctAnswer || "");
+      setQOptions([]);
+    } else if (q.type === QuestionType.TRUE_FALSE) {
+      const tfMap = parseTrueFalseMap(q.correctAnswer || "");
+      const parsedOpts = Array.isArray(q.options)
+        ? (q.options as QuestionOption[])
+        : [];
+      if (parsedOpts.length >= 2) {
+        setQTfSubitems(
+          parsedOpts.map((opt) => ({
+            id: opt.id.toLowerCase(),
+            text: opt.text,
+            isTrue: tfMap[opt.id.toLowerCase()] ?? true,
+          })),
+        );
+      } else {
+        setQTfSubitems([
+          {
+            id: "a",
+            text: parsedOpts[0]?.text || "",
+            isTrue: tfMap["a"] ?? true,
+          },
+          {
+            id: "b",
+            text: parsedOpts[1]?.text || "",
+            isTrue: tfMap["b"] ?? false,
+          },
+          {
+            id: "c",
+            text: parsedOpts[2]?.text || "",
+            isTrue: tfMap["c"] ?? true,
+          },
+          {
+            id: "d",
+            text: parsedOpts[3]?.text || "",
+            isTrue: tfMap["d"] ?? false,
+          },
+        ]);
+      }
+    } else {
+      const parsedOptions = Array.isArray(q.options)
+        ? (q.options as QuestionOption[])
+        : [
+            { id: "A", text: "" },
+            { id: "B", text: "" },
+            { id: "C", text: "" },
+            { id: "D", text: "" },
+          ];
+      setQOptions(parsedOptions);
+      setQCorrectAnswer(q.correctAnswer || "A");
+    }
+
+    setIsQuestionModalOpen(true);
+  };
+
+  // Save single question
+  const handleSaveQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingQuestion) return;
+
+    if (!qText.trim()) {
+      setQuestionError("Nội dung câu hỏi không được để trống.");
+      return;
+    }
+
+    let payloadCorrectAnswer = qCorrectAnswer;
+    let payloadOptions: unknown = qOptions;
+
+    if (qType === QuestionType.SHORT_ANSWER) {
+      if (!qShortAnswer.trim()) {
+        setQuestionError("Vui lòng điền đáp án chuẩn.");
+        return;
+      }
+      payloadCorrectAnswer = qShortAnswer.trim();
+      payloadOptions = [];
+    } else if (qType === QuestionType.TRUE_FALSE) {
+      const hasEmptyText = qTfSubitems.some((item) => !item.text.trim());
+      if (hasEmptyText) {
+        setQuestionError("Vui lòng nhập nội dung cho tất cả các ý Đúng/Sai.");
+        return;
+      }
+      payloadOptions = qTfSubitems.map((item) => ({
+        id: item.id.toUpperCase(),
+        text: item.text.trim(),
+      }));
+      const tfMap: Record<string, boolean> = {};
+      qTfSubitems.forEach((item) => {
+        tfMap[item.id.toLowerCase()] = item.isTrue;
+      });
+      payloadCorrectAnswer = formatTrueFalseMap(tfMap);
+    } else {
+      const hasEmptyOption = qOptions.some((opt) => !opt.text.trim());
+      if (hasEmptyOption) {
+        setQuestionError("Vui lòng điền đầy đủ nội dung cho các lựa chọn.");
+        return;
+      }
+      payloadOptions = qOptions.map((opt) => ({
+        id: opt.id,
+        text: opt.text.trim(),
+      }));
+    }
+
+    setIsSavingQuestion(true);
+    setQuestionError("");
+
+    try {
+      const res = await fetch(`/api/questions/${editingQuestion.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: qText.trim(),
+          type: qType,
+          options: payloadOptions,
+          correctAnswer: payloadCorrectAnswer,
+          explanation: qExplanation.trim() || null,
+          points: qPoints,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Không thể cập nhật câu hỏi.");
+      }
+
+      const updatedQuestion: QuestionData = json.data;
+
+      // Update local state in exam
+      setExam((prev) => ({
+        ...prev,
+        library: {
+          ...prev.library,
+          questions: prev.library.questions.map((q) =>
+            q.id === updatedQuestion.id ? updatedQuestion : q,
+          ),
+        },
+      }));
+
+      toast.success("Đã cập nhật câu hỏi thành công!");
+      setIsQuestionModalOpen(false);
+      setEditingQuestion(null);
+    } catch (err: unknown) {
+      setQuestionError(
+        err instanceof Error ? err.message : "Đã có lỗi xảy ra khi cập nhật.",
+      );
+    } finally {
+      setIsSavingQuestion(false);
+    }
+  };
+
+  // Save selected questions to Exam
+  const handleSaveExamQuestions = async () => {
+    if (selectedQuestionIds.length === 0) {
+      toast.error("Bài kiểm tra phải có ít nhất 1 câu hỏi được chọn.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const res = await fetch(`/api/exams/${exam.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questionIds: selectedQuestionIds,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Không thể lưu câu hỏi bài kiểm tra.");
+      }
+
+      toast.success(
+        `Đã lưu bài kiểm tra với ${selectedQuestionIds.length} câu hỏi!`,
+      );
+      setExam((prev) => ({
+        ...prev,
+        questionCount: selectedQuestionIds.length,
+        questionIds: selectedQuestionIds,
+      }));
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Đã có lỗi xảy ra khi lưu.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto min-h-screen max-w-6xl px-4 sm:px-8 py-8 space-y-6">
+      {/* Top Header Bar */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b-3 border-foreground pb-5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-3">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+            >
+              <Link href="/dashboard">
+                <ArrowLeft className="mr-1.5 h-4 w-4" /> Về Dashboard
+              </Link>
+            </Button>
+            <Badge
+              variant="outline"
+              className="font-mono font-black text-xs border-2 border-foreground bg-muted"
+            >
+              Mã đề: #{exam.shareCode}
+            </Badge>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground pt-1">
+            {exam.title}
+          </h1>
+          <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+            Thư viện gốc: <strong>{exam.library.name}</strong> • Đang chọn:{" "}
+            <strong className="text-primary font-black">
+              {selectedQuestionIds.length}
+            </strong>{" "}
+            / {exam.library.questions.length} câu hỏi
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setIsSettingsOpen(true)}
+            className="border-2 border-foreground font-black uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+          >
+            <Settings className="mr-1.5 h-4 w-4 text-primary" /> Cài đặt bài thi
+          </Button>
+
+          <Button
+            type="button"
+            disabled={isSaving || selectedQuestionIds.length === 0}
+            onClick={handleSaveExamQuestions}
+            className="bg-primary text-black font-black uppercase text-xs border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Đang lưu...
+              </>
+            ) : (
+              <>
+                <Save className="mr-1.5 h-4 w-4" /> Lưu thay đổi đề thi
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Toolbar & Filter */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+        <div className="flex items-center gap-2 flex-1">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm kiếm câu hỏi theo nội dung, đáp án..."
+              className="pl-9 border-2 border-foreground text-xs font-bold h-9"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="h-9 px-2 rounded border-2 border-foreground bg-background text-xs font-bold"
+            >
+              <option value="all">Tất cả loại câu</option>
+              <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
+              <option value="TRUE_FALSE">Đúng / Sai</option>
+              <option value="SHORT_ANSWER">Điền đáp án</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleSelectAll}
+            className="h-9 border-2 border-foreground text-xs font-bold"
+          >
+            Chọn tất cả ({exam.library.questions.length})
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleDeselectAll}
+            className="h-9 border-2 border-foreground text-xs font-bold"
+          >
+            Bỏ chọn hết
+          </Button>
+        </div>
+      </div>
+
+      {/* Questions List */}
+      <div className="space-y-4">
+        {filteredQuestions.length === 0 ? (
+          <div className="p-12 text-center rounded-xl border-3 border-dashed border-foreground/40 bg-card">
+            <FileQuestion className="mx-auto h-12 w-12 text-muted-foreground mb-3" />
+            <h3 className="text-base font-black uppercase text-foreground">
+              Không tìm thấy câu hỏi nào
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.
+            </p>
+          </div>
+        ) : (
+          filteredQuestions.map((q, idx) => {
+            const isSelected = selectedQuestionIds.includes(q.id);
+            const points = q.points ?? 1.0;
+
+            return (
+              <div
+                key={q.id}
+                className={`p-5 rounded-xl border-3 transition-all ${
+                  isSelected
+                    ? "border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
+                    : "border-foreground/30 bg-muted/20 opacity-70"
+                }`}
+              >
+                {/* Header row */}
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleToggleQuestion(q.id)}
+                        className="h-5 w-5 rounded border-2 border-foreground accent-primary cursor-pointer"
+                      />
+                      <span className="font-mono font-black text-xs uppercase px-2 py-0.5 border-2 border-foreground bg-primary/20">
+                        #{idx + 1}
+                      </span>
+                    </label>
+
+                    <Badge
+                      variant="outline"
+                      className="border-2 border-foreground font-bold text-xs"
+                    >
+                      {q.type === QuestionType.SHORT_ANSWER
+                        ? "Điền đáp án"
+                        : q.type === QuestionType.TRUE_FALSE
+                          ? "Đúng / Sai"
+                          : "Trắc nghiệm"}
+                    </Badge>
+
+                    <Badge className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[1px_1px_0px_hsl(var(--shadow-color))]">
+                      {points} điểm
+                    </Badge>
+
+                    {isSelected && (
+                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <Check className="h-3.5 w-3.5" /> Có trong đề thi
+                      </span>
+                    )}
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleOpenEditQuestion(q)}
+                    className="bg-primary text-black font-black uppercase text-xs border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                  >
+                    <Edit3 className="mr-1 h-3.5 w-3.5" /> Sửa câu hỏi
+                  </Button>
+                </div>
+
+                {/* Question Text */}
+                <p
+                  onClick={() => handleOpenEditQuestion(q)}
+                  className="text-sm sm:text-base font-bold text-foreground mb-3 cursor-pointer hover:text-primary transition-colors"
+                  title="Bấm để chỉnh sửa câu hỏi này"
+                >
+                  {q.text}
+                </p>
+
+                {/* Options / Answer Preview */}
+                {q.type === QuestionType.SHORT_ANSWER ? (
+                  <div className="p-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Đáp án chuẩn: <strong>{q.correctAnswer}</strong>
+                  </div>
+                ) : q.type === QuestionType.TRUE_FALSE ? (
+                  <div className="space-y-1.5 p-3 rounded-lg border-2 border-foreground/20 bg-muted/30">
+                    <div className="text-xs font-black uppercase text-muted-foreground mb-1">
+                      Các mệnh đề (Đúng / Sai):
+                    </div>
+                    {Array.isArray(q.options) &&
+                      (q.options as QuestionOption[]).map((opt) => {
+                        const tfMap = parseTrueFalseMap(q.correctAnswer || "");
+                        const isTrue = tfMap[opt.id.toLowerCase()] ?? true;
+                        return (
+                          <div
+                            key={opt.id}
+                            className="flex items-center justify-between gap-2 text-xs font-medium"
+                          >
+                            <span>
+                              <strong>{opt.id}.</strong> {opt.text}
+                            </span>
+                            <Badge
+                              className={`text-[10px] font-black border ${
+                                isTrue
+                                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500"
+                                  : "bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500"
+                              }`}
+                            >
+                              {isTrue ? "ĐÚNG" : "SAI"}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {Array.isArray(q.options) &&
+                      (q.options as QuestionOption[]).map((opt) => {
+                        const isCorrect = opt.id === q.correctAnswer;
+                        return (
+                          <div
+                            key={opt.id}
+                            className={`p-2 rounded border-2 font-medium flex items-center gap-2 ${
+                              isCorrect
+                                ? "border-emerald-500 bg-emerald-500/15 text-foreground font-bold"
+                                : "border-foreground/20 bg-muted/20 text-foreground/80"
+                            }`}
+                          >
+                            <span
+                              className={`h-5 w-5 rounded flex items-center justify-center font-black text-[10px] shrink-0 border ${
+                                isCorrect
+                                  ? "bg-emerald-500 text-white border-emerald-600"
+                                  : "bg-muted border-foreground/40 text-foreground"
+                              }`}
+                            >
+                              {opt.id}
+                            </span>
+                            <span className="truncate">{opt.text}</span>
+                            {isCorrect && (
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 ml-auto shrink-0" />
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {/* Explanation */}
+                {q.explanation && (
+                  <div className="mt-3 p-2.5 rounded border border-foreground/20 bg-muted/40 text-xs italic text-muted-foreground">
+                    <strong className="not-italic font-bold text-foreground">
+                      💡 Lời giải / Giải thích:
+                    </strong>{" "}
+                    {q.explanation}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Floating Bottom Bar when there are unsaved changes */}
+      <div className="sticky bottom-4 z-30 flex items-center justify-between gap-4 p-4 rounded-xl border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))]">
+        <span className="text-xs sm:text-sm font-black uppercase text-foreground">
+          Đang chọn: {selectedQuestionIds.length} /{" "}
+          {exam.library.questions.length} câu hỏi
+        </span>
+        <Button
+          type="button"
+          disabled={isSaving || selectedQuestionIds.length === 0}
+          onClick={handleSaveExamQuestions}
+          className="bg-primary text-black font-black uppercase text-xs sm:text-sm border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Đang lưu...
+            </>
+          ) : (
+            <>
+              <Save className="mr-1.5 h-4 w-4" /> Lưu thay đổi bài kiểm tra
+            </>
+          )}
+        </Button>
+      </div>
+
+      {/* EDIT SETTINGS DIALOG (Tab 1) */}
+      <EditExamDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        examId={exam.id}
+        onExamUpdated={() => {
+          router.refresh();
+        }}
+      />
+
+      {/* SUB-MODAL: CHỈNH SỬA CÂU HỎI */}
+      <Dialog open={isQuestionModalOpen} onOpenChange={setIsQuestionModalOpen}>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+              <Edit3 className="h-5 w-5 text-primary" />
+              Chỉnh sửa câu hỏi
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold text-muted-foreground">
+              Thay đổi nội dung, phương án đáp án, điểm số và lời giải.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveQuestion} className="space-y-4 py-2">
+            {questionError && (
+              <div className="p-3 rounded border-2 border-destructive bg-destructive/15 text-xs font-bold text-destructive">
+                {questionError}
+              </div>
+            )}
+
+            {/* Loại câu & Điểm */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-black uppercase">
+                  Loại câu hỏi
+                </Label>
+                <select
+                  value={qType}
+                  onChange={(e) => setQType(e.target.value as QuestionType)}
+                  className="w-full h-9 rounded border-2 border-foreground bg-background px-3 font-bold text-xs"
+                >
+                  <option value={QuestionType.MULTIPLE_CHOICE}>
+                    Trắc nghiệm (4 lựa chọn)
+                  </option>
+                  <option value={QuestionType.TRUE_FALSE}>
+                    Đúng / Sai (4 ý nhỏ)
+                  </option>
+                  <option value={QuestionType.SHORT_ANSWER}>
+                    Điền đáp án ngắn
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-black uppercase">
+                  Điểm số câu này
+                </Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  max="10"
+                  value={qPoints}
+                  onChange={(e) =>
+                    setQPoints(parseFloat(e.target.value) || 1.0)
+                  }
+                  className="h-9 border-2 border-foreground font-black text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Nội dung câu hỏi */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-black uppercase">
+                Nội dung câu hỏi *
+              </Label>
+              <Textarea
+                value={qText}
+                onChange={(e) => setQText(e.target.value)}
+                rows={3}
+                required
+                className="border-2 border-foreground text-xs font-bold"
+              />
+            </div>
+
+            {/* Phương án đáp án */}
+            {qType === QuestionType.SHORT_ANSWER ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-black uppercase">
+                  Đáp án chuẩn (Chính xác) *
+                </Label>
+                <Input
+                  value={qShortAnswer}
+                  onChange={(e) => setQShortAnswer(e.target.value)}
+                  placeholder="Nhập đáp án chuẩn thí sinh cần điền..."
+                  required
+                  className="border-2 border-foreground text-xs font-bold"
+                />
+              </div>
+            ) : qType === QuestionType.TRUE_FALSE ? (
+              <div className="space-y-2">
+                <Label className="text-xs font-black uppercase">
+                  4 ý Đúng / Sai *
+                </Label>
+                {qTfSubitems.map((item, idx) => (
+                  <div key={item.id} className="flex items-center gap-2">
+                    <span className="font-mono font-black text-xs uppercase px-2 py-1 border border-foreground bg-muted shrink-0">
+                      Ý {item.id.toUpperCase()}
+                    </span>
+                    <Input
+                      value={item.text}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setQTfSubitems((prev) =>
+                          prev.map((sub, i) =>
+                            i === idx ? { ...sub, text: val } : sub,
+                          ),
+                        );
+                      }}
+                      placeholder={`Nội dung ý ${item.id.toUpperCase()}...`}
+                      className="border-2 border-foreground text-xs font-medium flex-1 h-8"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQTfSubitems((prev) =>
+                          prev.map((sub, i) =>
+                            i === idx ? { ...sub, isTrue: !sub.isTrue } : sub,
+                          ),
+                        );
+                      }}
+                      className={`px-2.5 py-1 rounded border-2 border-foreground text-xs font-black uppercase shrink-0 transition ${
+                        item.isTrue
+                          ? "bg-emerald-400 text-black"
+                          : "bg-rose-400 text-black"
+                      }`}
+                    >
+                      {item.isTrue ? "ĐÚNG" : "SAI"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label className="text-xs font-black uppercase">
+                  Các lựa chọn (Tích chọn đáp án đúng) *
+                </Label>
+                {qOptions.map((opt) => {
+                  const isChecked = qCorrectAnswer === opt.id;
+                  return (
+                    <div key={opt.id} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQCorrectAnswer(opt.id)}
+                        className={`h-8 w-8 rounded border-2 border-foreground flex items-center justify-center font-black text-xs uppercase shrink-0 transition ${
+                          isChecked
+                            ? "bg-primary text-black shadow-[1px_1px_0px_hsl(var(--shadow-color))]"
+                            : "bg-muted text-foreground hover:bg-accent/40"
+                        }`}
+                      >
+                        {opt.id}
+                      </button>
+                      <Input
+                        value={opt.text}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setQOptions((prev) =>
+                            prev.map((o) =>
+                              o.id === opt.id ? { ...o, text: val } : o,
+                            ),
+                          );
+                        }}
+                        placeholder={`Lựa chọn ${opt.id}...`}
+                        className={`border-2 border-foreground text-xs font-medium flex-1 h-8 ${
+                          isChecked ? "bg-primary/10" : ""
+                        }`}
+                      />
+                      {isChecked && (
+                        <Badge className="bg-primary text-black border border-foreground text-[10px] font-black shrink-0">
+                          ĐÚNG
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Lời giải chi tiết */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-black uppercase">
+                Lời giải chi tiết / Giải thích (Tùy chọn)
+              </Label>
+              <Textarea
+                value={qExplanation}
+                onChange={(e) => setQExplanation(e.target.value)}
+                placeholder="Giải thích vì sao đáp án đúng..."
+                rows={2}
+                className="border-2 border-foreground text-xs font-medium"
+              />
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-foreground/15">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsQuestionModalOpen(false)}
+                className="border-2 border-foreground font-bold text-xs"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSavingQuestion}
+                className="bg-primary text-black font-black uppercase text-xs border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                {isSavingQuestion ? "Đang lưu..." : "Xác nhận lưu câu hỏi"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

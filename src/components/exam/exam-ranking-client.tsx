@@ -123,8 +123,8 @@ export function ExamRankingClient({
           size="sm"
           className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
         >
-          <Link href={`/exam/${exam.shareCode}`}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Làm bài thi
+          <Link href="/">
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại trang chủ
           </Link>
         </Button>
 

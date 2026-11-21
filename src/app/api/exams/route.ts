@@ -2,7 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { apiErrorResponse } from "@/lib/http/api-error";
 import { createExamSchema } from "@/lib/validations/exam";
-import { createExam } from "@/services/exam.service";
+import { createExam, getExamsByUser } from "@/services/exam.service";
+
+export async function GET() {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập để xem danh sách bài kiểm tra." },
+        { status: 401 },
+      );
+    }
+
+    const exams = await getExamsByUser(session.user.id);
+    return NextResponse.json({ exams }, { status: 200 });
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {

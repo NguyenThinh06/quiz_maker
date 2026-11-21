@@ -51,7 +51,8 @@ export function evaluateRouteAccess(
     pathname.startsWith("/library") ||
     pathname.startsWith("/import") ||
     pathname.startsWith("/quiz") ||
-    pathname.startsWith("/settings");
+    pathname.startsWith("/settings") ||
+    pathname.endsWith("/edit");
 
   if (isProtectedRoute) {
     if (!isLoggedIn) {

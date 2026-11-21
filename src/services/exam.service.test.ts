@@ -4,6 +4,7 @@ import {
   getExamForTaking,
   submitExamAttempt,
   getExamRanking,
+  getExamsByUser,
 } from "./exam.service";
 import { prisma } from "@/lib/db/prisma";
 import { NotFoundError, ForbiddenError } from "@/lib/errors";
@@ -153,6 +154,7 @@ describe("exam.service", () => {
             },
             attemptAnswer: {
               create: vi.fn().mockResolvedValue({}),
+              createMany: vi.fn().mockResolvedValue({ count: 2 }),
             },
           };
           return (cb as (tx: unknown) => unknown)(mockTx);
@@ -223,6 +225,43 @@ describe("exam.service", () => {
       expect(rankingData.rankings[0].score).toBe(10);
       expect(rankingData.rankings[1].rank).toBe(2);
       expect(rankingData.rankings[1].participantName).toBe("Học sinh 2");
+    });
+  });
+
+  describe("getExamsByUser", () => {
+    it("returns list of exams created by the user across all libraries", async () => {
+      const mockExams = [
+        {
+          id: "exam-1",
+          libraryId: "lib-1",
+          creatorId: "user-1",
+          title: "Thi Giữa Kỳ",
+          questionCount: 15,
+          timeLimitMinutes: 30,
+          shareCode: "code123",
+          library: { id: "lib-1", name: "Toán 12", topic: "Hình học" },
+          _count: { attempts: 5 },
+        },
+      ];
+
+      vi.spyOn(prisma.exam, "findMany").mockResolvedValueOnce(
+        mockExams as never,
+      );
+
+      const result = await getExamsByUser("user-1");
+      expect(result).toEqual(mockExams);
+      expect(prisma.exam.findMany).toHaveBeenCalledWith({
+        where: { creatorId: "user-1" },
+        orderBy: { createdAt: "desc" },
+        include: {
+          library: {
+            select: { id: true, name: true, topic: true },
+          },
+          _count: {
+            select: { attempts: true },
+          },
+        },
+      });
     });
   });
 });

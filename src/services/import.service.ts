@@ -130,6 +130,7 @@ async function createLibraryWithQuestions(
       await tx.question.createMany({
         data: questions.map((question, orderIndex) => ({
           ...question,
+          points: question.points ?? 1.0,
           explanation: question.explanation ?? null,
           libraryId: library.id,
           orderIndex,
@@ -165,6 +166,7 @@ export async function importSourcesIntoLibrary(
       await tx.question.createMany({
         data: questions.map((question, index) => ({
           ...question,
+          points: question.points ?? 1.0,
           explanation: question.explanation ?? null,
           libraryId,
           orderIndex: start + index,

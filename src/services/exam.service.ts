@@ -1,8 +1,13 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
-import { CreateExamInput } from "@/lib/validations/exam";
+import {
+  CreateExamInput,
+  CreateExamPayload,
+  UpdateExamInput,
+} from "@/lib/validations/exam";
 import { QuizQuestionSafe } from "@/services/quiz.service";
+import { gradeQuestion } from "@/lib/quiz/scoring";
 
 const CODE_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
@@ -24,6 +29,12 @@ export interface ExamDetailSafe {
   timeLimitMinutes: number;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
+  showResultsMode?: string;
+  maxAttempts?: number | null;
+  hasAccessCode?: boolean;
+  showRanking?: boolean;
+  allowRetake?: boolean;
+  isActive?: boolean;
   library: {
     id: string;
     name: string;
@@ -59,6 +70,8 @@ export interface ExamRankingResult {
     description: string | null;
     questionCount: number;
     timeLimitMinutes: number;
+    showRanking?: boolean;
+    isActive?: boolean;
     libraryName: string;
     creatorName: string;
     creatorId: string;
@@ -74,7 +87,10 @@ export interface ExamRankingResult {
 /**
  * Creates an Exam from a Library with configured question count, time limit, and shuffle options.
  */
-export async function createExam(creatorId: string, input: CreateExamInput) {
+export async function createExam(
+  creatorId: string,
+  input: CreateExamInput | CreateExamPayload,
+) {
   const library = await prisma.library.findUnique({
     where: { id: input.libraryId },
     include: {
@@ -142,9 +158,14 @@ export async function createExam(creatorId: string, input: CreateExamInput) {
       description: input.description?.trim() || null,
       questionCount: selectedQuestionIds.length,
       questionIds: selectedQuestionIds,
-      timeLimitMinutes: input.timeLimitMinutes,
-      shuffleQuestions: input.shuffleQuestions,
-      shuffleOptions: input.shuffleOptions,
+      timeLimitMinutes: input.timeLimitMinutes ?? 15,
+      shuffleQuestions: input.shuffleQuestions ?? true,
+      shuffleOptions: input.shuffleOptions ?? false,
+      showResultsMode: input.showResultsMode ?? "FULL",
+      maxAttempts: input.maxAttempts ?? 0,
+      accessCode: input.accessCode?.trim() || null,
+      showRanking: input.showRanking ?? true,
+      allowRetake: input.allowRetake ?? true,
       shareCode,
       isActive: true,
     },
@@ -204,6 +225,7 @@ export async function getExamForTaking(
     text: q.text,
     type: q.type,
     options: q.options as Array<{ id: string; text: string }>,
+    points: q.points,
     orderIndex: q.orderIndex,
   }));
 
@@ -216,10 +238,143 @@ export async function getExamForTaking(
     timeLimitMinutes: exam.timeLimitMinutes,
     shuffleQuestions: exam.shuffleQuestions,
     shuffleOptions: exam.shuffleOptions,
+    showResultsMode: exam.showResultsMode,
+    maxAttempts: exam.maxAttempts,
+    hasAccessCode: Boolean(exam.accessCode),
+    showRanking: exam.showRanking,
+    allowRetake: exam.allowRetake,
+    isActive: exam.isActive,
     library: exam.library,
     creator: exam.creator,
     questions: safeQuestions,
   };
+}
+
+/**
+ * Gets exam details and all questions in its library for editing by creator.
+ * Accepts either examId or shareCode.
+ */
+export async function getExamForEditing(idOrCode: string, userId: string) {
+  const exam = await prisma.exam.findFirst({
+    where: {
+      OR: [{ id: idOrCode }, { shareCode: idOrCode }],
+    },
+    include: {
+      library: {
+        include: {
+          questions: {
+            orderBy: { orderIndex: "asc" },
+          },
+        },
+      },
+      _count: {
+        select: { attempts: true },
+      },
+    },
+  });
+
+  if (!exam) {
+    throw new NotFoundError("Bài kiểm tra không tồn tại.");
+  }
+
+  if (exam.creatorId !== userId) {
+    throw new ForbiddenError("Bạn không có quyền chỉnh sửa bài kiểm tra này.");
+  }
+
+  return exam;
+}
+
+export async function getExamByIdForEditing(examId: string, userId: string) {
+  return getExamForEditing(examId, userId);
+}
+
+/**
+ * Updates an existing exam (settings and question pool).
+ */
+export async function updateExam(
+  examId: string,
+  userId: string,
+  input: UpdateExamInput,
+) {
+  const exam = await prisma.exam.findUnique({
+    where: { id: examId },
+  });
+
+  if (!exam) {
+    throw new NotFoundError("Bài kiểm tra không tồn tại.");
+  }
+
+  if (exam.creatorId !== userId) {
+    throw new ForbiddenError("Bạn không có quyền chỉnh sửa bài kiểm tra này.");
+  }
+
+  let questionCount = exam.questionCount;
+  let finalQuestionIds = exam.questionIds;
+
+  if (input.questionIds && Array.isArray(input.questionIds)) {
+    const validQuestions = await prisma.question.findMany({
+      where: {
+        id: { in: input.questionIds },
+        libraryId: exam.libraryId,
+      },
+      select: { id: true },
+    });
+    finalQuestionIds = validQuestions.map((q) => q.id);
+    questionCount = validQuestions.length;
+  }
+
+  const updated = await prisma.exam.update({
+    where: { id: examId },
+    data: {
+      title: input.title !== undefined ? input.title.trim() : undefined,
+      description:
+        input.description !== undefined
+          ? input.description?.trim() || null
+          : undefined,
+      timeLimitMinutes: input.timeLimitMinutes,
+      shuffleQuestions: input.shuffleQuestions,
+      shuffleOptions: input.shuffleOptions,
+      showResultsMode: input.showResultsMode,
+      maxAttempts: input.maxAttempts,
+      accessCode:
+        input.accessCode !== undefined
+          ? input.accessCode?.trim() || null
+          : undefined,
+      showRanking: input.showRanking,
+      allowRetake: input.allowRetake,
+      isActive: input.isActive,
+      questionIds: finalQuestionIds ?? undefined,
+      questionCount,
+    },
+    include: {
+      library: {
+        select: { id: true, name: true, topic: true },
+      },
+      _count: {
+        select: { attempts: true },
+      },
+    },
+  });
+
+  return updated;
+}
+
+/**
+ * Lists all exams created by a specific user across all libraries.
+ */
+export async function getExamsByUser(userId: string) {
+  return prisma.exam.findMany({
+    where: { creatorId: userId },
+    orderBy: { createdAt: "desc" },
+    include: {
+      library: {
+        select: { id: true, name: true, topic: true },
+      },
+      _count: {
+        select: { attempts: true },
+      },
+    },
+  });
 }
 
 /**
@@ -285,6 +440,7 @@ export async function submitExamAttempt(
   submissions: Array<{ questionId: string; selectedAnswer: string }>,
   startedAt?: Date,
   guestName?: string,
+  accessCode?: string,
 ) {
   const exam = await prisma.exam.findUnique({
     where: { shareCode },
@@ -297,6 +453,43 @@ export async function submitExamAttempt(
     throw new NotFoundError(
       "Bài kiểm tra không tồn tại hoặc đã ngừng hoạt động.",
     );
+  }
+
+  if (exam.accessCode && exam.accessCode.trim()) {
+    if (
+      !accessCode ||
+      accessCode.trim().toLowerCase() !== exam.accessCode.trim().toLowerCase()
+    ) {
+      throw new BadRequestError("Mật mã truy cập bài thi không chính xác.");
+    }
+  }
+
+  if (userId && exam.allowRetake === false) {
+    const priorAttemptsCount = await prisma.attempt.count({
+      where: {
+        examId: exam.id,
+        userId,
+      },
+    });
+    if (priorAttemptsCount >= 1) {
+      throw new BadRequestError(
+        "Người tạo đề đã tắt quyền làm lại cho bài kiểm tra này.",
+      );
+    }
+  }
+
+  if (userId && exam.maxAttempts && exam.maxAttempts > 0) {
+    const priorAttemptsCount = await prisma.attempt.count({
+      where: {
+        examId: exam.id,
+        userId,
+      },
+    });
+    if (priorAttemptsCount >= exam.maxAttempts) {
+      throw new BadRequestError(
+        `Bạn đã sử dụng hết số lượt làm bài cho phép (${exam.maxAttempts} lượt) của bài kiểm tra này.`,
+      );
+    }
   }
 
   const questionIds = Array.isArray(exam.questionIds)
@@ -330,7 +523,10 @@ export async function submitExamAttempt(
     }
     const options = question.options as Array<{ id: string }>;
     if (
-      !Array.isArray(options) ||
+      question.type !== "SHORT_ANSWER" &&
+      question.type !== "TRUE_FALSE" &&
+      Array.isArray(options) &&
+      options.length > 0 &&
       !options.some((option) => option.id === s.selectedAnswer)
     ) {
       throw new BadRequestError("Đáp án đã chọn không thuộc câu hỏi.");
@@ -339,60 +535,94 @@ export async function submitExamAttempt(
   }
 
   let correctCount = 0;
+  let totalEarnedPoints = 0;
+  let totalMaxPoints = 0;
   const answerRecords: Array<{
     questionId: string;
     selectedAnswer: string;
     isCorrect: boolean;
+    earnedPoints: number;
   }> = [];
 
   for (const q of questions) {
     const userSelected = submissionMap.get(q.id) || "";
-    const isCorrect =
-      userSelected.trim().toLowerCase() ===
-      q.correctAnswer.trim().toLowerCase();
+    const qPoints = q.points ?? 1.0;
+    totalMaxPoints += qPoints;
+    const optionsCount = Array.isArray(q.options) ? q.options.length : 0;
 
-    if (isCorrect) {
+    const grade = gradeQuestion(
+      q.type,
+      q.correctAnswer,
+      userSelected,
+      qPoints,
+      optionsCount,
+    );
+    totalEarnedPoints += grade.earnedPoints;
+
+    if (grade.isCorrect) {
       correctCount++;
     }
 
     answerRecords.push({
       questionId: q.id,
       selectedAnswer: userSelected,
-      isCorrect,
+      isCorrect: grade.isCorrect,
+      earnedPoints: grade.earnedPoints,
     });
   }
 
-  const score = Math.round((correctCount / totalQuestions) * 10 * 10) / 10;
+  const score =
+    totalMaxPoints > 0
+      ? Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10
+      : 0;
   const completedAt = new Date();
 
-  const attempt = await prisma.$transaction(async (tx) => {
-    const createdAttempt = await tx.attempt.create({
-      data: {
-        userId: userId || null,
-        guestName: !userId ? guestName?.trim() || "Thí sinh tự do" : null,
-        libraryId: exam.libraryId,
-        examId: exam.id,
-        score,
-        totalQuestions,
-        correctCount,
-        startedAt: startedAt || new Date(),
-        completedAt,
-      },
-    });
-
-    for (const record of answerRecords) {
-      await tx.attemptAnswer.create({
+  const attempt = await prisma.$transaction(
+    async (tx) => {
+      const createdAttempt = await tx.attempt.create({
         data: {
-          attemptId: createdAttempt.id,
-          questionId: record.questionId,
-          selectedAnswer: record.selectedAnswer,
-          isCorrect: record.isCorrect,
+          userId: userId || null,
+          guestName: !userId ? guestName?.trim() || "Thí sinh tự do" : null,
+          libraryId: exam.libraryId,
+          examId: exam.id,
+          score,
+          totalQuestions,
+          correctCount,
+          startedAt: startedAt || new Date(),
+          completedAt,
         },
       });
-    }
 
-    return createdAttempt;
-  });
+      if (answerRecords.length > 0) {
+        if (typeof tx.attemptAnswer.createMany === "function") {
+          await tx.attemptAnswer.createMany({
+            data: answerRecords.map((record) => ({
+              attemptId: createdAttempt.id,
+              questionId: record.questionId,
+              selectedAnswer: record.selectedAnswer,
+              isCorrect: record.isCorrect,
+              earnedPoints: record.earnedPoints,
+            })),
+          });
+        } else {
+          for (const record of answerRecords) {
+            await tx.attemptAnswer.create({
+              data: {
+                attemptId: createdAttempt.id,
+                questionId: record.questionId,
+                selectedAnswer: record.selectedAnswer,
+                isCorrect: record.isCorrect,
+                earnedPoints: record.earnedPoints,
+              },
+            });
+          }
+        }
+      }
+
+      return createdAttempt;
+    },
+    { timeout: 15000, maxWait: 5000 },
+  );
 
   return {
     attemptId: attempt.id,
@@ -500,6 +730,8 @@ export async function getExamRanking(
       description: exam.description,
       questionCount: exam.questionCount,
       timeLimitMinutes: exam.timeLimitMinutes,
+      showRanking: exam.showRanking,
+      isActive: exam.isActive,
       libraryName: exam.library.name,
       creatorName: exam.creator.username || exam.creator.name || "Giáo viên",
       creatorId: exam.creatorId,

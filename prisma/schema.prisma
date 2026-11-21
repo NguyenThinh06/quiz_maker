@@ -95,6 +95,7 @@ model Library {
   topic       String?
   description String?  @db.Text
   isPublic    Boolean  @default(false) @map("is_public")
+  shareCode   String?  @unique @map("share_code")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -106,6 +107,7 @@ model Library {
 
   @@index([userId])
   @@index([isPublic])
+  @@index([shareCode])
   @@map("libraries")
 }
 
@@ -123,6 +125,11 @@ model Exam {
   timeLimitMinutes Int       @default(15) @map("time_limit_minutes")
   shuffleQuestions Boolean   @default(true) @map("shuffle_questions")
   shuffleOptions   Boolean   @default(false) @map("shuffle_options")
+  showResultsMode  String    @default("FULL") @map("show_results_mode")
+  maxAttempts      Int?      @default(0) @map("max_attempts")
+  accessCode       String?   @map("access_code")
+  showRanking      Boolean   @default(true) @map("show_ranking")
+  allowRetake      Boolean   @default(true) @map("allow_retake")
   shareCode        String    @unique @map("share_code")
   isActive         Boolean   @default(true) @map("is_active")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -176,6 +183,7 @@ model Source {
 enum QuestionType {
   MULTIPLE_CHOICE
   TRUE_FALSE
+  SHORT_ANSWER
 }
 
 model Question {
@@ -185,6 +193,7 @@ model Question {
   type          QuestionType @default(MULTIPLE_CHOICE)
   options       Json
   correctAnswer String       @map("correct_answer")
+  points        Float        @default(1.0)
   explanation   String?      @db.Text
   orderIndex    Int          @default(0) @map("order_index")
   createdAt     DateTime     @default(now()) @map("created_at")
@@ -234,6 +243,7 @@ model AttemptAnswer {
   questionId     String   @map("question_id")
   selectedAnswer String   @map("selected_answer")
   isCorrect      Boolean  @map("is_correct")
+  earnedPoints   Float?   @default(0) @map("earned_points")
   createdAt      DateTime @default(now()) @map("created_at")
 
   attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
