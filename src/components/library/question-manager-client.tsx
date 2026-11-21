@@ -40,6 +40,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { QuestionType } from "@prisma/client";
+import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 
 export interface QuestionOptionItem {
   id: string;
@@ -54,6 +55,7 @@ export interface QuestionItem {
   options: QuestionOptionItem[] | unknown;
   correctAnswer: string;
   explanation: string | null;
+  points?: number;
   orderIndex: number;
   createdAt: Date | string;
   updatedAt: Date | string;
@@ -171,6 +173,17 @@ export function QuestionManagerClient({
   const [questionType, setQuestionType] = React.useState<QuestionType>(
     QuestionType.MULTIPLE_CHOICE,
   );
+  const [points, setPoints] = React.useState<number>(1.0);
+  const [shortAnswerCorrect, setShortAnswerCorrect] =
+    React.useState<string>("");
+  const [tfSubitems, setTfSubitems] = React.useState<
+    Array<{ id: string; text: string; isTrue: boolean }>
+  >([
+    { id: "a", text: "", isTrue: true },
+    { id: "b", text: "", isTrue: false },
+    { id: "c", text: "", isTrue: true },
+    { id: "d", text: "", isTrue: false },
+  ]);
   const [options, setOptions] = React.useState<QuestionOptionItem[]>([
     { id: "A", text: "" },
     { id: "B", text: "" },
@@ -261,6 +274,7 @@ export function QuestionManagerClient({
     setEditingQuestion(null);
     setQuestionText("");
     setQuestionType(QuestionType.MULTIPLE_CHOICE);
+    setPoints(1.0);
     setOptions([
       { id: "A", text: "" },
       { id: "B", text: "" },
@@ -268,6 +282,13 @@ export function QuestionManagerClient({
       { id: "D", text: "" },
     ]);
     setCorrectAnswer("A");
+    setShortAnswerCorrect("");
+    setTfSubitems([
+      { id: "a", text: "", isTrue: true },
+      { id: "b", text: "", isTrue: false },
+      { id: "c", text: "", isTrue: true },
+      { id: "d", text: "", isTrue: false },
+    ]);
     setExplanation("");
     setErrorMessage("");
     setIsOpenModal(true);
@@ -277,16 +298,50 @@ export function QuestionManagerClient({
     setEditingQuestion(q);
     setQuestionText(q.text);
     setQuestionType(q.type);
+    setPoints(q.points ?? 1.0);
 
-    if (q.type === QuestionType.TRUE_FALSE) {
-      const lower = (q.correctAnswer || "true").toLowerCase();
-      setCorrectAnswer(
-        lower.includes("f") || lower === "sai" ? "false" : "true",
-      );
-      setOptions([
-        { id: "true", text: "Đúng" },
-        { id: "false", text: "Sai" },
-      ]);
+    if (q.type === QuestionType.SHORT_ANSWER) {
+      setShortAnswerCorrect(q.correctAnswer || "");
+      setOptions([]);
+    } else if (q.type === QuestionType.TRUE_FALSE) {
+      const tfMap = parseTrueFalseMap(q.correctAnswer || "");
+      const parsedOpts = Array.isArray(q.options)
+        ? (q.options as QuestionOptionItem[])
+        : [];
+      if (parsedOpts.length >= 2 && parsedOpts[0].id.length === 1) {
+        // Multi-subitems (a, b, c, d)
+        setTfSubitems(
+          parsedOpts.map((opt) => ({
+            id: opt.id.toLowerCase(),
+            text: opt.text,
+            isTrue: tfMap[opt.id.toLowerCase()] ?? true,
+          })),
+        );
+      } else {
+        // Fallback to standard 4 subitems
+        setTfSubitems([
+          {
+            id: "a",
+            text: parsedOpts[0]?.text || "",
+            isTrue: tfMap["a"] ?? true,
+          },
+          {
+            id: "b",
+            text: parsedOpts[1]?.text || "",
+            isTrue: tfMap["b"] ?? false,
+          },
+          {
+            id: "c",
+            text: parsedOpts[2]?.text || "",
+            isTrue: tfMap["c"] ?? true,
+          },
+          {
+            id: "d",
+            text: parsedOpts[3]?.text || "",
+            isTrue: tfMap["d"] ?? false,
+          },
+        ]);
+      }
     } else {
       const parsedOptions = Array.isArray(q.options)
         ? (q.options as QuestionOptionItem[])
@@ -302,20 +357,25 @@ export function QuestionManagerClient({
 
   const handleTypeChange = (newType: QuestionType) => {
     setQuestionType(newType);
-    if (newType === QuestionType.TRUE_FALSE) {
-      setOptions([
-        { id: "true", text: "Đúng" },
-        { id: "false", text: "Sai" },
-      ]);
-      setCorrectAnswer("true");
-    } else {
-      setOptions([
-        { id: "A", text: "" },
-        { id: "B", text: "" },
-        { id: "C", text: "" },
-        { id: "D", text: "" },
-      ]);
-      setCorrectAnswer("A");
+    if (newType === QuestionType.MULTIPLE_CHOICE) {
+      if (options.length === 0) {
+        setOptions([
+          { id: "A", text: "" },
+          { id: "B", text: "" },
+          { id: "C", text: "" },
+          { id: "D", text: "" },
+        ]);
+      }
+      if (!correctAnswer) setCorrectAnswer("A");
+    } else if (newType === QuestionType.TRUE_FALSE) {
+      if (tfSubitems.length === 0) {
+        setTfSubitems([
+          { id: "a", text: "", isTrue: true },
+          { id: "b", text: "", isTrue: false },
+          { id: "c", text: "", isTrue: true },
+          { id: "d", text: "", isTrue: false },
+        ]);
+      }
     }
   };
 
@@ -350,17 +410,53 @@ export function QuestionManagerClient({
       return;
     }
 
-    // Verify option texts
-    for (const opt of options) {
-      if (!opt.text.trim()) {
-        setErrorMessage(`Lựa chọn (${opt.id}) không được để trống`);
+    let finalOptions: QuestionOptionItem[] = [];
+    let finalCorrectAnswer = "";
+
+    if (questionType === QuestionType.SHORT_ANSWER) {
+      if (!shortAnswerCorrect.trim()) {
+        setErrorMessage("Vui lòng nhập đáp án đúng cho câu hỏi điền từ/số");
         return;
       }
-    }
+      finalOptions = [];
+      finalCorrectAnswer = shortAnswerCorrect.trim();
+    } else if (questionType === QuestionType.TRUE_FALSE) {
+      for (const sub of tfSubitems) {
+        if (!sub.text.trim()) {
+          setErrorMessage(
+            `Nội dung nhận định ý (${sub.id.toUpperCase()}) không được để trống`,
+          );
+          return;
+        }
+      }
+      finalOptions = tfSubitems.map((s) => ({
+        id: s.id,
+        text: s.text.trim(),
+      }));
+      finalCorrectAnswer = formatTrueFalseMap(
+        tfSubitems.reduce(
+          (acc, cur) => {
+            acc[cur.id] = cur.isTrue;
+            return acc;
+          },
+          {} as Record<string, boolean>,
+        ),
+      );
+    } else {
+      // MULTIPLE_CHOICE
+      for (const opt of options) {
+        if (!opt.text.trim()) {
+          setErrorMessage(`Lựa chọn (${opt.id}) không được để trống`);
+          return;
+        }
+      }
 
-    if (!correctAnswer) {
-      setErrorMessage("Vui lòng chọn đáp án đúng");
-      return;
+      if (!correctAnswer) {
+        setErrorMessage("Vui lòng chọn đáp án đúng");
+        return;
+      }
+      finalOptions = options;
+      finalCorrectAnswer = correctAnswer;
     }
 
     setIsSubmitting(true);
@@ -369,8 +465,9 @@ export function QuestionManagerClient({
     const payload = {
       text: questionText,
       type: questionType,
-      options,
-      correctAnswer,
+      options: finalOptions,
+      correctAnswer: finalCorrectAnswer,
+      points: Number(points) > 0 ? Number(points) : 1.0,
       explanation: explanation.trim() || undefined,
     };
 
@@ -619,6 +716,10 @@ export function QuestionManagerClient({
                 const opts = Array.isArray(q.options)
                   ? (q.options as QuestionOptionItem[])
                   : [];
+                const tfMap =
+                  q.type === QuestionType.TRUE_FALSE
+                    ? parseTrueFalseMap(q.correctAnswer)
+                    : {};
 
                 return (
                   <Card
@@ -627,17 +728,33 @@ export function QuestionManagerClient({
                   >
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
                             variant="outline"
                             className="border-2 border-foreground font-black"
                           >
                             Câu {index + 1}
                           </Badge>
-                          <Badge className="bg-info text-black border-2 border-foreground font-bold">
-                            {q.type === QuestionType.MULTIPLE_CHOICE
-                              ? "Trắc nghiệm"
-                              : "Đúng / Sai"}
+                          <Badge
+                            className={`border-2 border-foreground font-bold ${
+                              q.type === QuestionType.SHORT_ANSWER
+                                ? "bg-amber-300 text-black"
+                                : q.type === QuestionType.TRUE_FALSE
+                                  ? "bg-purple-300 text-black"
+                                  : "bg-info text-black"
+                            }`}
+                          >
+                            {q.type === QuestionType.SHORT_ANSWER
+                              ? "Điền đáp án ngắn"
+                              : q.type === QuestionType.TRUE_FALSE
+                                ? "Đúng / Sai (4 ý chuẩn THPT)"
+                                : "Trắc nghiệm"}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="border-2 border-foreground bg-primary/20 font-black text-foreground"
+                          >
+                            {q.points ?? 1.0} điểm
                           </Badge>
                         </div>
 
@@ -669,38 +786,84 @@ export function QuestionManagerClient({
                     </CardHeader>
 
                     <CardContent className="pt-2">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {opts.map((opt) => {
-                          const isCorrect = opt.id === q.correctAnswer;
-                          const isTrueFalse =
-                            q.type === QuestionType.TRUE_FALSE;
-                          const badgeLabel = isTrueFalse
-                            ? opt.id.toLowerCase() === "true"
-                              ? "Đ"
-                              : "S"
-                            : opt.id.toUpperCase();
-                          return (
-                            <div
-                              key={opt.id}
-                              className={`flex items-center justify-between rounded border-2 border-foreground p-3 font-medium transition ${
-                                isCorrect
-                                  ? "bg-success/20 border-foreground font-bold"
-                                  : "bg-card hover:bg-muted"
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
-                                  {badgeLabel}
-                                </span>
-                                <span>{opt.text}</span>
+                      {q.type === QuestionType.SHORT_ANSWER ? (
+                        <div className="rounded-lg border-2 border-foreground bg-primary/10 p-3.5 space-y-2">
+                          <span className="text-xs font-black uppercase text-foreground/80 block">
+                            Đáp án đúng chuẩn:
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {q.correctAnswer.split("|").map((ans, i) => (
+                              <Badge
+                                key={i}
+                                className="bg-primary text-black border-2 border-foreground font-mono font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                              >
+                                {ans.trim()}
+                              </Badge>
+                            ))}
+                          </div>
+                          {q.correctAnswer.includes("|") && (
+                            <p className="text-[11px] text-muted-foreground font-medium">
+                              (Chấp nhận bất kỳ biến thể nào ở trên)
+                            </p>
+                          )}
+                        </div>
+                      ) : q.type === QuestionType.TRUE_FALSE ? (
+                        <div className="space-y-2">
+                          {opts.map((opt) => {
+                            const isTrue = tfMap[opt.id.toLowerCase()] ?? false;
+                            return (
+                              <div
+                                key={opt.id}
+                                className="flex items-center justify-between gap-3 rounded-lg border-2 border-foreground bg-card p-3 font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                              >
+                                <div className="flex items-center gap-2 flex-1">
+                                  <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground font-black text-background text-xs uppercase shrink-0">
+                                    {opt.id}
+                                  </span>
+                                  <span className="text-sm font-semibold">
+                                    {opt.text}
+                                  </span>
+                                </div>
+                                <Badge
+                                  className={`border-2 border-foreground font-black uppercase text-xs shrink-0 ${
+                                    isTrue
+                                      ? "bg-emerald-400 text-black"
+                                      : "bg-rose-400 text-white"
+                                  }`}
+                                >
+                                  {isTrue ? "Đúng" : "Sai"}
+                                </Badge>
                               </div>
-                              {isCorrect && (
-                                <CheckCircle2 className="h-5 w-5 text-foreground shrink-0" />
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {opts.map((opt) => {
+                            const isCorrect = opt.id === q.correctAnswer;
+                            return (
+                              <div
+                                key={opt.id}
+                                className={`flex items-center justify-between rounded border-2 border-foreground p-3 font-medium transition ${
+                                  isCorrect
+                                    ? "bg-success/20 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                                    : "bg-card hover:bg-muted"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
+                                    {opt.id.toUpperCase()}
+                                  </span>
+                                  <span>{opt.text}</span>
+                                </div>
+                                {isCorrect && (
+                                  <CheckCircle2 className="h-5 w-5 text-foreground shrink-0" />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
 
                       {q.explanation && (
                         <div className="mt-4 flex items-start gap-2 rounded border-2 border-foreground bg-accent/20 p-3 text-sm text-foreground">
@@ -777,9 +940,9 @@ export function QuestionManagerClient({
               {/* Type selector */}
               <div>
                 <Label className="text-xs font-bold uppercase tracking-wider">
-                  Loại câu hỏi
+                  Loại câu hỏi *
                 </Label>
-                <div className="mt-2 flex gap-4">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     type="button"
                     variant={
@@ -790,9 +953,9 @@ export function QuestionManagerClient({
                     onClick={() =>
                       handleTypeChange(QuestionType.MULTIPLE_CHOICE)
                     }
-                    className="border-2 border-foreground font-bold"
+                    className="border-2 border-foreground font-bold text-xs sm:text-sm"
                   >
-                    Nhiều lựa chọn (Trắc nghiệm)
+                    Trắc nghiệm (4 lựa chọn)
                   </Button>
                   <Button
                     type="button"
@@ -802,11 +965,72 @@ export function QuestionManagerClient({
                         : "outline"
                     }
                     onClick={() => handleTypeChange(QuestionType.TRUE_FALSE)}
-                    className="border-2 border-foreground font-bold"
+                    className="border-2 border-foreground font-bold text-xs sm:text-sm"
                   >
-                    Đúng / Sai
+                    Đúng / Sai (4 ý chuẩn THPT)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={
+                      questionType === QuestionType.SHORT_ANSWER
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => handleTypeChange(QuestionType.SHORT_ANSWER)}
+                    className="border-2 border-foreground font-bold text-xs sm:text-sm"
+                  >
+                    Điền đáp án ngắn
                   </Button>
                 </div>
+              </div>
+
+              {/* Points per question */}
+              <div className="rounded-lg border-2 border-foreground bg-muted/40 p-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-black uppercase tracking-wider">
+                    Điểm số của câu hỏi *
+                  </Label>
+                  <span className="text-[11px] font-bold text-primary bg-primary/20 px-2 py-0.5 border border-foreground rounded">
+                    Barem chấm chuẩn THPT Quốc Gia
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[0.25, 0.5, 1.0, 2.0].map((preset) => (
+                    <Button
+                      key={preset}
+                      type="button"
+                      size="sm"
+                      variant={points === preset ? "default" : "outline"}
+                      onClick={() => setPoints(preset)}
+                      className="h-8 border-2 border-foreground font-bold text-xs"
+                    >
+                      {preset} điểm
+                    </Button>
+                  ))}
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <Input
+                      type="number"
+                      step="0.05"
+                      min="0.1"
+                      max="100"
+                      value={points}
+                      onChange={(e) =>
+                        setPoints(parseFloat(e.target.value) || 0)
+                      }
+                      className="h-8 w-24 border-2 border-foreground text-xs font-bold bg-background"
+                    />
+                    <span className="text-xs font-bold text-foreground">
+                      điểm
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground font-medium">
+                  {questionType === QuestionType.TRUE_FALSE
+                    ? "💡 Barem Đúng/Sai 4 ý BGD&ĐT: 1 ý đúng = 10% điểm (0.1đ), 2 ý = 25% (0.25đ), 3 ý = 50% (0.5đ), 4 ý = 100% điểm câu."
+                    : questionType === QuestionType.SHORT_ANSWER
+                      ? "💡 Điền đáp án: Thí sinh điền đúng chính xác sẽ nhận trọn vẹn điểm câu (hỗ trợ nhiều biến thể cách nhau bằng '|')."
+                      : "💡 Trắc nghiệm 4 lựa chọn: Chọn đáp án đúng duy nhất nhận trọn vẹn điểm câu."}
+                </p>
               </div>
 
               {/* Question Text */}
@@ -824,14 +1048,114 @@ export function QuestionManagerClient({
                 />
               </div>
 
-              {/* Options */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold uppercase tracking-wider">
-                    Các lựa chọn &amp; Đáp án đúng *
+              {/* Dynamic Answer Section based on Question Type */}
+              {questionType === QuestionType.SHORT_ANSWER ? (
+                <div className="space-y-2 rounded-lg border-2 border-foreground bg-primary/10 p-3.5">
+                  <Label className="text-xs font-black uppercase tracking-wider text-foreground">
+                    Đáp án đúng (chuỗi văn bản hoặc số) *
                   </Label>
-                  {questionType === QuestionType.MULTIPLE_CHOICE &&
-                    options.length < 6 && (
+                  <Input
+                    value={shortAnswerCorrect}
+                    onChange={(e) => setShortAnswerCorrect(e.target.value)}
+                    placeholder="Ví dụ: Hà Nội hoặc 3.14 hoặc 12|mười hai"
+                    className="border-2 border-foreground bg-background font-bold text-sm"
+                    required
+                  />
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    * Hệ thống không phân biệt chữ hoa/chữ thường khi chấm. Nếu
+                    có nhiều cách viết đúng khác nhau, ngăn cách bằng dấu gạch
+                    đứng (<code>|</code>), ví dụ: <code>10|mười</code> hoặc{" "}
+                    <code>3.14|3,14|pi</code>.
+                  </p>
+                </div>
+              ) : questionType === QuestionType.TRUE_FALSE ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold uppercase tracking-wider">
+                      4 Nhận định &amp; Đáp án Đúng / Sai tương ứng *
+                    </Label>
+                    <span className="text-[11px] font-bold text-muted-foreground">
+                      4 ý (a, b, c, d)
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Nhập nội dung 4 mệnh đề và bấm chọn <strong>ĐÚNG</strong>{" "}
+                    hoặc <strong>SAI</strong> cho từng ý:
+                  </p>
+                  <div className="space-y-2.5">
+                    {tfSubitems.map((sub, idx) => (
+                      <div
+                        key={sub.id}
+                        className="p-3 rounded-lg border-2 border-foreground bg-card shadow-[2px_2px_0px_hsl(var(--shadow-color))] flex flex-col sm:flex-row sm:items-center gap-2.5"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-foreground bg-foreground font-black text-background text-xs uppercase">
+                            {sub.id}
+                          </span>
+                          <Input
+                            value={sub.text}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setTfSubitems((prev) =>
+                                prev.map((s, i) =>
+                                  i === idx ? { ...s, text: val } : s,
+                                ),
+                              );
+                            }}
+                            placeholder={`Nội dung nhận định ý ${sub.id.toUpperCase()}...`}
+                            className="flex-1 border-2 border-foreground font-medium text-xs sm:text-sm"
+                            required
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() =>
+                              setTfSubitems((prev) =>
+                                prev.map((s, i) =>
+                                  i === idx ? { ...s, isTrue: true } : s,
+                                ),
+                              )
+                            }
+                            className={`h-8 border-2 border-foreground font-black text-xs uppercase transition-all ${
+                              sub.isTrue
+                                ? "bg-emerald-400 text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                                : "bg-muted text-foreground hover:bg-emerald-200"
+                            }`}
+                          >
+                            <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Đúng
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() =>
+                              setTfSubitems((prev) =>
+                                prev.map((s, i) =>
+                                  i === idx ? { ...s, isTrue: false } : s,
+                                ),
+                              )
+                            }
+                            className={`h-8 border-2 border-foreground font-black text-xs uppercase transition-all ${
+                              !sub.isTrue
+                                ? "bg-rose-400 text-white shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                                : "bg-muted text-foreground hover:bg-rose-200"
+                            }`}
+                          >
+                            <XCircle className="mr-1 h-3.5 w-3.5" /> Sai
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold uppercase tracking-wider">
+                      Các lựa chọn &amp; Đáp án đúng *
+                    </Label>
+                    {options.length < 6 && (
                       <Button
                         type="button"
                         variant="outline"
@@ -842,97 +1166,8 @@ export function QuestionManagerClient({
                         + Thêm lựa chọn
                       </Button>
                     )}
-                </div>
-
-                {questionType === QuestionType.TRUE_FALSE ? (
-                  <div className="mt-3 space-y-3">
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      * Nhấp chọn trực tiếp thẻ để đánh dấu nhận định trên là{" "}
-                      <strong>ĐÚNG</strong> hoặc <strong>SAI</strong>:
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* TRUE Card */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCorrectAnswer("true");
-                          setOptions([
-                            { id: "true", text: "Đúng" },
-                            { id: "false", text: "Sai" },
-                          ]);
-                        }}
-                        className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
-                          correctAnswer?.toLowerCase() === "true"
-                            ? "border-foreground bg-success/20 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                            : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                        }`}
-                      >
-                        <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
-                            correctAnswer?.toLowerCase() === "true"
-                              ? "bg-foreground text-background"
-                              : "bg-muted text-foreground"
-                          }`}
-                        >
-                          <CheckCircle2 className="h-6 w-6 text-success" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-base font-black uppercase flex items-center gap-2">
-                            <span>ĐÚNG (True)</span>
-                            {correctAnswer?.toLowerCase() === "true" && (
-                              <Badge className="bg-success text-black border border-foreground text-[10px] font-black uppercase">
-                                Đáp án đúng
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                            Khẳng định này là chính xác
-                          </p>
-                        </div>
-                      </button>
-
-                      {/* FALSE Card */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCorrectAnswer("false");
-                          setOptions([
-                            { id: "true", text: "Đúng" },
-                            { id: "false", text: "Sai" },
-                          ]);
-                        }}
-                        className={`flex items-center gap-3 p-4 rounded border-3 transition-all cursor-pointer text-left ${
-                          correctAnswer?.toLowerCase() === "false"
-                            ? "border-foreground bg-destructive/15 font-black shadow-[4px_4px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                            : "border-foreground/40 bg-card hover:border-foreground hover:bg-muted font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                        }`}
-                      >
-                        <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border-2 border-foreground font-black ${
-                            correctAnswer?.toLowerCase() === "false"
-                              ? "bg-foreground text-background"
-                              : "bg-muted text-foreground"
-                          }`}
-                        >
-                          <XCircle className="h-6 w-6 text-destructive" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-base font-black uppercase flex items-center gap-2">
-                            <span>SAI (False)</span>
-                            {correctAnswer?.toLowerCase() === "false" && (
-                              <Badge className="bg-destructive text-white border border-foreground text-[10px] font-black uppercase">
-                                Đáp án đúng
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                            Khẳng định này là không chính xác
-                          </p>
-                        </div>
-                      </button>
-                    </div>
                   </div>
-                ) : (
+
                   <div>
                     <RadioGroup
                       value={correctAnswer}
@@ -980,8 +1215,8 @@ export function QuestionManagerClient({
                       * Tích chọn radio tròn phía trước để đánh dấu đáp án ĐÚNG.
                     </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Explanation */}
               <div>

@@ -64,6 +64,7 @@ export async function createQuestion(
       type: valid.type,
       options: valid.options,
       correctAnswer: valid.correctAnswer,
+      points: valid.points ?? 1.0,
       explanation: valid.explanation || null,
       orderIndex,
     },

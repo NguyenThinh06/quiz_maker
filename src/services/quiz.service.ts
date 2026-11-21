@@ -1,12 +1,14 @@
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
+import { gradeQuestion } from "@/lib/quiz/scoring";
 
 export interface QuizQuestionSafe {
   id: string;
   text: string;
   type: string;
   options: Array<{ id: string; text: string }>;
+  points?: number;
   orderIndex: number;
 }
 
@@ -55,6 +57,7 @@ export async function getQuizForTaking(
     text: q.text,
     type: q.type,
     options: q.options as Array<{ id: string; text: string }>,
+    points: q.points,
     orderIndex: q.orderIndex,
   }));
 
@@ -130,31 +133,47 @@ export async function submitQuiz(
   }
 
   let correctCount = 0;
+  let totalEarnedPoints = 0;
+  let totalMaxPoints = 0;
   const answerRecords: Array<{
     questionId: string;
     selectedAnswer: string;
     isCorrect: boolean;
+    earnedPoints: number;
   }> = [];
 
   for (const q of questions) {
     const userSelected = submissionMap.get(q.id) || "";
-    const isCorrect =
-      userSelected.trim().toLowerCase() ===
-      q.correctAnswer.trim().toLowerCase();
+    const qPoints = q.points ?? 1.0;
+    totalMaxPoints += qPoints;
+    const optionsCount = Array.isArray(q.options) ? q.options.length : 0;
 
-    if (isCorrect) {
+    const grade = gradeQuestion(
+      q.type,
+      q.correctAnswer,
+      userSelected,
+      qPoints,
+      optionsCount,
+    );
+    totalEarnedPoints += grade.earnedPoints;
+
+    if (grade.isCorrect) {
       correctCount++;
     }
 
     answerRecords.push({
       questionId: q.id,
       selectedAnswer: userSelected,
-      isCorrect,
+      isCorrect: grade.isCorrect,
+      earnedPoints: grade.earnedPoints,
     });
   }
 
   // Calculate score on scale of 10 (rounded to 1 decimal place)
-  const score = Math.round((correctCount / totalQuestions) * 10 * 10) / 10;
+  const score =
+    totalMaxPoints > 0
+      ? Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10
+      : 0;
   const completedAt = new Date();
 
   const attempt = await prisma.$transaction(async (tx) => {
@@ -178,6 +197,7 @@ export async function submitQuiz(
           questionId: record.questionId,
           selectedAnswer: record.selectedAnswer,
           isCorrect: record.isCorrect,
+          earnedPoints: record.earnedPoints,
         },
       });
     }

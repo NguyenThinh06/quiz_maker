@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 import { CreateExamInput } from "@/lib/validations/exam";
 import { QuizQuestionSafe } from "@/services/quiz.service";
+import { gradeQuestion } from "@/lib/quiz/scoring";
 
 const CODE_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
@@ -204,6 +205,7 @@ export async function getExamForTaking(
     text: q.text,
     type: q.type,
     options: q.options as Array<{ id: string; text: string }>,
+    points: q.points,
     orderIndex: q.orderIndex,
   }));
 
@@ -357,30 +359,46 @@ export async function submitExamAttempt(
   }
 
   let correctCount = 0;
+  let totalEarnedPoints = 0;
+  let totalMaxPoints = 0;
   const answerRecords: Array<{
     questionId: string;
     selectedAnswer: string;
     isCorrect: boolean;
+    earnedPoints: number;
   }> = [];
 
   for (const q of questions) {
     const userSelected = submissionMap.get(q.id) || "";
-    const isCorrect =
-      userSelected.trim().toLowerCase() ===
-      q.correctAnswer.trim().toLowerCase();
+    const qPoints = q.points ?? 1.0;
+    totalMaxPoints += qPoints;
+    const optionsCount = Array.isArray(q.options) ? q.options.length : 0;
 
-    if (isCorrect) {
+    const grade = gradeQuestion(
+      q.type,
+      q.correctAnswer,
+      userSelected,
+      qPoints,
+      optionsCount,
+    );
+    totalEarnedPoints += grade.earnedPoints;
+
+    if (grade.isCorrect) {
       correctCount++;
     }
 
     answerRecords.push({
       questionId: q.id,
       selectedAnswer: userSelected,
-      isCorrect,
+      isCorrect: grade.isCorrect,
+      earnedPoints: grade.earnedPoints,
     });
   }
 
-  const score = Math.round((correctCount / totalQuestions) * 10 * 10) / 10;
+  const score =
+    totalMaxPoints > 0
+      ? Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10
+      : 0;
   const completedAt = new Date();
 
   const attempt = await prisma.$transaction(async (tx) => {
@@ -405,6 +423,7 @@ export async function submitExamAttempt(
           questionId: record.questionId,
           selectedAnswer: record.selectedAnswer,
           isCorrect: record.isCorrect,
+          earnedPoints: record.earnedPoints,
         },
       });
     }

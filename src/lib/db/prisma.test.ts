@@ -31,6 +31,7 @@ describe("Database client & schema", () => {
 
     expect(QuestionType.MULTIPLE_CHOICE).toBe("MULTIPLE_CHOICE");
     expect(QuestionType.TRUE_FALSE).toBe("TRUE_FALSE");
+    expect(QuestionType.SHORT_ANSWER).toBe("SHORT_ANSWER");
   });
 
   it("can execute a raw query against PostgreSQL if database is reachable", async () => {

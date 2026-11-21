@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AttemptDetailResult } from "@/services/results.service";
+import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
@@ -321,81 +322,211 @@ export function QuizResultsClient({
           </Card>
         ) : (
           <div className="space-y-4">
-            {filteredAnswers.map((item, idx) => (
-              <Card
-                key={item.questionId}
-                className={`border-3 border-foreground p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))] ${
-                  item.isCorrect ? "bg-card" : "bg-destructive/5"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-xs uppercase px-2 py-0.5 border border-foreground bg-muted">
-                      Câu #{idx + 1}
-                    </span>
-                    {item.isCorrect ? (
-                      <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
-                        <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-destructive text-white border border-foreground font-black text-xs uppercase">
-                        <XCircle className="mr-1 h-3 w-3" /> Sai
-                      </Badge>
-                    )}
-                  </div>
-                </div>
+            {filteredAnswers.map((item, idx) => {
+              const maxPoints = item.points ?? 1.0;
+              const earnedPoints =
+                item.earnedPoints ?? (item.isCorrect ? maxPoints : 0);
+              const isPartial = earnedPoints > 0 && earnedPoints < maxPoints;
 
-                <p className="font-bold text-base mb-4 leading-snug">
-                  {item.questionText}
-                </p>
-
-                {/* Options display */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-                  {item.options.map((opt) => {
-                    const isSelected = item.selectedAnswer === opt.id;
-                    const isCorrect = item.correctAnswer === opt.id;
-
-                    let bgClass = "bg-background";
-                    if (isCorrect) {
-                      bgClass = "bg-success/25 border-success font-bold";
-                    } else if (isSelected && !isCorrect) {
-                      bgClass =
-                        "bg-destructive/20 border-destructive line-through font-bold";
-                    }
-
-                    return (
-                      <div
-                        key={opt.id}
-                        className={`p-2.5 border-2 border-foreground text-xs sm:text-sm flex items-center justify-between ${bgClass}`}
+              return (
+                <Card
+                  key={item.questionId}
+                  className={`border-3 border-foreground p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))] ${
+                    item.isCorrect
+                      ? "bg-card"
+                      : isPartial
+                        ? "bg-amber-400/10"
+                        : "bg-destructive/5"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-black text-xs uppercase px-2 py-0.5 border border-foreground bg-muted">
+                        Câu #{idx + 1}
+                      </span>
+                      {item.isCorrect ? (
+                        <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng (+
+                          {earnedPoints}đ)
+                        </Badge>
+                      ) : isPartial ? (
+                        <Badge className="bg-amber-300 text-black border border-foreground font-black text-xs uppercase">
+                          Đúng 1 phần (+{earnedPoints}đ)
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-destructive text-white border border-foreground font-black text-xs uppercase">
+                          <XCircle className="mr-1 h-3 w-3" /> Sai (0đ)
+                        </Badge>
+                      )}
+                      <Badge
+                        variant="outline"
+                        className="border border-foreground font-bold text-xs"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
-                            {opt.id}
-                          </span>
-                          <span>{opt.text}</span>
-                        </div>
-                        {isCorrect && (
-                          <span className="text-xs font-black text-success uppercase">
-                            Đáp án đúng
-                          </span>
-                        )}
-                        {isSelected && !isCorrect && (
-                          <span className="text-xs font-black text-destructive uppercase">
-                            Đã chọn
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                        {item.questionType === "SHORT_ANSWER"
+                          ? "Điền đáp án"
+                          : item.questionType === "TRUE_FALSE"
+                            ? "Đúng / Sai"
+                            : "Trắc nghiệm"}
+                      </Badge>
+                    </div>
 
-                {item.explanation && (
-                  <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
-                    <strong>Giải thích:</strong> {item.explanation}
+                    <span className="font-mono font-black text-xs sm:text-sm text-foreground">
+                      {earnedPoints} / {maxPoints} điểm
+                    </span>
                   </div>
-                )}
-              </Card>
-            ))}
+
+                  <p className="font-bold text-base mb-4 leading-snug">
+                    {item.questionText}
+                  </p>
+
+                  {/* Rendering based on Question Type */}
+                  {item.questionType === "SHORT_ANSWER" ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                      <div
+                        className={`p-3 border-2 border-foreground rounded ${
+                          item.isCorrect
+                            ? "bg-success/20 border-foreground"
+                            : "bg-destructive/15 border-destructive"
+                        }`}
+                      >
+                        <span className="text-xs font-black uppercase block text-muted-foreground mb-1">
+                          Câu trả lời của bạn:
+                        </span>
+                        <span className="font-bold text-sm">
+                          {item.selectedAnswer || "(Chưa trả lời)"}
+                        </span>
+                      </div>
+                      <div className="p-3 border-2 border-foreground rounded bg-success/20">
+                        <span className="text-xs font-black uppercase block text-foreground font-bold mb-1">
+                          Đáp án đúng chuẩn:
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {item.correctAnswer.split("|").map((ans, i) => (
+                            <Badge
+                              key={i}
+                              className="bg-primary text-black border border-foreground font-mono font-bold text-xs"
+                            >
+                              {ans.trim()}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : item.questionType === "TRUE_FALSE" &&
+                    item.options.length > 2 ? (
+                    (() => {
+                      const userTfMap = parseTrueFalseMap(
+                        item.selectedAnswer || "",
+                      );
+                      const correctTfMap = parseTrueFalseMap(
+                        item.correctAnswer || "",
+                      );
+
+                      return (
+                        <div className="space-y-2 mb-3">
+                          {item.options.map((opt) => {
+                            const subKey = opt.id.toLowerCase();
+                            const userVal = userTfMap[subKey];
+                            const correctVal = correctTfMap[subKey];
+                            const isSubCorrect =
+                              userVal !== undefined && userVal === correctVal;
+
+                            return (
+                              <div
+                                key={opt.id}
+                                className={`p-3 border-2 border-foreground rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                                  isSubCorrect
+                                    ? "bg-success/15"
+                                    : "bg-destructive/10"
+                                }`}
+                              >
+                                <div className="flex items-start gap-2 flex-1">
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-foreground bg-foreground text-[11px] font-black text-background uppercase mt-0.5">
+                                    {opt.id}
+                                  </span>
+                                  <span className="text-xs sm:text-sm font-semibold">
+                                    {opt.text}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+                                  <span className="text-muted-foreground">
+                                    Bạn chọn:{" "}
+                                    <strong className="text-foreground">
+                                      {userVal === undefined
+                                        ? "Chưa chọn"
+                                        : userVal
+                                          ? "Đúng"
+                                          : "Sai"}
+                                    </strong>
+                                  </span>
+                                  <span>•</span>
+                                  <span className="text-foreground">
+                                    Đáp án:{" "}
+                                    <strong className="text-success font-black">
+                                      {correctVal ? "Đúng" : "Sai"}
+                                    </strong>
+                                  </span>
+                                  {isSubCorrect ? (
+                                    <CheckCircle2 className="h-4 w-4 text-success" />
+                                  ) : (
+                                    <XCircle className="h-4 w-4 text-destructive" />
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                      {item.options.map((opt) => {
+                        const isSelected = item.selectedAnswer === opt.id;
+                        const isCorrect = item.correctAnswer === opt.id;
+
+                        let bgClass = "bg-background";
+                        if (isCorrect) {
+                          bgClass = "bg-success/25 border-success font-bold";
+                        } else if (isSelected && !isCorrect) {
+                          bgClass =
+                            "bg-destructive/20 border-destructive line-through font-bold";
+                        }
+
+                        return (
+                          <div
+                            key={opt.id}
+                            className={`p-2.5 border-2 border-foreground text-xs sm:text-sm flex items-center justify-between ${bgClass}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
+                                {opt.id}
+                              </span>
+                              <span>{opt.text}</span>
+                            </div>
+                            {isCorrect && (
+                              <span className="text-xs font-black text-success uppercase">
+                                Đáp án đúng
+                              </span>
+                            )}
+                            {isSelected && !isCorrect && (
+                              <span className="text-xs font-black text-destructive uppercase">
+                                Đã chọn
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {item.explanation && (
+                    <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
+                      <strong>Giải thích:</strong> {item.explanation}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         )}
       </section>

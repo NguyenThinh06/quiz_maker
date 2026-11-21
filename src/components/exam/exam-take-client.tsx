@@ -14,6 +14,8 @@ import {
   GraduationCap,
   User,
   Trophy,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { ExamDetailSafe } from "@/services/exam.service";
 import { QuizQuestionSafe } from "@/services/quiz.service";
+import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { toast } from "sonner";
 
 interface ExamTakeClientProps {
@@ -96,7 +99,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     }
     if (exam.shuffleOptions) {
       processed = processed.map((q) => {
-        if (q.type === "TRUE_FALSE") return q;
+        if (q.type === "TRUE_FALSE" || q.type === "SHORT_ANSWER") return q;
         return {
           ...q,
           options: shuffleArray(q.options),
@@ -150,6 +153,20 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     setAnswers((prev) => ({
       ...prev,
       [questionId]: optionId,
+    }));
+  };
+
+  const handleSelectTfSubitem = (
+    questionId: string,
+    subId: string,
+    isTrue: boolean,
+  ) => {
+    const currentMap = parseTrueFalseMap(answers[questionId] || "");
+    currentMap[subId.toLowerCase()] = isTrue;
+    const formatted = formatTrueFalseMap(currentMap);
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: formatted,
     }));
   };
 
@@ -483,21 +500,30 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                     className="scroll-mt-20 rounded-xl border-3 border-foreground bg-card p-4 sm:p-6 shadow-[4px_4px_0px_hsl(var(--shadow-color))] space-y-3.5"
                   >
                     {/* Question Header */}
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-foreground/15 pb-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-base sm:text-lg uppercase tracking-tight">
-                          Câu {idx + 1}
-                        </span>
-                        <span className="text-[11px] font-mono font-bold text-muted-foreground">
-                          / {totalQuestions}
-                        </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground/15 pb-2.5">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-base sm:text-lg uppercase tracking-tight">
+                            Câu {idx + 1}
+                          </span>
+                          <span className="text-[11px] font-mono font-bold text-muted-foreground">
+                            / {totalQuestions}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
+                          {q.points ?? 1.0} điểm
+                        </p>
                       </div>
 
                       <Badge
                         variant="outline"
                         className="border-2 border-foreground font-bold text-[11px]"
                       >
-                        {q.type === "TRUE_FALSE" ? "Đúng / Sai" : "Trắc nghiệm"}
+                        {q.type === "SHORT_ANSWER"
+                          ? "Điền đáp án"
+                          : q.type === "TRUE_FALSE"
+                            ? "Đúng / Sai"
+                            : "Trắc nghiệm"}
                       </Badge>
                     </div>
 
@@ -506,58 +532,152 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                       {q.text}
                     </div>
 
-                    {/* Options list */}
-                    <div className="space-y-2.5 pt-1">
-                      {q.options.map((opt) => {
-                        const isSelected = selectedOptId === opt.id;
+                    {/* Instruction */}
+                    <p className="text-[11px] font-semibold italic text-muted-foreground">
+                      {q.type === "SHORT_ANSWER"
+                        ? "(Nhập trực tiếp câu trả lời của bạn vào ô bên dưới)"
+                        : q.type === "TRUE_FALSE" && q.options.length > 2
+                          ? "(Với mỗi ý a, b, c, d, hãy chọn Đúng hoặc Sai)"
+                          : q.type === "TRUE_FALSE"
+                            ? "(Chọn nhận định Đúng hoặc Sai)"
+                            : "(Chọn một đáp án đúng)"}
+                    </p>
 
+                    {/* Options list / Input */}
+                    {q.type === "SHORT_ANSWER" ? (
+                      <div className="pt-1">
+                        <Input
+                          value={answers[q.id] || ""}
+                          onChange={(e) =>
+                            handleSelectAnswer(q.id, e.target.value)
+                          }
+                          placeholder="Nhập câu trả lời của bạn vào đây..."
+                          className="border-2 border-foreground bg-background font-bold text-sm sm:text-base p-3.5 shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        />
+                      </div>
+                    ) : q.type === "TRUE_FALSE" && q.options.length > 2 ? (
+                      (() => {
+                        const currentTfMap = parseTrueFalseMap(
+                          answers[q.id] || "",
+                        );
                         return (
-                          <div
-                            key={opt.id}
-                            onClick={() => handleSelectAnswer(q.id, opt.id)}
-                            className={`flex items-start gap-3 p-3 sm:p-4 rounded-lg border-2 border-foreground transition-all cursor-pointer select-none active:scale-[0.99] ${
-                              isSelected
-                                ? "bg-primary/20 border-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                                : "bg-background hover:bg-muted font-medium"
-                            }`}
-                          >
-                            {/* Radio Circle */}
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-foreground mt-0.5 transition-all ${
-                                isSelected
-                                  ? "bg-foreground text-background"
-                                  : "bg-background"
-                              }`}
-                            >
-                              {isSelected && (
-                                <div className="h-2 w-2 rounded-full bg-background" />
-                              )}
-                            </div>
+                          <div className="space-y-2.5 pt-1">
+                            {q.options.map((opt) => {
+                              const subKey = opt.id.toLowerCase();
+                              const userChoice = currentTfMap[subKey];
 
-                            {/* Option Label (A, B, C, D) */}
-                            <span
-                              className={`flex min-w-5 h-5 px-1 shrink-0 items-center justify-center rounded border border-foreground text-[11px] font-black uppercase ${
-                                isSelected
-                                  ? "bg-foreground text-background"
-                                  : "bg-muted text-foreground"
-                              }`}
-                            >
-                              {q.type === "TRUE_FALSE"
-                                ? opt.id.toLowerCase() === "true" ||
-                                  opt.id.toLowerCase() === "đúng"
-                                  ? "Đ"
-                                  : "S"
-                                : opt.id}
-                            </span>
-
-                            {/* Option Text */}
-                            <span className="text-xs sm:text-sm leading-relaxed flex-1 break-words">
-                              {opt.text}
-                            </span>
+                              return (
+                                <div
+                                  key={opt.id}
+                                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-3.5 rounded-lg border-2 border-foreground bg-background shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                                >
+                                  <div className="flex items-start gap-2 flex-1">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-foreground bg-foreground text-[11px] font-black text-background uppercase mt-0.5">
+                                      {opt.id}
+                                    </span>
+                                    <span className="text-xs sm:text-sm font-semibold leading-relaxed">
+                                      {opt.text}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleSelectTfSubitem(
+                                          q.id,
+                                          opt.id,
+                                          true,
+                                        )
+                                      }
+                                      className={`h-8 border-2 border-foreground font-black text-xs uppercase transition-all ${
+                                        userChoice === true
+                                          ? "bg-emerald-400 text-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                                          : "bg-muted text-foreground hover:bg-emerald-200"
+                                      }`}
+                                    >
+                                      <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{" "}
+                                      Đúng
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleSelectTfSubitem(
+                                          q.id,
+                                          opt.id,
+                                          false,
+                                        )
+                                      }
+                                      className={`h-8 border-2 border-foreground font-black text-xs uppercase transition-all ${
+                                        userChoice === false
+                                          ? "bg-rose-400 text-white shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                                          : "bg-muted text-foreground hover:bg-rose-200"
+                                      }`}
+                                    >
+                                      <XCircle className="mr-1 h-3.5 w-3.5" />{" "}
+                                      Sai
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         );
-                      })}
-                    </div>
+                      })()
+                    ) : (
+                      <div className="space-y-2.5 pt-1">
+                        {q.options.map((opt) => {
+                          const isSelected = selectedOptId === opt.id;
+
+                          return (
+                            <div
+                              key={opt.id}
+                              onClick={() => handleSelectAnswer(q.id, opt.id)}
+                              className={`flex items-start gap-3 p-3 sm:p-4 rounded-lg border-2 border-foreground transition-all cursor-pointer select-none active:scale-[0.99] ${
+                                isSelected
+                                  ? "bg-primary/20 border-foreground font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                                  : "bg-background hover:bg-muted font-medium"
+                              }`}
+                            >
+                              {/* Radio Circle */}
+                              <div
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-foreground mt-0.5 transition-all ${
+                                  isSelected
+                                    ? "bg-foreground text-background"
+                                    : "bg-background"
+                                }`}
+                              >
+                                {isSelected && (
+                                  <div className="h-2 w-2 rounded-full bg-background" />
+                                )}
+                              </div>
+
+                              {/* Option Label (A, B, C, D) */}
+                              <span
+                                className={`flex min-w-5 h-5 px-1 shrink-0 items-center justify-center rounded border border-foreground text-[11px] font-black uppercase ${
+                                  isSelected
+                                    ? "bg-foreground text-background"
+                                    : "bg-muted text-foreground"
+                                }`}
+                              >
+                                {q.type === "TRUE_FALSE"
+                                  ? opt.id.toLowerCase() === "true" ||
+                                    opt.id.toLowerCase() === "đúng"
+                                    ? "Đ"
+                                    : "S"
+                                  : opt.id}
+                              </span>
+
+                              {/* Option Text */}
+                              <span className="text-xs sm:text-sm leading-relaxed flex-1 break-words">
+                                {opt.text}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </article>
                 );
               })}

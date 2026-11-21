@@ -10,6 +10,8 @@ export interface AttemptDetailAnswer {
   selectedAnswer: string;
   correctAnswer: string;
   isCorrect: boolean;
+  points?: number;
+  earnedPoints?: number;
   explanation: string | null;
 }
 
@@ -121,6 +123,8 @@ export async function getAttemptDetails(
     selectedAnswer: a.selectedAnswer,
     correctAnswer: a.question.correctAnswer,
     isCorrect: a.isCorrect,
+    points: a.question.points,
+    earnedPoints: a.earnedPoints ?? 0,
     explanation: a.question.explanation,
   }));
 
