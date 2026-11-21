@@ -176,34 +176,51 @@ export async function submitQuiz(
       : 0;
   const completedAt = new Date();
 
-  const attempt = await prisma.$transaction(async (tx) => {
-    const createdAttempt = await tx.attempt.create({
-      data: {
-        userId: userId || null,
-        guestName: !userId ? guestName?.trim() || "Thí sinh tự do" : null,
-        libraryId,
-        score,
-        totalQuestions,
-        correctCount,
-        startedAt: startedAt || new Date(),
-        completedAt,
-      },
-    });
-
-    for (const record of answerRecords) {
-      await tx.attemptAnswer.create({
+  const attempt = await prisma.$transaction(
+    async (tx) => {
+      const createdAttempt = await tx.attempt.create({
         data: {
-          attemptId: createdAttempt.id,
-          questionId: record.questionId,
-          selectedAnswer: record.selectedAnswer,
-          isCorrect: record.isCorrect,
-          earnedPoints: record.earnedPoints,
+          userId: userId || null,
+          guestName: !userId ? guestName?.trim() || "Thí sinh tự do" : null,
+          libraryId,
+          score,
+          totalQuestions,
+          correctCount,
+          startedAt: startedAt || new Date(),
+          completedAt,
         },
       });
-    }
 
-    return createdAttempt;
-  });
+      if (answerRecords.length > 0) {
+        if (typeof tx.attemptAnswer.createMany === "function") {
+          await tx.attemptAnswer.createMany({
+            data: answerRecords.map((record) => ({
+              attemptId: createdAttempt.id,
+              questionId: record.questionId,
+              selectedAnswer: record.selectedAnswer,
+              isCorrect: record.isCorrect,
+              earnedPoints: record.earnedPoints,
+            })),
+          });
+        } else {
+          for (const record of answerRecords) {
+            await tx.attemptAnswer.create({
+              data: {
+                attemptId: createdAttempt.id,
+                questionId: record.questionId,
+                selectedAnswer: record.selectedAnswer,
+                isCorrect: record.isCorrect,
+                earnedPoints: record.earnedPoints,
+              },
+            });
+          }
+        }
+      }
+
+      return createdAttempt;
+    },
+    { timeout: 15000, maxWait: 5000 },
+  );
 
   return {
     attemptId: attempt.id,

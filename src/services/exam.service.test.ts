@@ -154,6 +154,7 @@ describe("exam.service", () => {
             },
             attemptAnswer: {
               create: vi.fn().mockResolvedValue({}),
+              createMany: vi.fn().mockResolvedValue({ count: 2 }),
             },
           };
           return (cb as (tx: unknown) => unknown)(mockTx);
