@@ -151,6 +151,7 @@ describe("importLibraryByCode", () => {
       topic: "Sử",
       description: "Đề thi lịch sử",
       isPublic: true,
+      shareCode: null,
       userId: "teacher-other",
       questions: [
         {
@@ -165,6 +166,9 @@ describe("importLibraryByCode", () => {
       ],
     };
 
+    vi.spyOn(prisma.library, "findFirst").mockResolvedValue(
+      mockPublicLib as never,
+    );
     vi.spyOn(prisma.library, "findUnique").mockResolvedValue(
       mockPublicLib as never,
     );
@@ -187,12 +191,66 @@ describe("importLibraryByCode", () => {
     expect(result).toEqual({ id: "cloned-lib", name: "Bản sao" });
   });
 
-  it("throws ForbiddenError if target library by ID is private and not owned by user", async () => {
+  it("imports private library successfully if matching shareCode is provided", async () => {
     vi.spyOn(prisma.exam, "findFirst").mockResolvedValueOnce(null);
 
-    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+    const mockSharedLib = {
+      id: "lib-priv-with-code",
+      name: "Đề thi Sinh học Nâng cao",
+      topic: "Sinh học",
+      description: "Chỉ chia sẻ qua mã bí mật",
+      isPublic: false,
+      shareCode: "bio999code",
+      userId: "teacher-other",
+      questions: [
+        {
+          id: "q-bio-1",
+          text: "Đơn vị cấu tạo nên protein là gì?",
+          type: "MULTIPLE_CHOICE",
+          options: [{ id: "opt-aa", text: "Axit amin" }],
+          correctAnswer: "opt-aa",
+          explanation: null,
+          orderIndex: 0,
+        },
+      ],
+    };
+
+    vi.spyOn(prisma.library, "findFirst").mockResolvedValue(
+      mockSharedLib as never,
+    );
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValue(
+      mockSharedLib as never,
+    );
+
+    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) => {
+      const tx = {
+        library: {
+          create: vi.fn().mockResolvedValue({
+            id: "cloned-bio-lib",
+            name: "Đề thi Sinh học Nâng cao (Nhập từ mã bio999code)",
+          }),
+        },
+        question: {
+          createMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      return (cb as (client: typeof tx) => Promise<unknown>)(tx) as never;
+    });
+
+    const result = await importLibraryByCode("bio999code", "user-target");
+    expect(result).toEqual({
+      id: "cloned-bio-lib",
+      name: "Đề thi Sinh học Nâng cao (Nhập từ mã bio999code)",
+    });
+  });
+
+  it("throws ForbiddenError if target library by ID is private, has no shareCode, and not owned by user", async () => {
+    vi.spyOn(prisma.exam, "findFirst").mockResolvedValueOnce(null);
+
+    vi.spyOn(prisma.library, "findFirst").mockResolvedValueOnce({
       id: "lib-private-123",
       isPublic: false,
+      shareCode: null,
       userId: "other-user",
       questions: [],
     } as never);
@@ -204,7 +262,7 @@ describe("importLibraryByCode", () => {
 
   it("throws NotFoundError if code does not match any Exam or Library", async () => {
     vi.spyOn(prisma.exam, "findFirst").mockResolvedValueOnce(null);
-    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce(null);
+    vi.spyOn(prisma.library, "findFirst").mockResolvedValueOnce(null);
 
     await expect(
       importLibraryByCode("nonexistent-code-999", "user-target"),

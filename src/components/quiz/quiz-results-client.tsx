@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AttemptDetailResult } from "@/services/results.service";
+import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
@@ -43,44 +44,6 @@ export function QuizResultsClient({
 
   return (
     <div className="mx-auto flex min-h-svh max-w-5xl flex-col px-4 py-8 sm:px-8">
-      {/* Guest notice banner */}
-      {!isLoggedIn && (
-        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-3 border-foreground bg-primary/20 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
-          <div>
-            <h3 className="font-black uppercase tracking-tight text-foreground text-sm sm:text-base">
-              {result.examShareCode
-                ? "🎉 Bạn đã hoàn thành bài kiểm tra!"
-                : "💡 Bạn đang xem kết quả với tư cách thí sinh tự do"}
-            </h3>
-            <p className="text-xs text-muted-foreground font-semibold">
-              {result.guestName ? `Thí sinh: ${result.guestName} • ` : ""}
-              {result.examShareCode
-                ? "Kết quả của bạn đã được lưu và cập nhật vào Bảng xếp hạng bài thi."
-                : "Đăng nhập ngay để lưu lại kết quả và xem lại lịch sử mọi lúc."}
-            </p>
-          </div>
-          {result.examShareCode ? (
-            <Button
-              asChild
-              size="sm"
-              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-            >
-              <Link href={`/exam/${result.examShareCode}/ranking`}>
-                <Trophy className="mr-1.5 h-3.5 w-3.5" /> Xem Bảng xếp hạng
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              asChild
-              size="sm"
-              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-            >
-              <Link href="/login">Đăng nhập tài khoản</Link>
-            </Button>
-          )}
-        </div>
-      )}
-
       {/* Teacher viewing student result banner */}
       {result.isExamCreator && (
         <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-3 border-foreground bg-amber-400/25 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
@@ -117,26 +80,22 @@ export function QuizResultsClient({
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-3 border-foreground pb-4">
         <div>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-          >
-            {result.examShareCode ? (
-              <Link href={`/exam/${result.examShareCode}/ranking`}>
-                <ArrowLeft className="mr-1.5 h-4 w-4" /> Về Bảng xếp hạng
-              </Link>
-            ) : (
+          {!result.examShareCode && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))] mb-2"
+            >
               <Link
                 href={isLoggedIn ? `/library/${result.libraryId}` : "/explore"}
               >
                 <ArrowLeft className="mr-1.5 h-4 w-4" />{" "}
                 {isLoggedIn ? "Về thư viện" : "Khám phá đề thi"}
               </Link>
-            )}
-          </Button>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+            </Button>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
               {result.examTitle
                 ? `Kết quả bài kiểm tra: ${result.examTitle}`
@@ -169,24 +128,46 @@ export function QuizResultsClient({
                   <Trophy className="mr-2 h-4 w-4" /> Bảng xếp hạng
                 </Link>
               </Button>
+              {result.allowRetake !== false && (
+                <Button
+                  asChild
+                  className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                >
+                  <Link href={`/exam/${result.examShareCode}`}>
+                    <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài thi
+                  </Link>
+                </Button>
+              )}
               <Button
                 asChild
-                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                variant="outline"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
-                <Link href={`/exam/${result.examShareCode}`}>
-                  <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài thi
+                <Link href="/">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Về trang chủ
                 </Link>
               </Button>
             </>
           ) : (
-            <Button
-              asChild
-              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
-            >
-              <Link href={`/quiz/take/${result.libraryId}`}>
-                <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
-              </Link>
-            </Button>
+            <>
+              <Button
+                asChild
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                <Link href={`/quiz/take/${result.libraryId}`}>
+                  <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href="/">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Về trang chủ
+                </Link>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -269,136 +250,282 @@ export function QuizResultsClient({
       </Card>
 
       {/* Detail Table & Filter Controls */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-3">
-          <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
-            Chi tiết từng câu hỏi ({filteredAnswers.length})
-          </h2>
-
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant={filterMode === "all" ? "default" : "outline"}
-              onClick={() => setFilterMode("all")}
-              className={`font-bold border-2 border-foreground text-xs ${
-                filterMode === "all" ? "bg-primary text-black" : ""
-              }`}
-            >
-              Tất cả ({result.answers.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterMode === "wrong" ? "default" : "outline"}
-              onClick={() => setFilterMode("wrong")}
-              className={`font-bold border-2 border-foreground text-xs ${
-                filterMode === "wrong" ? "bg-destructive text-white" : ""
-              }`}
-            >
-              <XCircle className="mr-1 h-3.5 w-3.5" />
-              Câu sai ({result.incorrectCount})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterMode === "correct" ? "default" : "outline"}
-              onClick={() => setFilterMode("correct")}
-              className={`font-bold border-2 border-foreground text-xs ${
-                filterMode === "correct" ? "bg-success text-black" : ""
-              }`}
-            >
-              <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-              Câu đúng ({result.correctCount})
-            </Button>
+      {result.showResultsMode === "SCORE_ONLY" && !result.isExamCreator ? (
+        <div className="rounded-xl border-3 border-foreground bg-muted/60 p-8 text-center space-y-3 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border-2 border-foreground bg-primary/20">
+            <BookOpen className="h-6 w-6 text-foreground" />
           </div>
+          <h3 className="text-lg font-black uppercase text-foreground">
+            Chi tiết đáp án được ẩn theo cài đặt bài thi
+          </h3>
+          <p className="text-xs font-semibold text-muted-foreground max-w-lg mx-auto">
+            Người ra đề đã thiết lập chế độ bảo mật &quot;Chỉ xem điểm số&quot;.
+            Đáp án chi tiết và giải thích đã được ẩn để đảm bảo tính công bằng
+            và bảo mật cho đề thi.
+          </p>
         </div>
+      ) : (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-3">
+            <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              Chi tiết từng câu hỏi ({filteredAnswers.length})
+            </h2>
 
-        {/* Question Details List */}
-        {filteredAnswers.length === 0 ? (
-          <Card className="border-2 border-foreground p-8 text-center bg-card">
-            <p className="font-bold text-muted-foreground">
-              Không có câu hỏi nào trong danh mục lọc này.
-            </p>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {filteredAnswers.map((item, idx) => (
-              <Card
-                key={item.questionId}
-                className={`border-3 border-foreground p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))] ${
-                  item.isCorrect ? "bg-card" : "bg-destructive/5"
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant={filterMode === "all" ? "default" : "outline"}
+                onClick={() => setFilterMode("all")}
+                className={`font-bold border-2 border-foreground text-xs ${
+                  filterMode === "all" ? "bg-primary text-black" : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-xs uppercase px-2 py-0.5 border border-foreground bg-muted">
-                      Câu #{idx + 1}
-                    </span>
-                    {item.isCorrect ? (
-                      <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
-                        <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-destructive text-white border border-foreground font-black text-xs uppercase">
-                        <XCircle className="mr-1 h-3 w-3" /> Sai
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-
-                <p className="font-bold text-base mb-4 leading-snug">
-                  {item.questionText}
-                </p>
-
-                {/* Options display */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-                  {item.options.map((opt) => {
-                    const isSelected = item.selectedAnswer === opt.id;
-                    const isCorrect = item.correctAnswer === opt.id;
-
-                    let bgClass = "bg-background";
-                    if (isCorrect) {
-                      bgClass = "bg-success/25 border-success font-bold";
-                    } else if (isSelected && !isCorrect) {
-                      bgClass =
-                        "bg-destructive/20 border-destructive line-through font-bold";
-                    }
-
-                    return (
-                      <div
-                        key={opt.id}
-                        className={`p-2.5 border-2 border-foreground text-xs sm:text-sm flex items-center justify-between ${bgClass}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
-                            {opt.id}
-                          </span>
-                          <span>{opt.text}</span>
-                        </div>
-                        {isCorrect && (
-                          <span className="text-xs font-black text-success uppercase">
-                            Đáp án đúng
-                          </span>
-                        )}
-                        {isSelected && !isCorrect && (
-                          <span className="text-xs font-black text-destructive uppercase">
-                            Đã chọn
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {item.explanation && (
-                  <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
-                    <strong>Giải thích:</strong> {item.explanation}
-                  </div>
-                )}
-              </Card>
-            ))}
+                Tất cả ({result.answers.length})
+              </Button>
+              <Button
+                size="sm"
+                variant={filterMode === "wrong" ? "default" : "outline"}
+                onClick={() => setFilterMode("wrong")}
+                className={`font-bold border-2 border-foreground text-xs ${
+                  filterMode === "wrong" ? "bg-destructive text-white" : ""
+                }`}
+              >
+                <XCircle className="mr-1 h-3.5 w-3.5" />
+                Câu sai ({result.incorrectCount})
+              </Button>
+              <Button
+                size="sm"
+                variant={filterMode === "correct" ? "default" : "outline"}
+                onClick={() => setFilterMode("correct")}
+                className={`font-bold border-2 border-foreground text-xs ${
+                  filterMode === "correct" ? "bg-success text-black" : ""
+                }`}
+              >
+                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                Câu đúng ({result.correctCount})
+              </Button>
+            </div>
           </div>
-        )}
-      </section>
+
+          {/* Question Details List */}
+          {filteredAnswers.length === 0 ? (
+            <Card className="border-2 border-foreground p-8 text-center bg-card">
+              <p className="font-bold text-muted-foreground">
+                Không có câu hỏi nào trong danh mục lọc này.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {filteredAnswers.map((item, idx) => {
+                const maxPoints = item.points ?? 1.0;
+                const earnedPoints =
+                  item.earnedPoints ?? (item.isCorrect ? maxPoints : 0);
+                const isPartial = earnedPoints > 0 && earnedPoints < maxPoints;
+
+                return (
+                  <Card
+                    key={item.questionId}
+                    className={`border-3 border-foreground p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))] ${
+                      item.isCorrect
+                        ? "bg-card"
+                        : isPartial
+                          ? "bg-amber-400/10"
+                          : "bg-destructive/5"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-black text-xs uppercase px-2 py-0.5 border border-foreground bg-muted">
+                          Câu #{idx + 1}
+                        </span>
+                        {item.isCorrect ? (
+                          <Badge className="bg-success text-black border border-foreground font-black text-xs uppercase">
+                            <CheckCircle2 className="mr-1 h-3 w-3" /> Đúng (+
+                            {earnedPoints}đ)
+                          </Badge>
+                        ) : isPartial ? (
+                          <Badge className="bg-amber-300 text-black border border-foreground font-black text-xs uppercase">
+                            Đúng 1 phần (+{earnedPoints}đ)
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-destructive text-white border border-foreground font-black text-xs uppercase">
+                            <XCircle className="mr-1 h-3 w-3" /> Sai (0đ)
+                          </Badge>
+                        )}
+                        <Badge
+                          variant="outline"
+                          className="border border-foreground font-bold text-xs"
+                        >
+                          {item.questionType === "SHORT_ANSWER"
+                            ? "Điền đáp án"
+                            : item.questionType === "TRUE_FALSE"
+                              ? "Đúng / Sai"
+                              : "Trắc nghiệm"}
+                        </Badge>
+                      </div>
+
+                      <span className="font-mono font-black text-xs sm:text-sm text-foreground">
+                        {earnedPoints} / {maxPoints} điểm
+                      </span>
+                    </div>
+
+                    <p className="font-bold text-base mb-4 leading-snug">
+                      {item.questionText}
+                    </p>
+
+                    {/* Rendering based on Question Type */}
+                    {item.questionType === "SHORT_ANSWER" ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div
+                          className={`p-3 border-2 border-foreground rounded ${
+                            item.isCorrect
+                              ? "bg-success/20 border-foreground"
+                              : "bg-destructive/15 border-destructive"
+                          }`}
+                        >
+                          <span className="text-xs font-black uppercase block text-muted-foreground mb-1">
+                            Câu trả lời của bạn:
+                          </span>
+                          <span className="font-bold text-sm">
+                            {item.selectedAnswer || "(Chưa trả lời)"}
+                          </span>
+                        </div>
+                        <div className="p-3 border-2 border-foreground rounded bg-success/20">
+                          <span className="text-xs font-black uppercase block text-foreground font-bold mb-1">
+                            Đáp án đúng chuẩn:
+                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {item.correctAnswer.split("|").map((ans, i) => (
+                              <Badge
+                                key={i}
+                                className="bg-primary text-black border border-foreground font-mono font-bold text-xs"
+                              >
+                                {ans.trim()}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : item.questionType === "TRUE_FALSE" &&
+                      item.options.length > 2 ? (
+                      (() => {
+                        const userTfMap = parseTrueFalseMap(
+                          item.selectedAnswer || "",
+                        );
+                        const correctTfMap = parseTrueFalseMap(
+                          item.correctAnswer || "",
+                        );
+
+                        return (
+                          <div className="space-y-2 mb-3">
+                            {item.options.map((opt) => {
+                              const subKey = opt.id.toLowerCase();
+                              const userVal = userTfMap[subKey];
+                              const correctVal = correctTfMap[subKey];
+                              const isSubCorrect =
+                                userVal !== undefined && userVal === correctVal;
+
+                              return (
+                                <div
+                                  key={opt.id}
+                                  className={`p-3 border-2 border-foreground rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                                    isSubCorrect
+                                      ? "bg-success/15"
+                                      : "bg-destructive/10"
+                                  }`}
+                                >
+                                  <div className="flex items-start gap-2 flex-1">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-foreground bg-foreground text-[11px] font-black text-background uppercase mt-0.5">
+                                      {opt.id}
+                                    </span>
+                                    <span className="text-xs sm:text-sm font-semibold">
+                                      {opt.text}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+                                    <span className="text-muted-foreground">
+                                      Bạn chọn:{" "}
+                                      <strong className="text-foreground">
+                                        {userVal === undefined
+                                          ? "Chưa chọn"
+                                          : userVal
+                                            ? "Đúng"
+                                            : "Sai"}
+                                      </strong>
+                                    </span>
+                                    <span>•</span>
+                                    <span className="text-foreground">
+                                      Đáp án:{" "}
+                                      <strong className="text-success font-black">
+                                        {correctVal ? "Đúng" : "Sai"}
+                                      </strong>
+                                    </span>
+                                    {isSubCorrect ? (
+                                      <CheckCircle2 className="h-4 w-4 text-success" />
+                                    ) : (
+                                      <XCircle className="h-4 w-4 text-destructive" />
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                        {item.options.map((opt) => {
+                          const isSelected = item.selectedAnswer === opt.id;
+                          const isCorrect = item.correctAnswer === opt.id;
+
+                          let bgClass = "bg-background";
+                          if (isCorrect) {
+                            bgClass = "bg-success/25 border-success font-bold";
+                          } else if (isSelected && !isCorrect) {
+                            bgClass =
+                              "bg-destructive/20 border-destructive line-through font-bold";
+                          }
+
+                          return (
+                            <div
+                              key={opt.id}
+                              className={`p-2.5 border-2 border-foreground text-xs sm:text-sm flex items-center justify-between ${bgClass}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
+                                  {opt.id}
+                                </span>
+                                <span>{opt.text}</span>
+                              </div>
+                              {isCorrect && (
+                                <span className="text-xs font-black text-success uppercase">
+                                  Đáp án đúng
+                                </span>
+                              )}
+                              {isSelected && !isCorrect && (
+                                <span className="text-xs font-black text-destructive uppercase">
+                                  Đã chọn
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {item.explanation && (
+                      <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
+                        <strong>Giải thích:</strong> {item.explanation}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

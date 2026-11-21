@@ -30,8 +30,11 @@ import {
   Lock,
   GraduationCap,
   Check,
+  FileCheck,
+  KeyRound,
 } from "lucide-react";
 import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
+import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -66,6 +69,7 @@ export interface LibraryItem {
   topic: string | null;
   description: string | null;
   isPublic?: boolean;
+  shareCode?: string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
   _count?: {
@@ -98,6 +102,7 @@ export interface SourceOption {
 export interface AttemptItem {
   id: string;
   libraryId: string;
+  examId?: string | null;
   score: number;
   totalQuestions: number;
   correctCount: number;
@@ -110,6 +115,13 @@ export interface AttemptItem {
     name: string;
     topic: string | null;
   };
+  exam?: {
+    id: string;
+    shareCode: string;
+    allowRetake: boolean;
+    maxAttempts: number | null;
+    isActive: boolean;
+  } | null;
 }
 
 export interface DashboardExamItem {
@@ -231,9 +243,6 @@ export function DashboardClient({
     null,
   );
 
-  // Quick Quiz Select Modal
-  const [isQuizSelectOpen, setIsQuizSelectOpen] = React.useState(false);
-
   // Exam states
   const [exams, setExams] = React.useState<DashboardExamItem[]>(initialExams);
   const [examSearch, setExamSearch] = React.useState("");
@@ -247,6 +256,19 @@ export function DashboardClient({
   const [selectedLibraryForExam, setSelectedLibraryForExam] =
     React.useState<LibraryItem | null>(null);
   const [isCreateExamOpen, setIsCreateExamOpen] = React.useState(false);
+  const [editingExamId, setEditingExamId] = React.useState<string | null>(null);
+
+  const fetchExams = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/exams");
+      if (res.ok) {
+        const data = await res.json();
+        setExams(data.exams || []);
+      }
+    } catch (err) {
+      console.error("Lỗi cập nhật danh sách bài kiểm tra:", err);
+    }
+  }, []);
 
   const handleCopyExamLink = async (shareCode: string) => {
     try {
@@ -1181,6 +1203,10 @@ export function DashboardClient({
                             <Badge className="bg-emerald-300 text-black border border-foreground font-black text-[10px] uppercase">
                               Công khai
                             </Badge>
+                          ) : lib.shareCode ? (
+                            <Badge className="bg-sky-300 text-black border border-foreground font-black text-[10px] uppercase">
+                              Mã: {lib.shareCode}
+                            </Badge>
                           ) : (
                             <Badge
                               variant="outline"
@@ -1226,39 +1252,35 @@ export function DashboardClient({
 
                         {questionCount > 0 && (
                           <Button
-                            asChild
+                            type="button"
                             variant="secondary"
-                            className="w-full font-bold uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                            onClick={() => {
+                              if (!requireAuth()) return;
+                              setSelectedLibraryForExam(lib);
+                              setIsCreateExamOpen(true);
+                            }}
+                            className="w-full font-bold uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] bg-accent hover:bg-accent/80"
                           >
-                            <Link
-                              href={`/quiz/take/${lib.id}`}
-                              onClick={(e) => {
-                                if (!requireAuth()) e.preventDefault();
-                              }}
-                            >
-                              <Play className="mr-2 h-4 w-4 fill-current" /> Làm
-                              bài thi
-                            </Link>
+                            <FileCheck className="mr-2 h-4 w-4" /> Tạo bài kiểm
+                            tra
                           </Button>
                         )}
 
-                        {lib.isPublic && (
+                        {lib.shareCode && !lib.isPublic && (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => {
-                              navigator.clipboard.writeText(
-                                `${window.location.origin}/quiz/take/${lib.id}`,
-                              );
+                              navigator.clipboard.writeText(lib.shareCode!);
                               alert(
-                                "Đã sao chép liên kết làm bài thi vào bộ nhớ tạm!",
+                                `Đã sao chép mã chia sẻ "${lib.shareCode}" vào bộ nhớ tạm!`,
                               );
                             }}
                             className="w-full border-2 border-foreground font-bold uppercase text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
                           >
-                            <Share2 className="mr-1.5 h-3.5 w-3.5 text-primary" />{" "}
-                            Sao chép link làm bài
+                            <KeyRound className="mr-1.5 h-3.5 w-3.5 text-primary" />{" "}
+                            Mã chia sẻ: {lib.shareCode}
                           </Button>
                         )}
                       </div>
@@ -1443,10 +1465,15 @@ export function DashboardClient({
                         </button>
                       </div>
 
-                      {/* Title */}
-                      <h3 className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2">
-                        {exam.title}
-                      </h3>
+                      {/* Title - Click opens full page question editor */}
+                      <Link href={`/exam/${exam.shareCode}/edit`}>
+                        <h3
+                          className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2 cursor-pointer hover:text-primary transition-colors"
+                          title="Bấm vào bài kiểm tra để mở trang xem & sửa danh sách câu hỏi"
+                        >
+                          {exam.title}
+                        </h3>
+                      </Link>
 
                       {exam.description && (
                         <p className="mt-1.5 text-xs font-medium text-foreground/80 line-clamp-2">
@@ -1495,6 +1522,17 @@ export function DashboardClient({
                           <Play className="mr-1 h-3.5 w-3.5 fill-current" /> Làm
                           bài
                         </Link>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setEditingExamId(exam.id)}
+                        className="border-2 border-foreground text-xs font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                        title="Sửa đề thi và cấu hình"
+                      >
+                        <Edit3 className="mr-1 h-3.5 w-3.5 text-primary" /> Sửa
+                        đề
                       </Button>
 
                       <Button
@@ -1913,22 +1951,30 @@ export function DashboardClient({
                           &amp; Giải thích
                         </Link>
                       </Button>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="w-full border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
-                      >
-                        <Link
-                          href={`/quiz/take/${a.libraryId}`}
-                          onClick={(e) => {
-                            if (!requireAuth()) e.preventDefault();
-                          }}
+                      {(!a.exam ||
+                        (a.exam.allowRetake !== false &&
+                          a.exam.maxAttempts !== 1)) && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="w-full border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                         >
-                          <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Thi lại đề
-                          này
-                        </Link>
-                      </Button>
+                          <Link
+                            href={
+                              a.exam?.shareCode
+                                ? `/exam/${a.exam.shareCode}`
+                                : `/quiz/take/${a.libraryId}`
+                            }
+                            onClick={(e) => {
+                              if (!requireAuth()) e.preventDefault();
+                            }}
+                          >
+                            <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Thi lại
+                            đề này
+                          </Link>
+                        </Button>
+                      )}
                     </CardFooter>
                   </Card>
                 );
@@ -2296,75 +2342,6 @@ export function DashboardClient({
         </DialogContent>
       </Dialog>
 
-      {/* -------------------- QUICK QUIZ SELECT MODAL -------------------- */}
-      <Dialog open={isQuizSelectOpen} onOpenChange={setIsQuizSelectOpen}>
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2">
-              <Play className="h-5 w-5 fill-current text-primary" />
-              Chọn đề thi để bắt đầu
-            </DialogTitle>
-            <DialogDescription className="text-xs font-semibold">
-              Chọn một bộ đề thi từ danh sách bên dưới để bắt đầu làm bài thi
-              trắc nghiệm tính giờ.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="max-h-64 overflow-y-auto space-y-2 py-2">
-            {libraries.filter((l) => (l._count?.questions || 0) > 0).length ===
-            0 ? (
-              <div className="text-center py-6 text-sm text-muted-foreground font-semibold">
-                Chưa có thư viện nào có câu hỏi. Hãy vào phần Thư viện để thêm
-                câu hỏi trước!
-              </div>
-            ) : (
-              libraries
-                .filter((l) => (l._count?.questions || 0) > 0)
-                .map((lib) => (
-                  <div
-                    key={lib.id}
-                    onClick={() => {
-                      if (!requireAuth()) {
-                        setIsQuizSelectOpen(false);
-                        return;
-                      }
-                      setIsQuizSelectOpen(false);
-                      router.push(`/quiz/take/${lib.id}`);
-                    }}
-                    className="p-3 border-2 border-foreground bg-background rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent/40 cursor-pointer flex items-center justify-between transition-all"
-                  >
-                    <div>
-                      <h4 className="font-black uppercase text-sm truncate max-w-[240px]">
-                        {lib.name}
-                      </h4>
-                      <p className="text-[11px] font-bold text-muted-foreground">
-                        {lib.topic || "Trắc nghiệm"} •{" "}
-                        {lib._count?.questions || 0} câu hỏi
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      className="bg-primary text-black font-bold uppercase border border-foreground text-xs"
-                    >
-                      Bắt đầu
-                    </Button>
-                  </div>
-                ))
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsQuizSelectOpen(false)}
-              className="border-2 border-foreground font-bold text-xs"
-            >
-              Đóng
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* -------------------- BULK DELETE SOURCES MODAL -------------------- */}
       <Dialog
         open={isDeleteSelectedSourcesOpen}
@@ -2648,19 +2625,19 @@ export function DashboardClient({
           libraryId={selectedLibraryForExam.id}
           libraryName={selectedLibraryForExam.name}
           totalQuestions={selectedLibraryForExam._count?.questions ?? 10}
-          onExamCreated={async () => {
-            try {
-              const res = await fetch("/api/exams");
-              if (res.ok) {
-                const data = await res.json();
-                setExams(data.exams || []);
-              }
-            } catch (err) {
-              console.error("Lỗi cập nhật danh sách bài kiểm tra:", err);
-            }
-          }}
+          onExamCreated={fetchExams}
         />
       )}
+
+      {/* -------------------- EDIT EXAM DIALOG -------------------- */}
+      <EditExamDialog
+        open={Boolean(editingExamId)}
+        onOpenChange={(open) => {
+          if (!open) setEditingExamId(null);
+        }}
+        examId={editingExamId}
+        onExamUpdated={fetchExams}
+      />
     </div>
   );
 }

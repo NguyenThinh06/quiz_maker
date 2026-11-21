@@ -12,9 +12,13 @@ import {
   Trash2,
   Share2,
   Calendar,
+  Edit3,
+  Lock,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { EditExamDialog } from "./edit-exam-dialog";
 import { toast } from "sonner";
 
 export interface ExamItem {
@@ -26,6 +30,10 @@ export interface ExamItem {
   timeLimitMinutes: number;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
+  showResultsMode?: string;
+  maxAttempts?: number | null;
+  accessCode?: string | null;
+  showRanking?: boolean;
   isActive: boolean;
   createdAt: string | Date;
   _count?: {
@@ -38,15 +46,18 @@ interface LibraryExamsListProps {
   exams: ExamItem[];
   onExamDeleted?: (examId: string) => void;
   onOpenCreateExam?: () => void;
+  onExamUpdated?: () => void;
 }
 
 export function LibraryExamsList({
   exams,
   onExamDeleted,
   onOpenCreateExam,
+  onExamUpdated,
 }: LibraryExamsListProps) {
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [editingExamId, setEditingExamId] = React.useState<string | null>(null);
 
   const handleCopyLink = async (shareCode: string, examId: string) => {
     try {
@@ -140,9 +151,14 @@ export function LibraryExamsList({
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-black text-lg uppercase tracking-tight text-foreground line-clamp-1">
-                    {exam.title}
-                  </h4>
+                  <Link href={`/exam/${exam.shareCode}/edit`}>
+                    <h4
+                      className="font-black text-lg uppercase tracking-tight text-foreground line-clamp-1 cursor-pointer hover:text-primary transition-colors"
+                      title="Bấm vào bài kiểm tra để mở trang xem & sửa danh sách câu hỏi"
+                    >
+                      {exam.title}
+                    </h4>
+                  </Link>
                   <Badge
                     variant="outline"
                     className="border-2 border-foreground font-mono font-black text-xs shrink-0"
@@ -153,6 +169,12 @@ export function LibraryExamsList({
 
                 {/* Metadata badges */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {!exam.isActive && (
+                    <span className="inline-flex items-center gap-1 rounded border border-destructive bg-destructive/20 px-2 py-0.5 text-xs font-black text-destructive">
+                      Đã đóng
+                    </span>
+                  )}
+
                   <span className="inline-flex items-center gap-1 rounded border border-foreground bg-primary/20 px-2 py-0.5 text-xs font-bold text-foreground">
                     <FileText className="h-3 w-3" />
                     {exam.questionCount} câu hỏi
@@ -170,6 +192,18 @@ export function LibraryExamsList({
                     {attemptCount} lượt nộp
                   </span>
 
+                  {exam.accessCode && (
+                    <span className="inline-flex items-center gap-1 rounded border border-foreground bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
+                      <Lock className="h-3 w-3" /> Có mật mã
+                    </span>
+                  )}
+
+                  {exam.showResultsMode === "SCORE_ONLY" && (
+                    <span className="inline-flex items-center gap-1 rounded border border-foreground bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
+                      <EyeOff className="h-3 w-3" /> Chỉ xem điểm
+                    </span>
+                  )}
+
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground ml-auto">
                     <Calendar className="h-3 w-3" />
                     {createdDate}
@@ -179,7 +213,7 @@ export function LibraryExamsList({
 
               {/* Action Buttons */}
               <div className="space-y-2 pt-3 border-t-2 border-foreground/15">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   {/* Nút Làm bài / Làm lại */}
                   <Button
                     asChild
@@ -187,9 +221,21 @@ export function LibraryExamsList({
                     className="bg-primary text-black font-black uppercase text-xs border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
                   >
                     <Link href={`/exam/${exam.shareCode}`}>
-                      <Play className="mr-1.5 h-3.5 w-3.5 fill-current" />
+                      <Play className="mr-1 h-3.5 w-3.5 fill-current" />
                       Làm bài
                     </Link>
+                  </Button>
+
+                  {/* Nút Sửa đề & Cài đặt */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingExamId(exam.id)}
+                    className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                  >
+                    <Edit3 className="mr-1 h-3.5 w-3.5 text-primary" />
+                    Sửa đề
                   </Button>
 
                   {/* Nút Bảng xếp hạng */}
@@ -200,7 +246,7 @@ export function LibraryExamsList({
                     className="border-2 border-foreground font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
                   >
                     <Link href={`/exam/${exam.shareCode}/ranking`}>
-                      <Trophy className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
+                      <Trophy className="mr-1 h-3.5 w-3.5 text-amber-500" />
                       Xếp hạng ({attemptCount})
                     </Link>
                   </Button>
@@ -246,6 +292,17 @@ export function LibraryExamsList({
           );
         })}
       </div>
+
+      {editingExamId && (
+        <EditExamDialog
+          open={Boolean(editingExamId)}
+          onOpenChange={(open) => !open && setEditingExamId(null)}
+          examId={editingExamId}
+          onExamUpdated={() => {
+            if (onExamUpdated) onExamUpdated();
+          }}
+        />
+      )}
     </div>
   );
 }

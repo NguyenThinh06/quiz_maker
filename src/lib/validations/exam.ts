@@ -22,9 +22,49 @@ export const createExamSchema = z.object({
     .default(15),
   shuffleQuestions: z.boolean().default(true),
   shuffleOptions: z.boolean().default(false),
+  showResultsMode: z.enum(["FULL", "SCORE_ONLY"]).default("FULL"),
+  maxAttempts: z
+    .number()
+    .int()
+    .min(0)
+    .max(100)
+    .default(0)
+    .optional()
+    .nullable(),
+  accessCode: z.string().trim().max(30).optional().nullable(),
+  showRanking: z.boolean().default(true),
+  allowRetake: z.boolean().default(true),
 });
 
 export type CreateExamInput = z.infer<typeof createExamSchema>;
+export type CreateExamPayload = z.input<typeof createExamSchema>;
+
+export const updateExamSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Tiêu đề bài kiểm tra không được để trống.")
+    .max(120, "Tiêu đề bài kiểm tra tối đa 120 ký tự.")
+    .optional(),
+  description: z.string().trim().max(500).optional().nullable(),
+  questionIds: z.array(z.string()).optional(),
+  timeLimitMinutes: z
+    .number()
+    .int("Thời gian làm bài phải là số nguyên.")
+    .min(0, "Thời gian làm bài không thể âm.")
+    .max(300, "Thời gian làm bài tối đa 300 phút.")
+    .optional(),
+  shuffleQuestions: z.boolean().optional(),
+  shuffleOptions: z.boolean().optional(),
+  showResultsMode: z.enum(["FULL", "SCORE_ONLY"]).optional(),
+  maxAttempts: z.number().int().min(0).max(100).optional().nullable(),
+  accessCode: z.string().trim().max(30).optional().nullable(),
+  showRanking: z.boolean().optional(),
+  allowRetake: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type UpdateExamInput = z.infer<typeof updateExamSchema>;
 
 export const submitExamAttemptSchema = z.object({
   answers: z.array(
@@ -35,6 +75,7 @@ export const submitExamAttemptSchema = z.object({
   ),
   startedAt: z.string().datetime().optional(),
   guestName: z.string().trim().max(60).optional(),
+  accessCode: z.string().trim().max(50).optional(),
 });
 
 export type SubmitExamAttemptInput = z.infer<typeof submitExamAttemptSchema>;

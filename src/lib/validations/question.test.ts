@@ -76,6 +76,38 @@ describe("Question Validation Schemas", () => {
 
       expect(result.success).toBe(false);
     });
+
+    it("validates a short answer question without requiring options", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Tìm nghiệm của phương trình 2x = 10",
+        type: QuestionType.SHORT_ANSWER,
+        options: [],
+        correctAnswer: "5",
+        points: 0.5,
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.points).toBe(0.5);
+      }
+    });
+
+    it("validates a THPT QG 4-subitems true/false question", () => {
+      const result = createQuestionSchema.safeParse({
+        text: "Cho hàm số f(x). Xét tính đúng sai:",
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "a", text: "Mệnh đề 1" },
+          { id: "b", text: "Mệnh đề 2" },
+          { id: "c", text: "Mệnh đề 3" },
+          { id: "d", text: "Mệnh đề 4" },
+        ],
+        correctAnswer: "a:true,b:false,c:true,d:true",
+        points: 1.0,
+      });
+
+      expect(result.success).toBe(true);
+    });
   });
 
   describe("updateQuestionSchema", () => {

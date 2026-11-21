@@ -11,6 +11,7 @@ const JSON_TEMPLATE = `[
   {
     "text": "Thủ đô của nước Cộng hòa Xã hội Chủ nghĩa Việt Nam là thành phố nào?",
     "type": "MULTIPLE_CHOICE",
+    "points": 0.25,
     "options": [
       { "id": "A", "text": "Hà Nội" },
       { "id": "B", "text": "TP. Hồ Chí Minh" },
@@ -21,21 +22,32 @@ const JSON_TEMPLATE = `[
     "explanation": "Hà Nội là thủ đô của nước CHXHCN Việt Nam từ năm 1945 đến nay."
   },
   {
-    "text": "Mặt trời mọc ở hướng Đông và lặn ở hướng Tây do Trái Đất tự quay quanh trục từ Tây sang Đông.",
+    "text": "Cho hàm số f(x) = x^3 - 3x + 2. Xét tính đúng sai của các mệnh đề sau:",
     "type": "TRUE_FALSE",
+    "points": 1.0,
     "options": [
-      { "id": "true", "text": "Đúng" },
-      { "id": "false", "text": "Sai" }
+      { "id": "a", "text": "Hàm số đồng biến trên khoảng (1; +vô cùng)" },
+      { "id": "b", "text": "Hàm số đạt cực đại tại x = 1" },
+      { "id": "c", "text": "Giá trị cực tiểu của hàm số bằng 0" },
+      { "id": "d", "text": "Đồ thị hàm số đi qua điểm M(0; 2)" }
     ],
-    "correctAnswer": "true",
-    "explanation": "Trái Đất quay ngược chiều kim đồng hồ nhìn từ cực Bắc nên ta thấy các thiên thể mọc ở hướng Đông."
+    "correctAnswer": "a:true,b:false,c:true,d:true",
+    "explanation": "f'(x) = 3x^2 - 3 = 0 <=> x = 1 hoặc x = -1. Đạt cực đại tại x = -1, cực tiểu tại x = 1 với f(1) = 0."
+  },
+  {
+    "text": "Tìm số nghiệm nguyên dương của phương trình: 2^(x - 1) = 16.",
+    "type": "SHORT_ANSWER",
+    "points": 0.5,
+    "options": [],
+    "correctAnswer": "5",
+    "explanation": "2^(x - 1) = 16 = 2^4 => x - 1 = 4 => x = 5 (nghiệm nguyên dương duy nhất)."
   }
 ]`;
 
-const CSV_TEMPLATE = `Câu hỏi,Loại câu,Lựa chọn A,Lựa chọn B,Lựa chọn C,Lựa chọn D,Đáp án đúng,Lời giải thích
-"Thủ đô của Việt Nam là gì?",MULTIPLE_CHOICE,"Hà Nội","TP. Hồ Chí Minh","Đà Nẵng","Cần Thơ",A,"Hà Nội là thủ đô của Việt Nam."
-"Mặt trời mọc ở hướng Tây đúng hay sai?",TRUE_FALSE,"Đúng","Sai","","",false,"Mặt trời mọc ở hướng Đông."
-"H2O là công thức hóa học của nước nguyên chất.",TRUE_FALSE,"Đúng","Sai","","",true,"H2O gồm 2 nguyên tử H và 1 nguyên tử O."`;
+const CSV_TEMPLATE = `Câu hỏi,Loại câu,Điểm,Lựa chọn A,Lựa chọn B,Lựa chọn C,Lựa chọn D,Đáp án đúng,Lời giải thích
+"Thủ đô của Việt Nam là gì?",MULTIPLE_CHOICE,0.25,"Hà Nội","TP. Hồ Chí Minh","Đà Nẵng","Cần Thơ",A,"Hà Nội là thủ đô của Việt Nam."
+"Cho hàm số f(x) = x^3 - 3x + 2. Xét tính đúng sai:",TRUE_FALSE,1.0,"Đồng biến trên (1; +vô cùng)","Cực đại tại x = 1","Giá trị cực tiểu bằng 0","Đi qua M(0; 2)","Đ,S,Đ,Đ","Barem THPT QG: Đúng 1 ý = 0.1đ; 2 ý = 0.25đ; 3 ý = 0.5đ; 4 ý = 1.0đ."
+"Tìm nghiệm nguyên dương của: 2^(x-1) = 16",SHORT_ANSWER,0.5,"","","","",5,"x - 1 = 4 suy ra x = 5."`;
 
 export function TemplateGuide() {
   const [activeTab, setActiveTab] = React.useState<"json" | "csv">("json");
@@ -68,6 +80,7 @@ export function TemplateGuide() {
         [
           "Câu hỏi",
           "Loại câu",
+          "Điểm",
           "Lựa chọn A",
           "Lựa chọn B",
           "Lựa chọn C",
@@ -78,6 +91,7 @@ export function TemplateGuide() {
         [
           "Thủ đô của Việt Nam là gì?",
           "MULTIPLE_CHOICE",
+          0.25,
           "Hà Nội",
           "TP. Hồ Chí Minh",
           "Đà Nẵng",
@@ -86,24 +100,26 @@ export function TemplateGuide() {
           "Hà Nội là thủ đô của Việt Nam.",
         ],
         [
-          "Mặt trời mọc ở hướng Tây đúng hay sai?",
+          "Cho hàm số f(x) = x^3 - 3x + 2. Xét tính đúng sai:",
           "TRUE_FALSE",
-          "Đúng",
-          "Sai",
-          "",
-          "",
-          "false",
-          "Mặt trời mọc ở hướng Đông.",
+          1.0,
+          "Đồng biến trên (1; +vô cùng)",
+          "Cực đại tại x = 1",
+          "Giá trị cực tiểu bằng 0",
+          "Đi qua M(0; 2)",
+          "Đ,S,Đ,Đ",
+          "Barem THPT QG: Đúng 1 ý = 0.1đ; 2 ý = 0.25đ; 3 ý = 0.5đ; 4 ý = 1.0đ.",
         ],
         [
-          "H2O là công thức hóa học của nước nguyên chất.",
-          "TRUE_FALSE",
-          "Đúng",
-          "Sai",
+          "Tìm nghiệm nguyên dương của: 2^(x-1) = 16",
+          "SHORT_ANSWER",
+          0.5,
           "",
           "",
-          "true",
-          "H2O gồm 2 nguyên tử H và 1 nguyên tử O.",
+          "",
+          "",
+          "5",
+          "x - 1 = 4 suy ra x = 5.",
         ],
       ];
       const ws = XLSX.utils.aoa_to_sheet(data);
@@ -263,6 +279,7 @@ export function TemplateGuide() {
                   <tr>
                     <th className="p-2.5">Câu hỏi</th>
                     <th className="p-2.5">Loại</th>
+                    <th className="p-2.5">Điểm</th>
                     <th className="p-2.5">Lựa chọn A</th>
                     <th className="p-2.5">Lựa chọn B</th>
                     <th className="p-2.5">Lựa chọn C</th>
@@ -281,6 +298,7 @@ export function TemplateGuide() {
                         MULTIPLE_CHOICE
                       </Badge>
                     </td>
+                    <td className="p-2.5 font-bold text-primary">0.25đ</td>
                     <td className="p-2.5">Hà Nội</td>
                     <td className="p-2.5">TP. Hồ Chí Minh</td>
                     <td className="p-2.5">Đà Nẵng</td>
@@ -292,20 +310,42 @@ export function TemplateGuide() {
                   </tr>
                   <tr className="bg-muted/40">
                     <td className="p-2.5 font-bold">
-                      Mặt trời mọc ở hướng Tây đúng hay sai?
+                      Cho hàm số f(x). Xét tính đúng sai:
                     </td>
                     <td className="p-2.5">
                       <Badge variant="outline" className="text-[10px]">
                         TRUE_FALSE
                       </Badge>
                     </td>
-                    <td className="p-2.5">Đúng</td>
-                    <td className="p-2.5">Sai</td>
-                    <td className="p-2.5">-</td>
-                    <td className="p-2.5">-</td>
-                    <td className="p-2.5 font-black text-destructive">false</td>
+                    <td className="p-2.5 font-bold text-primary">1.0đ</td>
+                    <td className="p-2.5">Đồng biến trên (1; +vô cùng)</td>
+                    <td className="p-2.5">Cực đại tại x = 1</td>
+                    <td className="p-2.5">Cực tiểu bằng 0</td>
+                    <td className="p-2.5">Đi qua M(0; 2)</td>
+                    <td className="p-2.5 font-black text-emerald-600">
+                      Đ,S,Đ,Đ
+                    </td>
                     <td className="p-2.5 text-muted-foreground">
-                      Mặt trời mọc ở hướng Đông...
+                      Barem THPT QG 4 ý...
+                    </td>
+                  </tr>
+                  <tr className="bg-card">
+                    <td className="p-2.5 font-bold">
+                      Tìm nghiệm của 2^(x-1) = 16
+                    </td>
+                    <td className="p-2.5">
+                      <Badge variant="outline" className="text-[10px]">
+                        SHORT_ANSWER
+                      </Badge>
+                    </td>
+                    <td className="p-2.5 font-bold text-primary">0.5đ</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5 font-black text-primary">5</td>
+                    <td className="p-2.5 text-muted-foreground">
+                      x - 1 = 4 suy ra x = 5...
                     </td>
                   </tr>
                 </tbody>

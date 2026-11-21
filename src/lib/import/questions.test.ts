@@ -154,6 +154,36 @@ describe("structured question import", () => {
     expect(() => readStoredQuestions("unstructured image text")).toThrow();
   });
 
+  it("reads SHORT_ANSWER and THPT QG 4-item TRUE_FALSE with points from text and spreadsheets", () => {
+    const rawData = [
+      {
+        text: "2 + 2 bằng mấy?",
+        type: "SHORT_ANSWER",
+        correctAnswer: "4",
+        points: 0.5,
+      },
+      {
+        text: "Xét tính đúng sai của hàm số:",
+        type: "TRUE_FALSE",
+        options: [
+          { id: "a", text: "Ý 1" },
+          { id: "b", text: "Ý 2" },
+          { id: "c", text: "Ý 3" },
+          { id: "d", text: "Ý 4" },
+        ],
+        correctAnswer: "a:true,b:false,c:true,d:true",
+        points: 1.0,
+      },
+    ];
+
+    const result = readQuestionsFromText(JSON.stringify(rawData));
+    expect(result).toHaveLength(2);
+    expect(result[0].type).toBe("SHORT_ANSWER");
+    expect(result[0].points).toBe(0.5);
+    expect(result[1].type).toBe("TRUE_FALSE");
+    expect(result[1].points).toBe(1.0);
+  });
+
   it("rejects spreadsheets without required headers or question rows", () => {
     expect(() =>
       readQuestionsFromFile(Buffer.from("some,unrelated\n1,2"), "text/csv"),

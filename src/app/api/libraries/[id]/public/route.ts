@@ -4,9 +4,17 @@ import { auth } from "@/lib/auth/auth";
 import { toggleLibraryPublic } from "@/services/library.service";
 import { z } from "zod";
 
-const toggleSchema = z.object({
-  isPublic: z.boolean(),
-});
+const toggleSchema = z
+  .object({
+    isPublic: z.boolean().optional(),
+    shareMode: z.enum(["PUBLIC", "CODE", "PRIVATE"]).optional(),
+  })
+  .refine(
+    (data) => data.isPublic !== undefined || data.shareMode !== undefined,
+    {
+      message: "Cần truyền `isPublic` hoặc `shareMode`.",
+    },
+  );
 
 export async function POST(
   request: NextRequest,
@@ -33,21 +41,36 @@ export async function POST(
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Dữ liệu không hợp lệ. Cần truyền `isPublic` dạng boolean." },
+        {
+          error:
+            "Dữ liệu không hợp lệ. Cần truyền `isPublic` hoặc `shareMode`.",
+        },
         { status: 400 },
       );
     }
 
+    const shareMode = parsed.data.shareMode;
+    const isPublic = parsed.data.isPublic ?? shareMode === "PUBLIC";
+
     const updated = await toggleLibraryPublic(
       id,
       session.user.id,
-      parsed.data.isPublic,
+      isPublic,
+      shareMode,
     );
 
+    let message = "Cập nhật trạng thái chia sẻ thành công.";
+    if (shareMode === "CODE") {
+      message = `Đã tạo mã chia sẻ: ${updated.shareCode}. Người khác có thể dùng mã này để lấy kho đề.`;
+    } else if (shareMode === "PUBLIC" || (isPublic && !shareMode)) {
+      message =
+        "Đã công khai kho đề thành công. Mọi người đều có thể xem trên Khám phá.";
+    } else if (shareMode === "PRIVATE" || (!isPublic && !shareMode)) {
+      message = "Đã chuyển kho đề về chế độ riêng tư.";
+    }
+
     return NextResponse.json({
-      message: parsed.data.isPublic
-        ? "Đã công khai đề thi thành công."
-        : "Đã chuyển đề thi về chế độ riêng tư.",
+      message,
       data: updated,
     });
   } catch (error) {

@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-21
+
+### Added
+
+- **Tùy chọn chia sẻ kho đề linh hoạt (Share by Code vs. Public to All)**:
+  - Bổ sung tùy chọn phân quyền khi bật chia sẻ kho đề trong trang Quản lý câu hỏi (`/library/[id]`):
+    - **Công khai cho toàn bộ**: Hiển thị kho đề công khai trên trang Khám phá (`/explore`), mọi người dùng đều có thể tìm thấy và lấy về học tập.
+    - **Tạo mã để người khác lấy (Mã bí mật)**: Tự động cấp mã chia sẻ riêng biệt (`Library.shareCode`), kho đề KHÔNG xuất hiện trên trang Khám phá. Chỉ những ai được gửi mã mới có thể nhập mã và lấy kho đề về tài khoản.
+    - **Chuyển về riêng tư**: Thu hồi mã chia sẻ và tắt toàn bộ quyền truy cập công khai.
+  - Hộp thoại Cài đặt chia sẻ kho đề trực quan chuẩn phong cách Neobrutalism, hiển thị mã chia sẻ, nút sao chép 1-chạm và hướng dẫn rõ ràng.
+  - Cập nhật cơ sở dữ liệu: bổ sung cột `share_code` và chỉ mục tìm kiếm duy nhất (`shareCode @unique`) cho bảng `libraries`.
+  - Hỗ trợ hàm `importLibraryByCode` tự động nhận diện và cho phép sao chép kho đề khi người nhận cung cấp đúng mã chia sẻ bí mật dù thư viện đang ở chế độ riêng tư.
+
+### Changed & Refactored
+
+- **Tinh gọn luồng làm bài và tạo bài kiểm tra ở Thư viện**:
+  - Loại bỏ nút "Làm bài thi" trên thẻ thư viện tại Dashboard và thanh thao tác trang Quản lý câu hỏi.
+  - Thống nhất quy trình làm bài: Thay thế bằng nút "Tạo bài kiểm tra", mở trực tiếp hộp thoại cấu hình đề thi chuẩn hóa (số câu hỏi, thời gian, xáo trộn).
+  - Loại bỏ biểu ngữ lớn "Bạn có mã chia sẻ từ kho đề khác?" trên trang Khám phá (`/explore`), giữ lại nút "Nhập mã kho đề" trên thanh tiêu đề gọn gàng, tinh tế.
+  - Hiển thị nhãn trạng thái trực quan trên thẻ thư viện Dashboard: `CÔNG KHAI`, `MÃ: [shareCode]`, hoặc `RIÊNG TƯ` kèm nút sao chép mã chia sẻ tiện lợi.
+  - Dọn dẹp mã nguồn thừa (loại bỏ modal quick quiz select không còn sử dụng).
+  - Bổ sung toàn diện các bài kiểm thử đơn vị cho API chia sẻ và dịch vụ thư viện (`library-sharing.test.ts`, `route.test.ts`).
+
 ## [1.2.0] - 2026-11-21
 
 ### Added

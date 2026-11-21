@@ -272,37 +272,6 @@ export function ExploreClient({
         </div>
       </div>
 
-      {/* Code Import Banner */}
-      <div className="mb-8 rounded-xl border-3 border-foreground bg-accent/20 p-4 sm:p-5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg border-2 border-foreground bg-primary shrink-0">
-            <KeyRound className="h-5 w-5 sm:h-6 sm:w-6 text-black" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-black uppercase tracking-tight">
-              Bạn có mã chia sẻ từ kho đề khác?
-            </h2>
-            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
-              Nhập mã chia sẻ bài kiểm tra (Share Code) hoặc mã thư viện để lấy
-              toàn bộ câu hỏi về tài khoản của bạn.
-            </p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          onClick={() => {
-            if (!isLoggedIn) {
-              router.push(`/login?callbackUrl=/explore`);
-              return;
-            }
-            setIsImportCodeModalOpen(true);
-          }}
-          className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs sm:text-sm shrink-0"
-        >
-          <Download className="mr-1.5 h-4 w-4" /> Nhập mã lấy đề ngay
-        </Button>
-      </div>
-
       {/* Search & Filter Toolbar */}
       <div className="mb-8 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">

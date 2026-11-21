@@ -8,6 +8,7 @@ import {
 const HEADERS = [
   ["câu hỏi", "question", "text"],
   ["loại câu", "type"],
+  ["điểm", "điểm số", "point", "points", "score"],
   ["lựa chọn a", "a", "option a"],
   ["lựa chọn b", "b", "option b"],
   ["lựa chọn c", "c", "option c"],
@@ -50,7 +51,8 @@ export function readQuestionsFromFile(buffer: Buffer, mimeType: string) {
     const columns = HEADERS.map((aliases) =>
       header.findIndex((cell) => aliases.includes(cell)),
     );
-    if (columns[0] < 0 || columns[6] < 0) {
+    // Question (index 0) and Answer (index 7) are required
+    if (columns[0] < 0 || columns[7] < 0) {
       throw new ImportValidationError(
         `Trang ${name}: Thiếu cột Câu hỏi hoặc Đáp án đúng. Vui lòng dùng tệp mẫu.`,
       );
@@ -59,22 +61,85 @@ export function readQuestionsFromFile(buffer: Buffer, mimeType: string) {
       if (row.every((cell) => !String(cell).trim())) continue;
       const get = (index: number) =>
         columns[index] < 0 ? "" : String(row[columns[index]] ?? "").trim();
-      const type = get(1) || "MULTIPLE_CHOICE";
-      const answer = get(6);
-      questions.push({
-        text: get(0),
-        type,
-        options: ["A", "B", "C", "D"].flatMap((id, index) =>
-          get(index + 2) ? [{ id, text: get(index + 2) }] : [],
-        ),
-        correctAnswer:
-          type === "TRUE_FALSE"
-            ? ({ đúng: "true", sai: "false", a: "true", b: "false" }[
-                answer.toLowerCase()
-              ] ?? answer.toLowerCase())
-            : answer,
-        explanation: get(7) || undefined,
-      });
+
+      const rawType = get(1).toUpperCase() || "MULTIPLE_CHOICE";
+      const answer = get(7);
+      const points =
+        columns[2] >= 0 && get(2) && !isNaN(parseFloat(get(2)))
+          ? parseFloat(get(2))
+          : 1.0;
+
+      if (
+        rawType === "SHORT_ANSWER" ||
+        rawType === "DIEN_DAP_AN" ||
+        rawType === "TRA_LOI_NGAN" ||
+        rawType === "FILL_IN"
+      ) {
+        questions.push({
+          text: get(0),
+          type: "SHORT_ANSWER",
+          options: [],
+          correctAnswer: answer,
+          points,
+          explanation: get(8) || undefined,
+        });
+      } else if (rawType === "TRUE_FALSE") {
+        const subOptions = ["a", "b", "c", "d"].flatMap((id, index) =>
+          get(index + 3) ? [{ id, text: get(index + 3) }] : [],
+        );
+        const lowerAns = answer.toLowerCase().trim();
+        const isLegacyTF =
+          subOptions.length <= 2 &&
+          (subOptions.length === 0 ||
+            ((subOptions[0]?.text.toLowerCase() === "đúng" ||
+              subOptions[0]?.text.toLowerCase() === "true") &&
+              (subOptions[1]?.text.toLowerCase() === "sai" ||
+                subOptions[1]?.text.toLowerCase() === "false")) ||
+            lowerAns === "true" ||
+            lowerAns === "false" ||
+            lowerAns === "đúng" ||
+            lowerAns === "sai");
+
+        if (!isLegacyTF && subOptions.length >= 2) {
+          questions.push({
+            text: get(0),
+            type: "TRUE_FALSE",
+            options: subOptions,
+            correctAnswer: answer,
+            points,
+            explanation: get(8) || undefined,
+          });
+        } else {
+          // Legacy 2-item True/False
+          questions.push({
+            text: get(0),
+            type: "TRUE_FALSE",
+            options: [
+              { id: "true", text: "Đúng" },
+              { id: "false", text: "Sai" },
+            ],
+            correctAnswer:
+              { đúng: "true", sai: "false", a: "true", b: "false" }[lowerAns] ??
+              (lowerAns.includes("f") || lowerAns.includes("sai")
+                ? "false"
+                : "true"),
+            points,
+            explanation: get(8) || undefined,
+          });
+        }
+      } else {
+        // MULTIPLE_CHOICE
+        questions.push({
+          text: get(0),
+          type: "MULTIPLE_CHOICE",
+          options: ["A", "B", "C", "D"].flatMap((id, index) =>
+            get(index + 3) ? [{ id, text: get(index + 3) }] : [],
+          ),
+          correctAnswer: answer,
+          points,
+          explanation: get(8) || undefined,
+        });
+      }
     }
   }
   return validateQuestions(questions);

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QuestionType } from "@prisma/client";
+import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 
 export const questionOptionSchema = z.object({
   id: z.string().trim().min(1, "Mã lựa chọn không được trống"),
@@ -10,41 +11,112 @@ export const createQuestionSchema = z
   .object({
     text: z.string().trim().min(1, "Nội dung câu hỏi không được để trống"),
     type: z.enum(QuestionType).default(QuestionType.MULTIPLE_CHOICE),
-    options: z
-      .array(questionOptionSchema)
-      .min(2, "Cần có ít nhất 2 lựa chọn đáp án")
-      .max(26),
-    correctAnswer: z.string().trim().min(1, "Vui lòng chọn đáp án đúng"),
+    options: z.array(questionOptionSchema).max(26).default([]),
+    correctAnswer: z
+      .string()
+      .trim()
+      .min(1, "Vui lòng chọn hoặc nhập đáp án đúng"),
+    points: z.number().positive("Điểm số phải lớn hơn 0").default(1.0),
     explanation: z.string().trim().optional().nullable(),
     orderIndex: z.number().int().nonnegative().optional(),
   })
-  .refine(
-    (data) => {
-      return data.options.some((opt) => opt.id === data.correctAnswer);
-    },
-    {
-      message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn",
-      path: ["correctAnswer"],
-    },
-  )
   .superRefine((data, ctx) => {
-    const ids = data.options.map((option) => option.id);
-    if (new Set(ids.map((id) => id.toLowerCase())).size !== ids.length) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["options"],
-        message: "Mã lựa chọn bị trùng.",
-      });
+    // 1. SHORT_ANSWER
+    if (data.type === QuestionType.SHORT_ANSWER) {
+      if (!data.correctAnswer || !data.correctAnswer.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctAnswer"],
+          message: "Vui lòng nhập đáp án đúng cho câu hỏi điền đáp án.",
+        });
+      }
+      return;
     }
-    if (
-      data.type === QuestionType.TRUE_FALSE &&
-      (ids.length !== 2 || !ids.includes("true") || !ids.includes("false"))
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["options"],
-        message: "Câu đúng/sai phải có hai lựa chọn true và false.",
-      });
+
+    // 2. MULTIPLE_CHOICE
+    if (data.type === QuestionType.MULTIPLE_CHOICE) {
+      if (data.options.length < 2) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "Câu hỏi trắc nghiệm cần có ít nhất 2 lựa chọn đáp án.",
+        });
+      }
+      const match = data.options.some(
+        (opt) =>
+          opt.id.toLowerCase() === data.correctAnswer.trim().toLowerCase(),
+      );
+      if (!match) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctAnswer"],
+          message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn.",
+        });
+      }
+      const ids = data.options.map((option) => option.id);
+      if (new Set(ids.map((id) => id.toLowerCase())).size !== ids.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "Mã lựa chọn bị trùng.",
+        });
+      }
+      return;
+    }
+
+    // 3. TRUE_FALSE
+    if (data.type === QuestionType.TRUE_FALSE) {
+      const ids = data.options.map((opt) => opt.id.toLowerCase());
+      if (new Set(ids).size !== ids.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "Mã lựa chọn bị trùng.",
+        });
+      }
+
+      // Supports either legacy 2-option (true/false) OR THPT QG 2-4 sub-items (a, b, c, d)
+      const isLegacyTF =
+        ids.length === 2 && ids.includes("true") && ids.includes("false");
+      const isMultiSubitems = ids.length >= 2 && ids.length <= 4;
+
+      if (!isLegacyTF && !isMultiSubitems) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message:
+            "Câu đúng/sai cần có 2 lựa chọn (Đúng/Sai) hoặc từ 2-4 mệnh đề (a, b, c, d).",
+        });
+        return;
+      }
+
+      if (isLegacyTF) {
+        const lowerAns = data.correctAnswer.toLowerCase();
+        if (
+          lowerAns !== "true" &&
+          lowerAns !== "false" &&
+          lowerAns !== "đúng" &&
+          lowerAns !== "sai"
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message:
+              "Đáp án đúng cho câu Đúng/Sai 2 lựa chọn phải là true hoặc false.",
+          });
+        }
+      } else {
+        const tfMap = parseTrueFalseMap(data.correctAnswer);
+        const hasAllSubitems = ids.every((id) => tfMap[id] !== undefined);
+        if (!hasAllSubitems) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message:
+              "Đáp án đúng cho câu Đúng/Sai nhiều ý phải xác định Đúng hoặc Sai cho từng ý (a, b, c, d).",
+          });
+        }
+      }
     }
   });
 
@@ -56,28 +128,36 @@ export const updateQuestionSchema = z
       .min(1, "Nội dung câu hỏi không được để trống")
       .optional(),
     type: z.enum(QuestionType).optional(),
-    options: z.array(questionOptionSchema).min(2).max(26).optional(),
+    options: z.array(questionOptionSchema).max(26).optional(),
     correctAnswer: z
       .string()
       .trim()
       .min(1, "Vui lòng chọn đáp án đúng")
       .optional(),
+    points: z.number().positive().optional(),
     explanation: z.string().trim().optional().nullable(),
     orderIndex: z.number().int().nonnegative().optional(),
   })
-  .refine(
-    (data) => {
-      if (data.options && data.correctAnswer) {
-        return data.options.some((opt) => opt.id === data.correctAnswer);
+  .superRefine((data, ctx) => {
+    if (
+      data.type !== QuestionType.SHORT_ANSWER &&
+      data.options &&
+      data.correctAnswer
+    ) {
+      const match = data.options.some(
+        (opt) =>
+          opt.id.toLowerCase() === data.correctAnswer!.trim().toLowerCase(),
+      );
+      if (!match) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctAnswer"],
+          message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn.",
+        });
       }
-      return true;
-    },
-    {
-      message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn",
-      path: ["correctAnswer"],
-    },
-  );
+    }
+  });
 
 export type QuestionOption = z.infer<typeof questionOptionSchema>;
-export type CreateQuestionInput = z.infer<typeof createQuestionSchema>;
-export type UpdateQuestionInput = z.infer<typeof updateQuestionSchema>;
+export type CreateQuestionInput = z.input<typeof createQuestionSchema>;
+export type UpdateQuestionInput = z.input<typeof updateQuestionSchema>;
