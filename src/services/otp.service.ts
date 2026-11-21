@@ -1,9 +1,10 @@
+import crypto from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 
 export async function generateAndSaveOtp(email: string): Promise<string> {
   const normalizedEmail = email.trim().toLowerCase();
-  // Sinh mã 6 chữ số
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  // Sinh mã 6 chữ số ngẫu nhiên an toàn bằng CSPRNG (crypto.randomInt)
+  const otp = crypto.randomInt(100000, 1000000).toString();
   const expires = new Date(Date.now() + 10 * 60 * 1000); // 10 phút
 
   // Xóa token cũ của email này nếu có

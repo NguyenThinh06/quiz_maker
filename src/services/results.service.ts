@@ -24,6 +24,7 @@ export interface AttemptDetailResult {
   examTitle?: string | null;
   examShareCode?: string | null;
   showResultsMode?: string;
+  allowRetake?: boolean;
   isExamCreator?: boolean;
   score: number;
   totalQuestions: number;
@@ -141,6 +142,10 @@ export async function getAttemptDetails(
     examTitle: attempt.exam?.title ?? null,
     examShareCode: attempt.exam?.shareCode ?? null,
     showResultsMode: attempt.exam?.showResultsMode ?? "FULL",
+    allowRetake: attempt.exam
+      ? attempt.exam.allowRetake &&
+        (attempt.exam.maxAttempts ? attempt.exam.maxAttempts !== 1 : true)
+      : true,
     isExamCreator,
     score: attempt.score,
     totalQuestions: attempt.totalQuestions,
@@ -168,6 +173,15 @@ export async function getUserAttemptHistory(userId: string) {
           id: true,
           name: true,
           topic: true,
+        },
+      },
+      exam: {
+        select: {
+          id: true,
+          shareCode: true,
+          allowRetake: true,
+          maxAttempts: true,
+          isActive: true,
         },
       },
     },

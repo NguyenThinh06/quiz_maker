@@ -33,6 +33,7 @@ export interface ExamDetailSafe {
   maxAttempts?: number | null;
   hasAccessCode?: boolean;
   showRanking?: boolean;
+  allowRetake?: boolean;
   isActive?: boolean;
   library: {
     id: string;
@@ -164,6 +165,7 @@ export async function createExam(
       maxAttempts: input.maxAttempts ?? 0,
       accessCode: input.accessCode?.trim() || null,
       showRanking: input.showRanking ?? true,
+      allowRetake: input.allowRetake ?? true,
       shareCode,
       isActive: true,
     },
@@ -240,6 +242,7 @@ export async function getExamForTaking(
     maxAttempts: exam.maxAttempts,
     hasAccessCode: Boolean(exam.accessCode),
     showRanking: exam.showRanking,
+    allowRetake: exam.allowRetake,
     isActive: exam.isActive,
     library: exam.library,
     creator: exam.creator,
@@ -331,6 +334,7 @@ export async function updateExam(
           ? input.accessCode?.trim() || null
           : undefined,
       showRanking: input.showRanking,
+      allowRetake: input.allowRetake,
       isActive: input.isActive,
       questionIds: finalQuestionIds ?? undefined,
       questionCount,
@@ -450,6 +454,20 @@ export async function submitExamAttempt(
       accessCode.trim().toLowerCase() !== exam.accessCode.trim().toLowerCase()
     ) {
       throw new BadRequestError("Mật mã truy cập bài thi không chính xác.");
+    }
+  }
+
+  if (userId && exam.allowRetake === false) {
+    const priorAttemptsCount = await prisma.attempt.count({
+      where: {
+        examId: exam.id,
+        userId,
+      },
+    });
+    if (priorAttemptsCount >= 1) {
+      throw new BadRequestError(
+        "Người tạo đề đã tắt quyền làm lại cho bài kiểm tra này.",
+      );
     }
   }
 

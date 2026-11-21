@@ -33,6 +33,7 @@ export const createExamSchema = z.object({
     .nullable(),
   accessCode: z.string().trim().max(30).optional().nullable(),
   showRanking: z.boolean().default(true),
+  allowRetake: z.boolean().default(true),
 });
 
 export type CreateExamInput = z.infer<typeof createExamSchema>;
@@ -59,6 +60,7 @@ export const updateExamSchema = z.object({
   maxAttempts: z.number().int().min(0).max(100).optional().nullable(),
   accessCode: z.string().trim().max(30).optional().nullable(),
   showRanking: z.boolean().optional(),
+  allowRetake: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 

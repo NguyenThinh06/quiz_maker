@@ -34,6 +34,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
+import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -101,6 +102,7 @@ export interface SourceOption {
 export interface AttemptItem {
   id: string;
   libraryId: string;
+  examId?: string | null;
   score: number;
   totalQuestions: number;
   correctCount: number;
@@ -113,6 +115,13 @@ export interface AttemptItem {
     name: string;
     topic: string | null;
   };
+  exam?: {
+    id: string;
+    shareCode: string;
+    allowRetake: boolean;
+    maxAttempts: number | null;
+    isActive: boolean;
+  } | null;
 }
 
 export interface DashboardExamItem {
@@ -247,6 +256,19 @@ export function DashboardClient({
   const [selectedLibraryForExam, setSelectedLibraryForExam] =
     React.useState<LibraryItem | null>(null);
   const [isCreateExamOpen, setIsCreateExamOpen] = React.useState(false);
+  const [editingExamId, setEditingExamId] = React.useState<string | null>(null);
+
+  const fetchExams = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/exams");
+      if (res.ok) {
+        const data = await res.json();
+        setExams(data.exams || []);
+      }
+    } catch (err) {
+      console.error("Lỗi cập nhật danh sách bài kiểm tra:", err);
+    }
+  }, []);
 
   const handleCopyExamLink = async (shareCode: string) => {
     try {
@@ -1444,7 +1466,12 @@ export function DashboardClient({
                       </div>
 
                       {/* Title */}
-                      <h3 className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2">
+                      <h3
+                        role="button"
+                        onClick={() => setEditingExamId(exam.id)}
+                        className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2 cursor-pointer hover:text-primary transition-colors"
+                        title="Bấm trực tiếp vào tiêu đề để sửa đề thi & cài đặt"
+                      >
                         {exam.title}
                       </h3>
 
@@ -1495,6 +1522,17 @@ export function DashboardClient({
                           <Play className="mr-1 h-3.5 w-3.5 fill-current" /> Làm
                           bài
                         </Link>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setEditingExamId(exam.id)}
+                        className="border-2 border-foreground text-xs font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                        title="Sửa đề thi và cấu hình"
+                      >
+                        <Edit3 className="mr-1 h-3.5 w-3.5 text-primary" /> Sửa
+                        đề
                       </Button>
 
                       <Button
@@ -1913,22 +1951,30 @@ export function DashboardClient({
                           &amp; Giải thích
                         </Link>
                       </Button>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="w-full border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
-                      >
-                        <Link
-                          href={`/quiz/take/${a.libraryId}`}
-                          onClick={(e) => {
-                            if (!requireAuth()) e.preventDefault();
-                          }}
+                      {(!a.exam ||
+                        (a.exam.allowRetake !== false &&
+                          a.exam.maxAttempts !== 1)) && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="w-full border-2 border-foreground font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent text-xs"
                         >
-                          <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Thi lại đề
-                          này
-                        </Link>
-                      </Button>
+                          <Link
+                            href={
+                              a.exam?.shareCode
+                                ? `/exam/${a.exam.shareCode}`
+                                : `/quiz/take/${a.libraryId}`
+                            }
+                            onClick={(e) => {
+                              if (!requireAuth()) e.preventDefault();
+                            }}
+                          >
+                            <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Thi lại
+                            đề này
+                          </Link>
+                        </Button>
+                      )}
                     </CardFooter>
                   </Card>
                 );
@@ -2579,19 +2625,19 @@ export function DashboardClient({
           libraryId={selectedLibraryForExam.id}
           libraryName={selectedLibraryForExam.name}
           totalQuestions={selectedLibraryForExam._count?.questions ?? 10}
-          onExamCreated={async () => {
-            try {
-              const res = await fetch("/api/exams");
-              if (res.ok) {
-                const data = await res.json();
-                setExams(data.exams || []);
-              }
-            } catch (err) {
-              console.error("Lỗi cập nhật danh sách bài kiểm tra:", err);
-            }
-          }}
+          onExamCreated={fetchExams}
         />
       )}
+
+      {/* -------------------- EDIT EXAM DIALOG -------------------- */}
+      <EditExamDialog
+        open={Boolean(editingExamId)}
+        onOpenChange={(open) => {
+          if (!open) setEditingExamId(null);
+        }}
+        examId={editingExamId}
+        onExamUpdated={fetchExams}
+      />
     </div>
   );
 }

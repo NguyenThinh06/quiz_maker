@@ -13,6 +13,7 @@ import {
   Lock,
   Trophy,
   Loader2,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ interface ExamEditingData {
   maxAttempts: number | null;
   accessCode: string | null;
   showRanking: boolean;
+  allowRetake?: boolean;
   isActive: boolean;
   questionIds: string[];
   questionCount: number;
@@ -107,6 +109,7 @@ export function EditExamDialog({
   const [customMaxAttempts, setCustomMaxAttempts] = React.useState<string>("2");
   const [accessCode, setAccessCode] = React.useState<string>("");
   const [showRanking, setShowRanking] = React.useState<boolean>(true);
+  const [allowRetake, setAllowRetake] = React.useState<boolean>(true);
   const [isActive, setIsActive] = React.useState<boolean>(true);
 
   // Selected question IDs in the exam
@@ -187,6 +190,7 @@ export function EditExamDialog({
 
         setAccessCode(exam.accessCode || "");
         setShowRanking(exam.showRanking ?? true);
+        setAllowRetake(exam.allowRetake ?? true);
         setIsActive(exam.isActive ?? true);
 
         const currentQIds = Array.isArray(exam.questionIds)
@@ -439,6 +443,7 @@ export function EditExamDialog({
           maxAttempts: finalMaxAttempts,
           accessCode: accessCode.trim() || null,
           showRanking,
+          allowRetake,
           isActive,
           questionIds: selectedQuestionIds,
         }),
@@ -674,10 +679,6 @@ export function EditExamDialog({
                         <span className="text-xs font-bold block text-foreground">
                           🟢 Xem đầy đủ (Điểm + Đáp án)
                         </span>
-                        <span className="text-[11px] block mt-0.5 leading-snug">
-                          Hiện điểm, đáp án đúng & lời giải chi tiết (ôn tập tự
-                          do).
-                        </span>
                       </button>
 
                       <button
@@ -691,10 +692,6 @@ export function EditExamDialog({
                       >
                         <span className="text-xs font-bold block text-foreground">
                           🔒 Chỉ xem điểm số (Bảo mật)
-                        </span>
-                        <span className="text-[11px] block mt-0.5 leading-snug">
-                          Ẩn đáp án đúng và lời giải để chống học sinh chia sẻ
-                          đề.
                         </span>
                       </button>
                     </div>
@@ -769,21 +766,38 @@ export function EditExamDialog({
                       </div>
                     </div>
 
-                    {/* Bảng xếp hạng toggle */}
-                    <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
-                      <input
-                        type="checkbox"
-                        checked={showRanking}
-                        onChange={(e) => setShowRanking(e.target.checked)}
-                        className="h-4 w-4 rounded border-2 border-foreground accent-primary"
-                      />
-                      <div className="flex items-center gap-1.5">
-                        <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                        <span className="text-xs font-bold">
-                          Hiển thị Bảng xếp hạng công khai cho học sinh xem
-                        </span>
-                      </div>
-                    </label>
+                    {/* Bảng xếp hạng toggle & Quyền làm lại đề */}
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
+                        <input
+                          type="checkbox"
+                          checked={showRanking}
+                          onChange={(e) => setShowRanking(e.target.checked)}
+                          className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                          <span className="text-xs font-bold">
+                            Hiển thị Bảng xếp hạng công khai cho học sinh xem
+                          </span>
+                        </div>
+                      </label>
+
+                      <label className="flex items-center gap-2.5 p-2 rounded border border-foreground/40 bg-muted/30 cursor-pointer hover:bg-muted/60 transition">
+                        <input
+                          type="checkbox"
+                          checked={allowRetake}
+                          onChange={(e) => setAllowRetake(e.target.checked)}
+                          className="h-4 w-4 rounded border-2 border-foreground accent-primary"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <RotateCcw className="h-3.5 w-3.5 text-blue-500" />
+                          <span className="text-xs font-bold">
+                            Cho phép thí sinh làm lại đề thi trong lịch sử
+                          </span>
+                        </div>
+                      </label>
+                    </div>
                   </div>
 
                   {/* Tùy chọn xáo trộn */}
@@ -912,7 +926,11 @@ export function EditExamDialog({
                             </Button>
                           </div>
 
-                          <p className="text-xs sm:text-sm font-bold text-foreground mb-2 line-clamp-2">
+                          <p
+                            onClick={() => handleOpenEditQuestion(q)}
+                            className="text-xs sm:text-sm font-bold text-foreground mb-2 line-clamp-2 cursor-pointer hover:text-primary transition-colors"
+                            title="Bấm để chỉnh sửa câu hỏi này"
+                          >
                             {q.text}
                           </p>
 

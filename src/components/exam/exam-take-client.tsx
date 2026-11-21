@@ -306,9 +306,6 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                 <span className="text-base font-black text-foreground truncate block">
                   {user.name || user.username || user.email}
                 </span>
-                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                  ✓ Đã đăng nhập • Điểm số sẽ lưu tự động vào tài khoản
-                </span>
               </div>
             </div>
           ) : (

@@ -128,24 +128,46 @@ export function QuizResultsClient({
                   <Trophy className="mr-2 h-4 w-4" /> Bảng xếp hạng
                 </Link>
               </Button>
+              {result.allowRetake !== false && (
+                <Button
+                  asChild
+                  className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                >
+                  <Link href={`/exam/${result.examShareCode}`}>
+                    <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài thi
+                  </Link>
+                </Button>
+              )}
               <Button
                 asChild
-                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                variant="outline"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
               >
-                <Link href={`/exam/${result.examShareCode}`}>
-                  <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài thi
+                <Link href="/">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Về trang chủ
                 </Link>
               </Button>
             </>
           ) : (
-            <Button
-              asChild
-              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
-            >
-              <Link href={`/quiz/take/${result.libraryId}`}>
-                <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
-              </Link>
-            </Button>
+            <>
+              <Button
+                asChild
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                <Link href={`/quiz/take/${result.libraryId}`}>
+                  <RotateCcw className="mr-2 h-4 w-4" /> Làm lại bài này
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <Link href="/">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Về trang chủ
+                </Link>
+              </Button>
+            </>
           )}
         </div>
       </div>
