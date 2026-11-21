@@ -151,14 +151,14 @@ export function LibraryExamsList({
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h4
-                    role="button"
-                    onClick={() => setEditingExamId(exam.id)}
-                    className="font-black text-lg uppercase tracking-tight text-foreground line-clamp-1 cursor-pointer hover:text-primary transition-colors"
-                    title="Bấm trực tiếp vào tiêu đề để sửa đề thi & cài đặt"
-                  >
-                    {exam.title}
-                  </h4>
+                  <Link href={`/exam/${exam.shareCode}/edit`}>
+                    <h4
+                      className="font-black text-lg uppercase tracking-tight text-foreground line-clamp-1 cursor-pointer hover:text-primary transition-colors"
+                      title="Bấm vào bài kiểm tra để mở trang xem & sửa danh sách câu hỏi"
+                    >
+                      {exam.title}
+                    </h4>
+                  </Link>
                   <Badge
                     variant="outline"
                     className="border-2 border-foreground font-mono font-black text-xs shrink-0"

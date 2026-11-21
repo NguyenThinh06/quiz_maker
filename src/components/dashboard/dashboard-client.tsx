@@ -1465,15 +1465,15 @@ export function DashboardClient({
                         </button>
                       </div>
 
-                      {/* Title */}
-                      <h3
-                        role="button"
-                        onClick={() => setEditingExamId(exam.id)}
-                        className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2 cursor-pointer hover:text-primary transition-colors"
-                        title="Bấm trực tiếp vào tiêu đề để sửa đề thi & cài đặt"
-                      >
-                        {exam.title}
-                      </h3>
+                      {/* Title - Click opens full page question editor */}
+                      <Link href={`/exam/${exam.shareCode}/edit`}>
+                        <h3
+                          className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2 cursor-pointer hover:text-primary transition-colors"
+                          title="Bấm vào bài kiểm tra để mở trang xem & sửa danh sách câu hỏi"
+                        >
+                          {exam.title}
+                        </h3>
+                      </Link>
 
                       {exam.description && (
                         <p className="mt-1.5 text-xs font-medium text-foreground/80 line-clamp-2">

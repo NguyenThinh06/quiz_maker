@@ -252,10 +252,13 @@ export async function getExamForTaking(
 
 /**
  * Gets exam details and all questions in its library for editing by creator.
+ * Accepts either examId or shareCode.
  */
-export async function getExamByIdForEditing(examId: string, userId: string) {
-  const exam = await prisma.exam.findUnique({
-    where: { id: examId },
+export async function getExamForEditing(idOrCode: string, userId: string) {
+  const exam = await prisma.exam.findFirst({
+    where: {
+      OR: [{ id: idOrCode }, { shareCode: idOrCode }],
+    },
     include: {
       library: {
         include: {
@@ -279,6 +282,10 @@ export async function getExamByIdForEditing(examId: string, userId: string) {
   }
 
   return exam;
+}
+
+export async function getExamByIdForEditing(examId: string, userId: string) {
+  return getExamForEditing(examId, userId);
 }
 
 /**
