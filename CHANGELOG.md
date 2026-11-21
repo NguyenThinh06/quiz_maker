@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-21
+
+### Added
+
+- **Kho bài kiểm tra tổng hợp trên Dashboard (Centralized Exam Repository)**:
+  - Bổ sung tab **Kho bài kiểm tra** ngay trên Dashboard tổng quan, tập hợp toàn bộ các bài kiểm tra được tạo từ tất cả các thư viện câu hỏi của người dùng.
+  - Lối tắt **Làm bài kiểm tra** ở màn hình Tổng quan chuyển hướng trực tiếp đến Kho bài kiểm tra tập trung kèm hiển thị số lượng đề thi sẵn sàng.
+  - Thẻ thông tin bài thi hiển thị trực quan nguồn thư viện, mã chia sẻ, số lượng câu hỏi, thời lượng làm bài và tổng số lượt nộp bài.
+  - Hỗ trợ tìm kiếm, lọc nhanh theo tiêu đề bài thi, chuyên đề/tên thư viện và mã chia sẻ (`shareCode`).
+  - Hỗ trợ luồng tạo bài kiểm tra mới trực tiếp từ Dashboard: cho phép chọn thư viện có sẵn câu hỏi và mở hộp thoại cấu hình đề thi tức thì.
+  - Các thao tác nhanh: làm bài thi ngay, xem bảng xếp hạng kết quả, sao chép link chia sẻ và xóa bài kiểm tra.
+- **Lấy kho đề bằng mã chia sẻ trong Kho đề công khai (Import Question Bank by Code)**:
+  - Bổ sung tính năng **Nhập mã kho đề** tại trang Kho đề thi công khai (`/explore`) cho phép người dùng nhập mã từ người khác để sao chép toàn bộ bộ câu hỏi về tài khoản cá nhân.
+  - Hỗ trợ linh hoạt đa định dạng mã đầu vào: Mã chia sẻ bài kiểm tra (`Exam.shareCode`), mã định danh thư viện (`Library.id`), hoặc đường link liên kết (`/exam/[code]`, `/library/[id]`, `/quiz/take/[id]`).
+  - Tự động chuẩn hóa và giải mã đường link, hỗ trợ tiền tố `#` hoặc `@` và tìm kiếm không phân biệt chữ hoa/chữ thường.
+  - Tùy chọn đặt tên bộ đề mới theo ý muốn hoặc giữ nguyên tên gốc kèm ghi chú nguồn gốc.
+  - Bổ sung nút sao chép nhanh mã kho đề trên từng thẻ đề thi công khai để người dùng dễ dàng chia sẻ mã với nhau.
+- **API Endpoint & Service**:
+  - `GET /api/exams`: Truy vấn danh sách toàn bộ bài kiểm tra đã tạo của người dùng.
+  - `POST /api/libraries/import-by-code`: Endpoint nhập và sao chép kho đề bằng mã chia sẻ, xác thực phân quyền an toàn ở server.
+  - Bổ sung hàm dịch vụ `getExamsByUser` và `importLibraryByCode` với đầy đủ kiểm thử đơn vị (unit tests).
+
+### Refactored & Polished
+
+- Tái cấu trúc phân lớp giữa UI Client, Service và Persistence theo đúng quy chuẩn kiến trúc của dự án.
+- Tối ưu hóa truy vấn dữ liệu song song trên Server Component Dashboard (`Promise.all`).
+- Đảm bảo toàn bộ quy chuẩn Neobrutalism (BoldKit tokens), responsive trên thiết bị di động, tablet và desktop.
+- 100% CI checks xanh: ESLint 0 cảnh báo, TypeScript strict mode, Vitest 28/28 tệp kiểm thử pass, Next.js build tối ưu thành công.
+
 ## [1.1.0] - 2026-11-21
 
 ### Added

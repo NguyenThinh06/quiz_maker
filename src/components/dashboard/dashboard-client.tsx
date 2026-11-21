@@ -28,7 +28,10 @@ import {
   Globe,
   Share2,
   Lock,
+  GraduationCap,
+  Check,
 } from "lucide-react";
+import { CreateExamDialog } from "@/components/exam/create-exam-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,11 +112,36 @@ export interface AttemptItem {
   };
 }
 
+export interface DashboardExamItem {
+  id: string;
+  libraryId: string;
+  creatorId: string;
+  title: string;
+  description: string | null;
+  questionCount: number;
+  timeLimitMinutes: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  shareCode: string;
+  isActive: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  library: {
+    id: string;
+    name: string;
+    topic: string | null;
+  };
+  _count?: {
+    attempts: number;
+  };
+}
+
 interface DashboardClientProps {
   initialLibraries: LibraryItem[];
   initialSources?: SourceItem[];
   availableSources?: SourceOption[];
   initialAttempts?: AttemptItem[];
+  initialExams?: DashboardExamItem[];
   userEmail?: string | null;
   userProfile?: UserProfile | null;
   isLoggedIn?: boolean;
@@ -124,6 +152,7 @@ export function DashboardClient({
   initialSources = [],
   availableSources = [],
   initialAttempts = [],
+  initialExams = [],
   userEmail,
   userProfile,
   isLoggedIn = true,
@@ -204,6 +233,71 @@ export function DashboardClient({
 
   // Quick Quiz Select Modal
   const [isQuizSelectOpen, setIsQuizSelectOpen] = React.useState(false);
+
+  // Exam states
+  const [exams, setExams] = React.useState<DashboardExamItem[]>(initialExams);
+  const [examSearch, setExamSearch] = React.useState("");
+  const [examCopiedCode, setExamCopiedCode] = React.useState<string | null>(
+    null,
+  );
+  const [deletingExamId, setDeletingExamId] = React.useState<string | null>(
+    null,
+  );
+  const [isSelectLibModalOpen, setIsSelectLibModalOpen] = React.useState(false);
+  const [selectedLibraryForExam, setSelectedLibraryForExam] =
+    React.useState<LibraryItem | null>(null);
+  const [isCreateExamOpen, setIsCreateExamOpen] = React.useState(false);
+
+  const handleCopyExamLink = async (shareCode: string) => {
+    try {
+      const url = `${window.location.origin}/exam/${shareCode}`;
+      await navigator.clipboard.writeText(url);
+      setExamCopiedCode(shareCode);
+      toast.success("Đã sao chép link làm bài kiểm tra!");
+      setTimeout(() => setExamCopiedCode(null), 2500);
+    } catch {
+      toast.error("Không thể sao chép liên kết.");
+    }
+  };
+
+  const handleDeleteExam = async (examId: string) => {
+    if (
+      !confirm(
+        "Bạn có chắc chắn muốn xóa bài kiểm tra này? Toàn bộ kết quả và bảng xếp hạng của bài thi này sẽ bị xóa.",
+      )
+    ) {
+      return;
+    }
+
+    setDeletingExamId(examId);
+    try {
+      const res = await fetch(`/api/exams/${examId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Không thể xóa bài kiểm tra.");
+      }
+      setExams((prev) => prev.filter((e) => e.id !== examId));
+      toast.success("Đã xóa bài kiểm tra thành công.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Đã có lỗi xảy ra");
+    } finally {
+      setDeletingExamId(null);
+    }
+  };
+
+  const filteredExams = React.useMemo(() => {
+    if (!examSearch.trim()) return exams;
+    const q = examSearch.toLowerCase();
+    return exams.filter(
+      (e) =>
+        e.title.toLowerCase().includes(q) ||
+        e.library.name.toLowerCase().includes(q) ||
+        e.shareCode.toLowerCase().includes(q) ||
+        (e.description && e.description.toLowerCase().includes(q)),
+    );
+  }, [exams, examSearch]);
 
   // Handlers for Sources in Dashboard
   const handleToggleDashboardSourceSelect = (id: string) => {
@@ -674,7 +768,7 @@ export function DashboardClient({
         }}
         className="mt-8"
       >
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-3 border-foreground bg-card p-1.5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] h-auto">
           <TabsTrigger
             value="home"
             className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
@@ -686,6 +780,12 @@ export function DashboardClient({
             className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
           >
             <BookOpen className="mr-2 h-4 w-4" /> Thư viện ({libraries.length})
+          </TabsTrigger>
+          <TabsTrigger
+            value="exams"
+            className="font-black uppercase data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2.5 transition-all"
+          >
+            <Play className="mr-2 h-4 w-4" /> Kho bài kiểm tra ({exams.length})
           </TabsTrigger>
           <TabsTrigger
             value="sources"
@@ -725,13 +825,21 @@ export function DashboardClient({
               </h2>
 
               {/* Quick Metrics Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
                 <div className="border-2 border-foreground bg-background p-3 rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
                   <span className="text-2xl font-black text-primary">
                     {libraries.length}
                   </span>
                   <p className="text-xs font-bold uppercase text-muted-foreground">
                     Thư viện đề
+                  </p>
+                </div>
+                <div className="border-2 border-foreground bg-background p-3 rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                  <span className="text-2xl font-black text-info">
+                    {exams.length}
+                  </span>
+                  <p className="text-xs font-bold uppercase text-muted-foreground">
+                    Bài kiểm tra
                   </p>
                 </div>
                 <div className="border-2 border-foreground bg-background p-3 rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
@@ -743,7 +851,7 @@ export function DashboardClient({
                   </p>
                 </div>
                 <div className="border-2 border-foreground bg-background p-3 rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                  <span className="text-2xl font-black text-info">
+                  <span className="text-2xl font-black text-foreground/80">
                     {attempts.length}
                   </span>
                   <p className="text-xs font-bold uppercase text-muted-foreground">
@@ -815,11 +923,7 @@ export function DashboardClient({
               <div
                 onClick={() => {
                   requireAuth(() => {
-                    if (libraries.length > 0) {
-                      setIsQuizSelectOpen(true);
-                    } else {
-                      setActiveTab("libraries");
-                    }
+                    setActiveTab("exams");
                   });
                 }}
                 className="group p-5 rounded-lg border-2 border-foreground bg-card hover:bg-info/15 transition-all cursor-pointer flex flex-col justify-between"
@@ -829,7 +933,7 @@ export function DashboardClient({
                     <Play className="h-5 w-5 fill-current text-black" />
                   </div>
                   <span className="rounded border border-foreground bg-info/20 px-2.5 py-0.5 text-xs font-black uppercase">
-                    Tính giờ
+                    {exams.length} Đề thi
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-2">
@@ -1211,6 +1315,211 @@ export function DashboardClient({
                       </div>
                     </CardFooter>
                   </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* -------------------- TAB: EXAMS (KHO BÀI KIỂM TRA) -------------------- */}
+        <TabsContent value="exams" className="mt-6 space-y-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b-2 border-foreground/20 pb-4">
+            <div>
+              <h2 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                <Play className="h-6 w-6 text-info fill-current" />
+                Kho bài kiểm tra ({exams.length})
+              </h2>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground">
+                Tổng hợp tất cả các bài kiểm tra được tạo từ các thư viện câu
+                hỏi để làm bài hoặc chia sẻ mã thi.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                onClick={() => {
+                  if (libraries.length === 0) {
+                    toast.error(
+                      "Bạn chưa có thư viện câu hỏi nào. Hãy tạo thư viện trước!",
+                    );
+                    setActiveTab("libraries");
+                    return;
+                  }
+                  setIsSelectLibModalOpen(true);
+                }}
+                className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs sm:text-sm"
+              >
+                <Plus className="mr-1.5 h-4 w-4" /> Tạo bài kiểm tra mới
+              </Button>
+            </div>
+          </div>
+
+          {/* Search bar */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Tìm kiếm bài kiểm tra theo tiêu đề, thư viện hoặc mã thi..."
+              value={examSearch}
+              onChange={(e) => setExamSearch(e.target.value)}
+              className="pl-9 border-2 border-foreground bg-background font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            />
+          </div>
+
+          {/* Exams Grid */}
+          {filteredExams.length === 0 ? (
+            <Card className="border-3 border-dashed border-foreground bg-card p-10 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+              <GraduationCap className="mx-auto h-12 w-12 text-foreground/40 mb-3" />
+              <h3 className="text-lg font-black uppercase tracking-tight">
+                {examSearch
+                  ? "Không tìm thấy bài kiểm tra phù hợp"
+                  : "Chưa có bài kiểm tra nào được tạo"}
+              </h3>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground max-w-md mx-auto">
+                {examSearch
+                  ? "Hãy thử tìm kiếm bằng từ khóa khác hoặc xóa bộ lọc."
+                  : "Tạo bài kiểm tra riêng biệt từ các thư viện câu hỏi của bạn để thiết lập số lượng câu hỏi, thời gian và nhận link thi."}
+              </p>
+              {!examSearch && (
+                <div className="mt-5">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (libraries.length === 0) {
+                        toast.error(
+                          "Bạn chưa có thư viện nào. Hãy tạo thư viện trước!",
+                        );
+                        setActiveTab("libraries");
+                        return;
+                      }
+                      setIsSelectLibModalOpen(true);
+                    }}
+                    className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                  >
+                    <Plus className="mr-1.5 h-4 w-4" /> Tạo bài kiểm tra đầu
+                    tiên
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredExams.map((exam) => {
+                const isCopied = examCopiedCode === exam.shareCode;
+                const isDeleting = deletingExamId === exam.id;
+
+                return (
+                  <div
+                    key={exam.id}
+                    className="flex flex-col justify-between rounded-xl border-3 border-foreground bg-card p-5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:-translate-y-1 hover:shadow-[6px_6px_0px_hsl(var(--shadow-color))] transition-all"
+                  >
+                    <div>
+                      {/* Library badge & Share code */}
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <Badge
+                          variant="outline"
+                          className="bg-primary/20 text-foreground border border-foreground font-black uppercase text-[11px] truncate max-w-[180px]"
+                        >
+                          <BookOpen className="mr-1 h-3 w-3 inline" />
+                          {exam.library.name}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyExamLink(exam.shareCode)}
+                          className="px-2 py-0.5 rounded border border-foreground bg-background hover:bg-accent text-xs font-black uppercase flex items-center gap-1 transition-colors cursor-pointer"
+                          title="Sao chép link thi"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" />
+                              <span className="text-emerald-700">Đã chép</span>
+                            </>
+                          ) : (
+                            <>
+                              <Share2 className="h-3 w-3 text-primary" />
+                              <span>#{exam.shareCode}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Title */}
+                      <h3 className="text-lg font-black uppercase tracking-tight text-foreground line-clamp-2">
+                        {exam.title}
+                      </h3>
+
+                      {exam.description && (
+                        <p className="mt-1.5 text-xs font-medium text-foreground/80 line-clamp-2">
+                          {exam.description}
+                        </p>
+                      )}
+
+                      {/* Stats */}
+                      <div className="mt-4 grid grid-cols-3 gap-2 py-2.5 px-3 rounded border-2 border-foreground/15 bg-background/60 text-center">
+                        <div>
+                          <p className="text-xs font-bold text-muted-foreground uppercase">
+                            Số câu
+                          </p>
+                          <p className="text-sm font-black text-foreground">
+                            {exam.questionCount}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-muted-foreground uppercase">
+                            Thời lượng
+                          </p>
+                          <p className="text-sm font-black text-foreground">
+                            {exam.timeLimitMinutes > 0
+                              ? `${exam.timeLimitMinutes}p`
+                              : "Tự do"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-muted-foreground uppercase">
+                            Lượt thi
+                          </p>
+                          <p className="text-sm font-black text-primary">
+                            {exam._count?.attempts ?? 0}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-5 pt-3 border-t-2 border-foreground/10 flex flex-wrap items-center gap-2">
+                      <Button
+                        asChild
+                        className="flex-1 bg-success text-black font-black uppercase border-2 border-foreground text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-success/90"
+                      >
+                        <Link href={`/exam/${exam.shareCode}`}>
+                          <Play className="mr-1 h-3.5 w-3.5 fill-current" /> Làm
+                          bài
+                        </Link>
+                      </Button>
+
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="border-2 border-foreground text-xs font-bold uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
+                      >
+                        <Link href={`/exam/${exam.shareCode}/ranking`}>
+                          <Award className="mr-1 h-3.5 w-3.5 text-primary" />{" "}
+                          Xếp hạng
+                        </Link>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isDeleting}
+                        onClick={() => handleDeleteExam(exam.id)}
+                        className="border-2 border-foreground p-2 text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-destructive/15 text-destructive"
+                        title="Xóa bài kiểm tra này"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -2255,6 +2564,103 @@ export function DashboardClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* -------------------- SELECT LIBRARY MODAL FOR CREATING EXAM -------------------- */}
+      <Dialog
+        open={isSelectLibModalOpen}
+        onOpenChange={setIsSelectLibModalOpen}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              Chọn thư viện để tạo bài kiểm tra
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold text-muted-foreground">
+              Chọn một thư viện có sẵn câu hỏi để tạo bài kiểm tra riêng biệt có
+              tính giờ và mã chia sẻ.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 max-h-72 overflow-y-auto py-2">
+            {libraries.map((lib) => {
+              const qCount = lib._count?.questions ?? 0;
+              return (
+                <div
+                  key={lib.id}
+                  onClick={() => {
+                    if (qCount === 0) {
+                      toast.error(
+                        "Thư viện này chưa có câu hỏi. Hãy thêm câu hỏi trước!",
+                      );
+                      return;
+                    }
+                    setSelectedLibraryForExam(lib);
+                    setIsSelectLibModalOpen(false);
+                    setIsCreateExamOpen(true);
+                  }}
+                  className={`p-3 border-2 border-foreground bg-background rounded shadow-[2px_2px_0px_hsl(var(--shadow-color))] flex items-center justify-between transition-all ${
+                    qCount > 0
+                      ? "hover:bg-primary/10 cursor-pointer"
+                      : "opacity-60 cursor-not-allowed"
+                  }`}
+                >
+                  <div>
+                    <h4 className="text-sm font-black uppercase text-foreground">
+                      {lib.name}
+                    </h4>
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {lib.topic || "Chung"} • {qCount} câu hỏi
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={qCount === 0}
+                    className="text-xs font-black uppercase border border-foreground bg-primary text-black"
+                  >
+                    Chọn
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsSelectLibModalOpen(false)}
+              className="border-2 border-foreground font-bold text-xs"
+            >
+              Hủy
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* -------------------- CREATE EXAM DIALOG -------------------- */}
+      {selectedLibraryForExam && (
+        <CreateExamDialog
+          open={isCreateExamOpen}
+          onOpenChange={(open) => {
+            setIsCreateExamOpen(open);
+            if (!open) setSelectedLibraryForExam(null);
+          }}
+          libraryId={selectedLibraryForExam.id}
+          libraryName={selectedLibraryForExam.name}
+          totalQuestions={selectedLibraryForExam._count?.questions ?? 10}
+          onExamCreated={async () => {
+            try {
+              const res = await fetch("/api/exams");
+              if (res.ok) {
+                const data = await res.json();
+                setExams(data.exams || []);
+              }
+            } catch (err) {
+              console.error("Lỗi cập nhật danh sách bài kiểm tra:", err);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -223,6 +223,24 @@ export async function getExamForTaking(
 }
 
 /**
+ * Lists all exams created by a specific user across all libraries.
+ */
+export async function getExamsByUser(userId: string) {
+  return prisma.exam.findMany({
+    where: { creatorId: userId },
+    orderBy: { createdAt: "desc" },
+    include: {
+      library: {
+        select: { id: true, name: true, topic: true },
+      },
+      _count: {
+        select: { attempts: true },
+      },
+    },
+  });
+}
+
+/**
  * Lists exams created from a specific library.
  */
 export async function getExamsByLibraryId(libraryId: string, userId: string) {

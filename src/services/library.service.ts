@@ -1,5 +1,5 @@
-import { NotFoundError, ForbiddenError } from "@/lib/errors";
-export { NotFoundError, ForbiddenError };
+import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
+export { NotFoundError, ForbiddenError, BadRequestError };
 import { prisma } from "@/lib/db/prisma";
 import type {
   CreateLibraryInput,
@@ -260,6 +260,131 @@ export async function cloneLibrary(
 
     return newLibrary;
   });
+}
+
+/**
+ * Imports/clones a question bank using a code from another library or exam.
+ * Accepts:
+ * - Exam shareCode (e.g. "abc12345" or "#abc12345")
+ * - Exam share URL (e.g. "https://.../exam/abc12345")
+ * - Exam id
+ * - Library id (e.g. cuid)
+ * - Library/Quiz URL (e.g. "https://.../quiz/take/[id]" or "/library/[id]")
+ */
+export async function importLibraryByCode(
+  rawCode: string,
+  targetUserId: string,
+  customName?: string,
+) {
+  const cleanCode = rawCode?.trim();
+  if (!cleanCode) {
+    throw new BadRequestError("Mã kho đề không được để trống.");
+  }
+
+  // Extract code if user pasted a URL
+  let code = cleanCode;
+  const examUrlMatch = cleanCode.match(/\/exam\/([a-zA-Z0-9_-]+)/i);
+  const quizUrlMatch = cleanCode.match(
+    /\/(?:quiz\/take|library)\/([a-zA-Z0-9_-]+)/i,
+  );
+
+  if (examUrlMatch) {
+    code = examUrlMatch[1];
+  } else if (quizUrlMatch) {
+    code = quizUrlMatch[1];
+  } else {
+    // Strip leading '#' or '@'
+    code = cleanCode.replace(/^[#@]+/, "").trim();
+  }
+
+  // 1. Check if code matches an Exam by shareCode or ID
+  const exam = await prisma.exam.findFirst({
+    where: {
+      OR: [{ shareCode: { equals: code, mode: "insensitive" } }, { id: code }],
+      isActive: true,
+    },
+    include: {
+      library: {
+        include: {
+          questions: {
+            orderBy: { orderIndex: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  if (exam) {
+    const questionIds = Array.isArray(exam.questionIds)
+      ? (exam.questionIds as string[])
+      : [];
+
+    let questionsToCopy = exam.library.questions;
+    if (questionIds.length > 0) {
+      const idSet = new Set(questionIds);
+      const filtered = exam.library.questions.filter((q) => idSet.has(q.id));
+      if (filtered.length > 0) {
+        questionsToCopy = filtered;
+      }
+    }
+
+    if (questionsToCopy.length === 0) {
+      throw new BadRequestError("Kho đề này chưa có câu hỏi nào để sao chép.");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const newLibrary = await tx.library.create({
+        data: {
+          userId: targetUserId,
+          name:
+            customName?.trim() ||
+            `${exam.title} (Nhập từ mã ${exam.shareCode})`,
+          topic: exam.library.topic,
+          description:
+            exam.description?.trim() ||
+            `Bộ câu hỏi được sao chép từ bài kiểm tra mã #${exam.shareCode} (${exam.library.name}).`,
+          isPublic: false,
+        },
+      });
+
+      await tx.question.createMany({
+        data: questionsToCopy.map((q, idx) => ({
+          libraryId: newLibrary.id,
+          text: q.text,
+          type: q.type,
+          options: q.options as object,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          orderIndex: idx,
+        })),
+      });
+
+      return newLibrary;
+    });
+  }
+
+  // 2. Check if code matches a Library ID
+  const library = await prisma.library.findUnique({
+    where: { id: code },
+    include: {
+      questions: {
+        orderBy: { orderIndex: "asc" },
+      },
+    },
+  });
+
+  if (library) {
+    if (!library.isPublic && library.userId !== targetUserId) {
+      throw new ForbiddenError(
+        "Kho đề này được đặt ở chế độ riêng tư và không được phép sao chép.",
+      );
+    }
+    return cloneLibrary(library.id, targetUserId, customName);
+  }
+
+  throw new NotFoundError(
+    "Không tìm thấy kho đề hoặc bài kiểm tra nào với mã này. Vui lòng kiểm tra lại mã chia sẻ.",
+  );
 }
 
 export async function deleteLibrary(id: string, userId: string) {

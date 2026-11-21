@@ -14,6 +14,7 @@ import {
   User,
   LogIn,
   Filter,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,6 +68,16 @@ export function ExploreClient({
   const [cloneName, setCloneName] = React.useState("");
   const [isCloning, setIsCloning] = React.useState(false);
   const [cloneSuccessMsg, setCloneSuccessMsg] = React.useState("");
+
+  // Import by code state
+  const [isImportCodeModalOpen, setIsImportCodeModalOpen] =
+    React.useState(false);
+  const [importCode, setImportCode] = React.useState("");
+  const [importCustomName, setImportCustomName] = React.useState("");
+  const [isImporting, setIsImporting] = React.useState(false);
+  const [importCodeError, setImportCodeError] = React.useState("");
+  const [importSuccessMsg, setImportSuccessMsg] = React.useState("");
+  const [copiedCodeId, setCopiedCodeId] = React.useState<string | null>(null);
 
   // Extract unique topics
   const topics = React.useMemo(() => {
@@ -147,6 +158,54 @@ export function ExploreClient({
     }
   };
 
+  const handleImportByCode = async () => {
+    if (!importCode.trim()) {
+      setImportCodeError("Vui lòng nhập mã kho đề hoặc bài kiểm tra.");
+      return;
+    }
+    if (!isLoggedIn) {
+      router.push(`/login?callbackUrl=/explore`);
+      return;
+    }
+
+    setIsImporting(true);
+    setImportCodeError("");
+    setImportSuccessMsg("");
+
+    try {
+      const res = await fetch("/api/libraries/import-by-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: importCode.trim(),
+          customName: importCustomName.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể lấy kho đề về.");
+      }
+
+      setImportSuccessMsg(
+        `Đã sao chép "${data.data.name}" vào thư viện thành công!`,
+      );
+      setTimeout(() => {
+        setIsImportCodeModalOpen(false);
+        setImportSuccessMsg("");
+        setImportCode("");
+        setImportCustomName("");
+        router.push(`/library/${data.data.id}`);
+      }, 1200);
+    } catch (err: unknown) {
+      setImportCodeError(
+        err instanceof Error ? err.message : "Đã có lỗi xảy ra",
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Top Header / Navigation */}
@@ -176,7 +235,21 @@ export function ExploreClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            type="button"
+            onClick={() => {
+              if (!isLoggedIn) {
+                router.push(`/login?callbackUrl=/explore`);
+                return;
+              }
+              setIsImportCodeModalOpen(true);
+            }}
+            className="bg-accent text-accent-foreground font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-accent/90"
+          >
+            <KeyRound className="mr-1.5 h-4 w-4 text-primary" /> Nhập mã kho đề
+          </Button>
+
           {isLoggedIn ? (
             <div className="flex items-center gap-2">
               <Button
@@ -197,6 +270,37 @@ export function ExploreClient({
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Code Import Banner */}
+      <div className="mb-8 rounded-xl border-3 border-foreground bg-accent/20 p-4 sm:p-5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg border-2 border-foreground bg-primary shrink-0">
+            <KeyRound className="h-5 w-5 sm:h-6 sm:w-6 text-black" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-black uppercase tracking-tight">
+              Bạn có mã chia sẻ từ kho đề khác?
+            </h2>
+            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+              Nhập mã chia sẻ bài kiểm tra (Share Code) hoặc mã thư viện để lấy
+              toàn bộ câu hỏi về tài khoản của bạn.
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          onClick={() => {
+            if (!isLoggedIn) {
+              router.push(`/login?callbackUrl=/explore`);
+              return;
+            }
+            setIsImportCodeModalOpen(true);
+          }}
+          className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 text-xs sm:text-sm shrink-0"
+        >
+          <Download className="mr-1.5 h-4 w-4" /> Nhập mã lấy đề ngay
+        </Button>
       </div>
 
       {/* Search & Filter Toolbar */}
@@ -281,9 +385,34 @@ export function ExploreClient({
                 <div>
                   {/* Topic & Question Count */}
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <Badge className="bg-primary/20 text-foreground border border-foreground font-black uppercase text-[11px]">
-                      {lib.topic || "Chung"}
-                    </Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge className="bg-primary/20 text-foreground border border-foreground font-black uppercase text-[11px]">
+                        {lib.topic || "Chung"}
+                      </Badge>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard.writeText(lib.id);
+                          setCopiedCodeId(lib.id);
+                          setTimeout(() => setCopiedCodeId(null), 2000);
+                        }}
+                        className="px-1.5 py-0.5 rounded border border-foreground bg-background hover:bg-accent text-[10px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Sao chép mã kho đề để nhập"
+                      >
+                        {copiedCodeId === lib.id ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-600" />
+                            <span className="text-emerald-700">Đã chép mã</span>
+                          </>
+                        ) : (
+                          <>
+                            <KeyRound className="h-3 w-3 text-muted-foreground" />
+                            <span>Mã: {lib.id.slice(0, 8)}...</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                     <span className="text-xs font-bold text-muted-foreground">
                       {lib._count.questions} câu hỏi
                     </span>
@@ -423,6 +552,92 @@ export function ExploreClient({
               className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
             >
               {isCloning ? "Đang sao chép..." : "Xác nhận lưu về"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Code Modal */}
+      <Dialog
+        open={isImportCodeModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsImportCodeModalOpen(false);
+            setImportCodeError("");
+            setImportSuccessMsg("");
+          }
+        }}
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" /> Nhập mã kho đề
+            </DialogTitle>
+            <DialogDescription className="text-xs font-semibold text-muted-foreground">
+              Nhập mã chia sẻ (Share Code) của bài kiểm tra, mã thư viện hoặc
+              đường link chia sẻ để sao chép toàn bộ câu hỏi vào thư viện riêng
+              của bạn.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-black uppercase text-foreground">
+                Mã kho đề / Bài kiểm tra / Liên kết *
+              </label>
+              <Input
+                value={importCode}
+                onChange={(e) => {
+                  setImportCode(e.target.value);
+                  setImportCodeError("");
+                }}
+                placeholder="Ví dụ: abc12345 hoặc link https://..."
+                className="border-2 border-foreground font-bold"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-black uppercase text-foreground">
+                Tên thư viện mới (Tùy chọn)
+              </label>
+              <Input
+                value={importCustomName}
+                onChange={(e) => setImportCustomName(e.target.value)}
+                placeholder="Để trống để dùng tên mặc định..."
+                className="border-2 border-foreground font-bold"
+              />
+            </div>
+
+            {importCodeError && (
+              <div className="rounded border-2 border-foreground bg-destructive/15 p-3 text-xs font-bold text-destructive">
+                ⚠️ {importCodeError}
+              </div>
+            )}
+
+            {importSuccessMsg && (
+              <div className="rounded border-2 border-foreground bg-emerald-100 p-3 text-xs font-bold text-emerald-900">
+                🎉 {importSuccessMsg} Đang chuyển hướng...
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isImporting}
+              onClick={() => setIsImportCodeModalOpen(false)}
+              className="border-2 border-foreground font-bold"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isImporting || !importCode.trim() || !!importSuccessMsg}
+              onClick={handleImportByCode}
+              className="bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              {isImporting ? "Đang xử lý..." : "Lấy kho đề về"}
             </Button>
           </DialogFooter>
         </DialogContent>
