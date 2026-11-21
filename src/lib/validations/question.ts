@@ -10,6 +10,13 @@ export const questionOptionSchema = z.object({
 export const createQuestionSchema = z
   .object({
     text: z.string().trim().min(1, "Nội dung câu hỏi không được để trống"),
+    imageUrl: z
+      .string()
+      .trim()
+      .url("Đường dẫn ảnh không hợp lệ")
+      .optional()
+      .nullable()
+      .or(z.literal("")),
     type: z.enum(QuestionType).default(QuestionType.MULTIPLE_CHOICE),
     options: z.array(questionOptionSchema).max(26).default([]),
     correctAnswer: z
@@ -127,6 +134,13 @@ export const updateQuestionSchema = z
       .trim()
       .min(1, "Nội dung câu hỏi không được để trống")
       .optional(),
+    imageUrl: z
+      .string()
+      .trim()
+      .url("Đường dẫn ảnh không hợp lệ")
+      .optional()
+      .nullable()
+      .or(z.literal("")),
     type: z.enum(QuestionType).optional(),
     options: z.array(questionOptionSchema).max(26).optional(),
     correctAnswer: z

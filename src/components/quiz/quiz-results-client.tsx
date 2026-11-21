@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AttemptDetailResult } from "@/services/results.service";
 import { parseTrueFalseMap } from "@/lib/quiz/scoring";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
@@ -373,6 +374,15 @@ export function QuizResultsClient({
                     <p className="font-bold text-base mb-4 leading-snug">
                       {item.questionText}
                     </p>
+
+                    {item.questionImageUrl && (
+                      <div className="mb-4">
+                        <ImageLightbox
+                          src={item.questionImageUrl}
+                          alt={item.questionText}
+                        />
+                      </div>
+                    )}
 
                     {/* Rendering based on Question Type */}
                     {item.questionType === "SHORT_ANSWER" ? (

@@ -61,6 +61,7 @@ export async function createQuestion(
     data: {
       libraryId,
       text: valid.text,
+      imageUrl: valid.imageUrl || null,
       type: valid.type,
       options: valid.options,
       correctAnswer: valid.correctAnswer,
@@ -82,7 +83,10 @@ export async function updateQuestion(
 
   return prisma.question.update({
     where: { id: questionId },
-    data: valid,
+    data: {
+      ...valid,
+      imageUrl: valid.imageUrl || null,
+    },
   });
 }
 

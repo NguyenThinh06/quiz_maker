@@ -6,6 +6,7 @@ import { gradeQuestion } from "@/lib/quiz/scoring";
 export interface QuizQuestionSafe {
   id: string;
   text: string;
+  imageUrl?: string | null;
   type: string;
   options: Array<{ id: string; text: string }>;
   points?: number;
@@ -55,6 +56,7 @@ export async function getQuizForTaking(
   const safeQuestions: QuizQuestionSafe[] = library.questions.map((q) => ({
     id: q.id,
     text: q.text,
+    imageUrl: q.imageUrl,
     type: q.type,
     options: q.options as Array<{ id: string; text: string }>,
     points: q.points,
