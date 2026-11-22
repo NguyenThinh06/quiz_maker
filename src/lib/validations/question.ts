@@ -37,7 +37,11 @@ export const createQuestionSchema = z
       .string()
       .trim()
       .min(1, "Vui lòng chọn hoặc nhập đáp án đúng"),
-    points: z.number().positive("Điểm số phải lớn hơn 0").default(1.0),
+    points: z
+      .number()
+      .min(0.05, "Điểm tối thiểu là 0.05 điểm")
+      .max(10.0, "Điểm tối đa của một câu không được vượt quá 10.0 điểm")
+      .default(1.0),
     explanation: z.string().trim().optional().nullable(),
     orderIndex: z.number().int().nonnegative().optional(),
   })
@@ -156,7 +160,11 @@ export const updateQuestionSchema = z
       .trim()
       .min(1, "Vui lòng chọn đáp án đúng")
       .optional(),
-    points: z.number().positive().optional(),
+    points: z
+      .number()
+      .min(0.05, "Điểm tối thiểu là 0.05 điểm")
+      .max(10.0, "Điểm tối đa của một câu không được vượt quá 10.0 điểm")
+      .optional(),
     explanation: z.string().trim().optional().nullable(),
     orderIndex: z.number().int().nonnegative().optional(),
   })

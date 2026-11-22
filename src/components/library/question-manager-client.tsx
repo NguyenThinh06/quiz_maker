@@ -44,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { QuestionType } from "@prisma/client";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { MathText } from "@/components/math/math-text";
+import { toast } from "sonner";
 
 export interface QuestionOptionItem {
   id: string;
@@ -178,7 +179,9 @@ export function QuestionManagerClient({
   const [questionType, setQuestionType] = React.useState<QuestionType>(
     QuestionType.MULTIPLE_CHOICE,
   );
-  const [points, setPoints] = React.useState<number>(1.0);
+  const [pointsInput, setPointsInput] = React.useState<string>("1.0");
+  const [isDistributingPoints, setIsDistributingPoints] =
+    React.useState<boolean>(false);
   const [shortAnswerCorrect, setShortAnswerCorrect] =
     React.useState<string>("");
   const [tfSubitems, setTfSubitems] = React.useState<
@@ -215,6 +218,56 @@ export function QuestionManagerClient({
   const [isLoadingSources, setIsLoadingSources] = React.useState(false);
   const [isImporting, setIsImporting] = React.useState(false);
   const [importError, setImportError] = React.useState("");
+
+  const totalLibraryPoints = React.useMemo(() => {
+    const sum = questions.reduce((acc, q) => acc + (q.points ?? 1.0), 0);
+    return Math.round(sum * 100) / 100;
+  }, [questions]);
+
+  const handleDistributeEvenly = async () => {
+    if (questions.length === 0) return;
+    const perQ = Math.round((10 / questions.length) * 100) / 100;
+    const safePoints = Math.max(0.05, Math.min(10.0, perQ));
+
+    if (
+      !confirm(
+        `Bạn có chắc chắn muốn chia đều 10 điểm cho toàn bộ ${questions.length} câu hỏi? Mỗi câu sẽ nhận ${safePoints} điểm.`,
+      )
+    ) {
+      return;
+    }
+
+    setIsDistributingPoints(true);
+    try {
+      const res = await fetch(`/api/libraries/${library.id}/questions`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "distribute_evenly" }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || "Không thể chia đều điểm số.");
+      }
+
+      const json = await res.json();
+      if (Array.isArray(json.data)) {
+        setQuestions(json.data);
+      } else {
+        setQuestions((prev) => prev.map((q) => ({ ...q, points: safePoints })));
+      }
+
+      toast.success(
+        `Đã chia đều 10 điểm cho ${questions.length} câu (Mỗi câu = ${safePoints} điểm)!`,
+      );
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Lỗi khi chia đều điểm.",
+      );
+    } finally {
+      setIsDistributingPoints(false);
+    }
+  };
 
   const openImportModal = async () => {
     setIsImportModalOpen(true);
@@ -279,7 +332,7 @@ export function QuestionManagerClient({
     setEditingQuestion(null);
     setQuestionText("");
     setQuestionType(QuestionType.MULTIPLE_CHOICE);
-    setPoints(1.0);
+    setPointsInput("1.0");
     setOptions([
       { id: "A", text: "" },
       { id: "B", text: "" },
@@ -304,7 +357,7 @@ export function QuestionManagerClient({
     setEditingQuestion(q);
     setQuestionText(q.text);
     setQuestionType(q.type);
-    setPoints(q.points ?? 1.0);
+    setPointsInput(String(q.points ?? 1.0));
 
     if (q.type === QuestionType.SHORT_ANSWER) {
       setShortAnswerCorrect(q.correctAnswer || "");
@@ -469,13 +522,19 @@ export function QuestionManagerClient({
     setIsSubmitting(true);
     setErrorMessage("");
 
+    const parsedPoints = parseFloat(pointsInput);
+    const finalPoints =
+      !isNaN(parsedPoints) && parsedPoints >= 0.05
+        ? Math.min(10.0, Math.round(parsedPoints * 100) / 100)
+        : 1.0;
+
     const payload = {
       text: questionText,
       imageUrl: imageUrl || null,
       type: questionType,
       options: finalOptions,
       correctAnswer: finalCorrectAnswer,
-      points: Number(points) > 0 ? Number(points) : 1.0,
+      points: finalPoints,
       explanation: explanation.trim() || undefined,
     };
 
@@ -694,10 +753,49 @@ export function QuestionManagerClient({
 
       {activeViewTab === "questions" ? (
         <section className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-2xl font-black uppercase tracking-tight">
-              Danh sách câu hỏi ({questions.length})
-            </h2>
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground flex items-center gap-2">
+                <span>Danh sách câu hỏi ({questions.length})</span>
+                {questions.length > 0 && (
+                  <span className="rounded-lg border-2 border-foreground bg-primary/20 px-2.5 py-0.5 text-xs font-black text-foreground">
+                    Tổng: {totalLibraryPoints} đ
+                  </span>
+                )}
+              </h2>
+              {questions.length > 0 && (
+                <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                  {totalLibraryPoints === 10 ? (
+                    <span className="text-success font-black">
+                      ✓ Chuẩn thang điểm 10 tuyệt đối
+                    </span>
+                  ) : (
+                    <span>
+                      Tổng điểm hiện tại: <strong>{totalLibraryPoints}đ</strong>
+                      . Hệ thống tự động quy về Thang điểm 10 khi thi, hoặc bấm
+                      chia đều 10đ bên cạnh.
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+
+            {questions.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDistributeEvenly}
+                disabled={isDistributingPoints}
+                className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] shrink-0 hover:bg-primary/20 cursor-pointer"
+                title={`Chia đều 10 điểm cho ${questions.length} câu hỏi`}
+              >
+                <Sparkles className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                {isDistributingPoints
+                  ? "Đang chia đều..."
+                  : `⚡ Chia đều 10đ (${(10 / questions.length).toFixed(2)}đ/câu)`}
+              </Button>
+            )}
           </div>
 
           {questions.length === 0 ? (
@@ -1013,29 +1111,41 @@ export function QuestionManagerClient({
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {[0.25, 0.5, 1.0, 2.0].map((preset) => (
-                    <Button
-                      key={preset}
-                      type="button"
-                      size="sm"
-                      variant={points === preset ? "default" : "outline"}
-                      onClick={() => setPoints(preset)}
-                      className="h-8 border-2 border-foreground font-bold text-xs"
-                    >
-                      {preset} điểm
-                    </Button>
-                  ))}
+                  {[0.25, 0.5, 1.0, 2.0, 2.5].map((preset) => {
+                    const isSelected = parseFloat(pointsInput) === preset;
+                    return (
+                      <Button
+                        key={preset}
+                        type="button"
+                        size="sm"
+                        variant={isSelected ? "default" : "outline"}
+                        onClick={() => setPointsInput(String(preset))}
+                        className={`h-8 border-2 border-foreground font-black text-xs ${
+                          isSelected ? "bg-primary text-black" : ""
+                        }`}
+                      >
+                        {preset} điểm
+                      </Button>
+                    );
+                  })}
                   <div className="flex items-center gap-1.5 ml-auto">
                     <Input
                       type="number"
                       step="0.05"
-                      min="0.1"
-                      max="100"
-                      value={points}
-                      onChange={(e) =>
-                        setPoints(parseFloat(e.target.value) || 0)
-                      }
-                      className="h-8 w-24 border-2 border-foreground text-xs font-bold bg-background"
+                      min="0.05"
+                      max="10"
+                      value={pointsInput}
+                      onChange={(e) => setPointsInput(e.target.value)}
+                      onBlur={() => {
+                        const val = parseFloat(pointsInput);
+                        if (isNaN(val) || val < 0.05) {
+                          setPointsInput("1.0");
+                        } else if (val > 10.0) {
+                          setPointsInput("10.0");
+                        }
+                      }}
+                      className="h-8 w-24 border-2 border-foreground text-xs font-black bg-background text-center"
+                      placeholder="0.25 - 10"
                     />
                     <span className="text-xs font-bold text-foreground">
                       điểm

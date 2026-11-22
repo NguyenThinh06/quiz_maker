@@ -53,6 +53,9 @@ export function CreateExamDialog({
   const [questionCount, setQuestionCount] = React.useState<number>(
     Math.min(10, Math.max(1, totalQuestions)),
   );
+  const [questionCountInput, setQuestionCountInput] = React.useState<string>(
+    String(Math.min(10, Math.max(1, totalQuestions))),
+  );
   const [timeLimitMinutes, setTimeLimitMinutes] = React.useState<number>(15);
   const [isCustomTime, setIsCustomTime] = React.useState<boolean>(false);
   const [customMinutesInput, setCustomMinutesInput] =
@@ -69,7 +72,8 @@ export function CreateExamDialog({
   const [allowRetake, setAllowRetake] = React.useState<boolean>(true);
   const [enableTabMonitoring, setEnableTabMonitoring] =
     React.useState<boolean>(false);
-  const [maxTabSwitches, setMaxTabSwitches] = React.useState<number>(0);
+  const [maxTabSwitchesInput, setMaxTabSwitchesInput] =
+    React.useState<string>("0");
 
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
   const [errorMsg, setErrorMsg] = React.useState<string>("");
@@ -85,8 +89,10 @@ export function CreateExamDialog({
   // Handle dialog open/close with reset
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) {
+      const defaultCount = Math.min(10, Math.max(1, totalQuestions));
       setTitle(`Bài kiểm tra: ${libraryName}`);
-      setQuestionCount(Math.min(10, Math.max(1, totalQuestions)));
+      setQuestionCount(defaultCount);
+      setQuestionCountInput(String(defaultCount));
       setTimeLimitMinutes(15);
       setIsCustomTime(false);
       setCustomMinutesInput("15");
@@ -99,7 +105,7 @@ export function CreateExamDialog({
       setShowRanking(true);
       setAllowRetake(true);
       setEnableTabMonitoring(false);
-      setMaxTabSwitches(0);
+      setMaxTabSwitchesInput("0");
       setCreatedExam(null);
       setErrorMsg("");
       setIsCopied(false);
@@ -123,6 +129,18 @@ export function CreateExamDialog({
         ? parseInt(customMaxAttempts, 10) || 0
         : maxAttemptsPreset;
 
+    const parsedQuestionCount = parseInt(questionCountInput, 10);
+    const finalQuestionCount =
+      isNaN(parsedQuestionCount) || parsedQuestionCount < 1
+        ? 1
+        : Math.min(totalQuestions, parsedQuestionCount);
+
+    const parsedMaxTabSwitches = parseInt(maxTabSwitchesInput, 10);
+    const finalMaxTabSwitches =
+      isNaN(parsedMaxTabSwitches) || parsedMaxTabSwitches < 0
+        ? 0
+        : parsedMaxTabSwitches;
+
     setIsSubmitting(true);
     setErrorMsg("");
 
@@ -133,7 +151,7 @@ export function CreateExamDialog({
         body: JSON.stringify({
           libraryId,
           title: title.trim(),
-          questionCount: Number(questionCount),
+          questionCount: finalQuestionCount,
           timeLimitMinutes: finalTime,
           shuffleQuestions,
           shuffleOptions,
@@ -143,8 +161,7 @@ export function CreateExamDialog({
           showRanking,
           allowRetake,
           enableTabMonitoring,
-          maxTabSwitches:
-            Number(maxTabSwitches) >= 0 ? Number(maxTabSwitches) : 0,
+          maxTabSwitches: finalMaxTabSwitches,
         }),
       });
 
@@ -257,20 +274,42 @@ export function CreateExamDialog({
                     min={1}
                     max={totalQuestions}
                     value={questionCount}
-                    onChange={(e) => setQuestionCount(Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setQuestionCount(val);
+                      setQuestionCountInput(String(val));
+                    }}
                     className="flex-1 accent-primary cursor-pointer"
                   />
                   <Input
                     type="number"
                     min={1}
                     max={totalQuestions}
-                    value={questionCount}
+                    value={questionCountInput}
                     onChange={(e) => {
-                      const v = Math.min(
-                        totalQuestions,
-                        Math.max(1, Number(e.target.value)),
-                      );
-                      setQuestionCount(v);
+                      const val = e.target.value;
+                      setQuestionCountInput(val);
+                      const parsed = parseInt(val, 10);
+                      if (
+                        !isNaN(parsed) &&
+                        parsed >= 1 &&
+                        parsed <= totalQuestions
+                      ) {
+                        setQuestionCount(parsed);
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsed = parseInt(questionCountInput, 10);
+                      if (isNaN(parsed) || parsed < 1) {
+                        setQuestionCount(1);
+                        setQuestionCountInput("1");
+                      } else if (parsed > totalQuestions) {
+                        setQuestionCount(totalQuestions);
+                        setQuestionCountInput(String(totalQuestions));
+                      } else {
+                        setQuestionCount(parsed);
+                        setQuestionCountInput(String(parsed));
+                      }
                     }}
                     className="w-16 h-8 text-center font-black border-2 border-foreground text-xs"
                   />
@@ -560,10 +599,20 @@ export function CreateExamDialog({
                           type="number"
                           min={0}
                           max={50}
-                          value={maxTabSwitches}
+                          value={maxTabSwitchesInput}
                           onChange={(e) =>
-                            setMaxTabSwitches(parseInt(e.target.value, 10) || 0)
+                            setMaxTabSwitchesInput(e.target.value)
                           }
+                          onBlur={() => {
+                            const parsed = parseInt(maxTabSwitchesInput, 10);
+                            if (isNaN(parsed) || parsed < 0) {
+                              setMaxTabSwitchesInput("0");
+                            } else if (parsed > 50) {
+                              setMaxTabSwitchesInput("50");
+                            } else {
+                              setMaxTabSwitchesInput(String(parsed));
+                            }
+                          }}
                           className="w-20 h-7 border-2 border-foreground font-black text-center text-xs bg-background"
                         />
                         <span className="text-[11px] font-bold text-muted-foreground">
