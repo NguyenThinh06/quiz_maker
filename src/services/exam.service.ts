@@ -110,6 +110,7 @@ export async function createExam(
     include: {
       questions: {
         select: { id: true },
+        orderBy: { orderIndex: "asc" },
       },
     },
   });
@@ -151,9 +152,14 @@ export async function createExam(
       throw new BadRequestError("Không có câu hỏi hợp lệ nào được chọn.");
     }
   } else {
-    // Randomly sample requestedCount questions
-    const shuffled = [...allQuestionIds].sort(() => 0.5 - Math.random());
-    selectedQuestionIds = shuffled.slice(0, requestedCount);
+    // If selecting all questions, preserve original library order
+    if (requestedCount >= allQuestionIds.length) {
+      selectedQuestionIds = [...allQuestionIds];
+    } else {
+      // Randomly sample requestedCount questions
+      const shuffled = [...allQuestionIds].sort(() => 0.5 - Math.random());
+      selectedQuestionIds = shuffled.slice(0, requestedCount);
+    }
   }
 
   // Generate unique share code
@@ -337,6 +343,7 @@ export async function updateExam(
         libraryId: exam.libraryId,
       },
       select: { id: true },
+      orderBy: { orderIndex: "asc" },
     });
     finalQuestionIds = validQuestions.map((q) => q.id);
     questionCount = validQuestions.length;

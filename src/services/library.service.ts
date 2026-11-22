@@ -306,6 +306,7 @@ export async function cloneLibrary(
         data: sourceLibrary.questions.map((q) => ({
           libraryId: newLibrary.id,
           text: q.text,
+          imageUrl: q.imageUrl,
           type: q.type,
           options: q.options as object,
           correctAnswer: q.correctAnswer,
@@ -409,6 +410,7 @@ export async function importLibraryByCode(
         data: questionsToCopy.map((q, idx) => ({
           libraryId: newLibrary.id,
           text: q.text,
+          imageUrl: q.imageUrl,
           type: q.type,
           options: q.options as object,
           correctAnswer: q.correctAnswer,

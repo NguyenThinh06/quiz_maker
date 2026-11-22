@@ -36,6 +36,7 @@ describe("importLibraryByCode", () => {
           {
             id: "q-1",
             text: "Câu 1?",
+            imageUrl: "https://r2.dev/pic1.webp",
             type: "MULTIPLE_CHOICE",
             options: [{ id: "opt-1", text: "A" }],
             correctAnswer: "opt-1",
@@ -64,13 +65,14 @@ describe("importLibraryByCode", () => {
       userId: "user-target",
     };
 
+    const createManyMock = vi.fn().mockResolvedValue({ count: 2 });
     vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) => {
       const tx = {
         library: {
           create: vi.fn().mockResolvedValue(mockCreatedLibrary),
         },
         question: {
-          createMany: vi.fn().mockResolvedValue({ count: 2 }),
+          createMany: createManyMock,
         },
       };
       return (cb as (client: typeof tx) => Promise<unknown>)(tx) as never;
@@ -79,6 +81,13 @@ describe("importLibraryByCode", () => {
     const result = await importLibraryByCode("k8x2m9pq", "user-target");
 
     expect(result).toEqual(mockCreatedLibrary);
+    expect(createManyMock).toHaveBeenCalledWith({
+      data: expect.arrayContaining([
+        expect.objectContaining({
+          imageUrl: "https://r2.dev/pic1.webp",
+        }),
+      ]),
+    });
     expect(prisma.exam.findFirst).toHaveBeenCalledWith({
       where: {
         OR: [
