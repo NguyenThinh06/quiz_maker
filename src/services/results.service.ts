@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 export interface AttemptDetailAnswer {
   questionId: string;
   questionText: string;
+  questionImageUrl?: string | null;
   questionType: string;
   options: Array<{ id: string; text: string }>;
   selectedAnswer: string;
@@ -123,6 +124,7 @@ export async function getAttemptDetails(
   const answers: AttemptDetailAnswer[] = attempt.answers.map((a) => ({
     questionId: a.questionId,
     questionText: a.question.text,
+    questionImageUrl: a.question.imageUrl,
     questionType: a.question.type,
     options: a.question.options as Array<{ id: string; text: string }>,
     selectedAnswer: a.selectedAnswer,

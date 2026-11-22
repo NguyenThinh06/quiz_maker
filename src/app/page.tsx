@@ -3,28 +3,16 @@ import { auth } from "@/lib/auth/auth";
 import {
   BookOpen,
   UploadCloud,
-  Shield,
   LogIn,
   Settings,
   Sparkles,
   ArrowRight,
   Clock,
-  ListChecks,
-  FolderTree,
-  CheckCircle2,
   GraduationCap,
   Zap,
   FileText,
-  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export default async function Home() {
@@ -57,28 +45,6 @@ export default async function Home() {
               </span>
             </div>
           </Link>
-
-          {/* Center Navigation Links (desktop) */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-black uppercase tracking-wide">
-            <a
-              href="#features"
-              className="hover:text-primary transition-colors"
-            >
-              Tính năng
-            </a>
-            <a
-              href="#workflow"
-              className="hover:text-primary transition-colors"
-            >
-              Quy trình
-            </a>
-            <Link
-              href="/import"
-              className="hover:text-primary transition-colors"
-            >
-              Tài liệu mẫu
-            </Link>
-          </nav>
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-3">
@@ -180,210 +146,6 @@ export default async function Home() {
                 </Link>
               </Button>
             </div>
-
-            {/* Key benefits list */}
-            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm font-bold">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                <span>Hoàn toàn miễn phí</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                <span>Nhận diện PDF, Ảnh, JSON, CSV</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                <span>Chấm điểm &amp; Phân tích tức thì</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Core Features Grid */}
-        <section
-          id="features"
-          className="border-t-3 border-foreground mx-auto max-w-6xl px-6 py-20 sm:px-12"
-        >
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <Badge
-              variant="outline"
-              className="border-2 border-foreground font-black uppercase mb-3"
-            >
-              Tính năng cốt lõi
-            </Badge>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight">
-              Tối ưu hóa công việc khảo thí
-            </h2>
-            <p className="mt-3 text-base sm:text-lg font-medium text-muted-foreground">
-              Mọi công cụ cần thiết để chuẩn bị, biên tập và thực hiện bài kiểm
-              tra trắc nghiệm một cách chính xác và chuyên nghiệp.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Feature 1 */}
-            <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col justify-between">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-primary shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <FolderTree className="h-6 w-6 text-black" />
-                  </div>
-                  <Badge className="bg-primary/20 text-foreground border border-foreground font-black text-xs uppercase">
-                    Quản lý tập trung
-                  </Badge>
-                </div>
-                <CardTitle className="text-2xl font-black uppercase mt-2">
-                  Ngân hàng câu hỏi thông minh
-                </CardTitle>
-                <CardDescription className="text-sm font-medium leading-relaxed mt-1">
-                  Tổ chức các bộ đề thi theo từng môn học và chuyên đề. Dễ dàng
-                  tìm kiếm câu hỏi, chỉnh sửa nội dung và tái sử dụng cho các kỳ
-                  kiểm tra.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="space-y-2 text-xs font-bold border-t-2 border-foreground/10 pt-4">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-                    <span>Phân loại thư viện theo chủ đề, môn học</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-                    <span>
-                      Hỗ trợ dạng câu hỏi Nhiều lựa chọn &amp; Đúng / Sai
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-                    <span>Thêm lời giải thích chi tiết cho từng phương án</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Feature 2 */}
-            <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col justify-between">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-accent shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <Sparkles className="h-6 w-6 text-black" />
-                  </div>
-                  <Badge className="bg-accent/20 text-foreground border border-foreground font-black text-xs uppercase">
-                    Tiết kiệm 90% thời gian
-                  </Badge>
-                </div>
-                <CardTitle className="text-2xl font-black uppercase mt-2">
-                  Bóc tách tài liệu tự động (OCR)
-                </CardTitle>
-                <CardDescription className="text-sm font-medium leading-relaxed mt-1">
-                  Chỉ cần tải lên file PDF hoặc ảnh chụp đề thi, hệ thống sẽ tự
-                  động nhận dạng câu hỏi và phương án A, B, C, D để bạn duyệt
-                  chỉ trong giây lát.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="space-y-2 text-xs font-bold border-t-2 border-foreground/10 pt-4">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                    <span>
-                      Bóc tách tài liệu từ tệp PDF và ảnh chụp trang sách
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                    <span>
-                      Hỗ trợ nhập mẫu chuẩn JSON, bảng tính Excel/CSV, Markdown
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                    <span>
-                      Tải lên và gộp nhiều tài liệu vào thư viện một lần
-                    </span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Feature 3 */}
-            <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col justify-between">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-info shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <ListChecks className="h-6 w-6 text-black" />
-                  </div>
-                  <Badge className="bg-info/20 text-foreground border border-foreground font-black text-xs uppercase">
-                    Trực quan &amp; Khách quan
-                  </Badge>
-                </div>
-                <CardTitle className="text-2xl font-black uppercase mt-2">
-                  Làm bài thi &amp; Chấm điểm tức thì
-                </CardTitle>
-                <CardDescription className="text-sm font-medium leading-relaxed mt-1">
-                  Trải nghiệm thi thử trực quan với đồng hồ đếm ngược, lưu tạm
-                  kết quả chống mất mát và bảng điểm số chi tiết ngay sau khi
-                  hoàn thành.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="space-y-2 text-xs font-bold border-t-2 border-foreground/10 pt-4">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-info shrink-0" />
-                    <span>Đồng hồ bấm giờ và tự động thu bài khi hết giờ</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-info shrink-0" />
-                    <span>
-                      Bảng tổng kết điểm, tỷ lệ chính xác và danh sách câu sai
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-info shrink-0" />
-                    <span>Xem lại đáp án chuẩn kèm giải thích cặn kẽ</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Feature 4 */}
-            <Card className="border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))] flex flex-col justify-between">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-foreground bg-success shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
-                    <Shield className="h-6 w-6 text-black" />
-                  </div>
-                  <Badge className="bg-success/20 text-foreground border border-foreground font-black text-xs uppercase">
-                    Bảo mật &amp; Quản quyền
-                  </Badge>
-                </div>
-                <CardTitle className="text-2xl font-black uppercase mt-2">
-                  Phân quyền &amp; Cá nhân hóa
-                </CardTitle>
-                <CardDescription className="text-sm font-medium leading-relaxed mt-1">
-                  Kiểm soát truy cập bảo mật, phân bổ vai trò giáo viên / quản
-                  trị viên, tùy chỉnh giao diện Sáng / Tối tiện lợi khi làm việc
-                  ban đêm.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="space-y-2 text-xs font-bold border-t-2 border-foreground/10 pt-4">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
-                    <span>Đăng nhập an toàn với tài khoản Google một chạm</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
-                    <span>
-                      Bảng điều khiển Admin quản lý người dùng và vai trò
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
-                    <span>Chế độ nền Sáng / Tối (Dark Mode) tùy chọn</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
           </div>
         </section>
 
@@ -494,54 +256,6 @@ export default async function Home() {
           </div>
         </section>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t-3 border-foreground bg-card py-10">
-        <div className="mx-auto max-w-6xl px-6 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col items-center md:items-start gap-1">
-            <div className="flex items-center gap-2 font-black uppercase tracking-wider text-base">
-              <GraduationCap className="h-5 w-5" /> QuizMaker
-            </div>
-            <p className="text-xs font-semibold text-muted-foreground">
-              Không gian chuẩn bị và ôn luyện bài kiểm tra cho giáo viên &amp;
-              học sinh.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-black uppercase tracking-wide">
-            <Link
-              href="/dashboard"
-              className="hover:text-primary transition-colors"
-            >
-              Thư viện đề
-            </Link>
-            <Link
-              href="/import"
-              className="hover:text-primary transition-colors"
-            >
-              Tải tài liệu
-            </Link>
-            <Link
-              href="/settings"
-              className="hover:text-primary transition-colors"
-            >
-              Cài đặt
-            </Link>
-            <Link
-              href="/admin"
-              className="hover:text-primary transition-colors flex items-center gap-1"
-            >
-              <Shield className="h-3.5 w-3.5" /> Quản trị viên
-            </Link>
-            <Link
-              href="/api/health"
-              className="hover:text-primary transition-colors flex items-center gap-1 text-muted-foreground"
-            >
-              <Activity className="h-3.5 w-3.5" /> Trạng thái máy chủ
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

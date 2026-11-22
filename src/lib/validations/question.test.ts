@@ -108,6 +108,44 @@ describe("Question Validation Schemas", () => {
 
       expect(result.success).toBe(true);
     });
+
+    it("validates question with valid imageUrl or empty imageUrl", () => {
+      const validWithImage = createQuestionSchema.safeParse({
+        text: "Cho hình vẽ sau:",
+        imageUrl: "https://pub-abc123.r2.dev/questions/triangle.webp",
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "30 độ" },
+          { id: "B", text: "60 độ" },
+        ],
+        correctAnswer: "A",
+      });
+      expect(validWithImage.success).toBe(true);
+
+      const validWithEmpty = createQuestionSchema.safeParse({
+        text: "Không có hình",
+        imageUrl: "",
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "1" },
+          { id: "B", text: "2" },
+        ],
+        correctAnswer: "A",
+      });
+      expect(validWithEmpty.success).toBe(true);
+
+      const invalidImage = createQuestionSchema.safeParse({
+        text: "Hình lỗi",
+        imageUrl: "not-a-valid-url",
+        type: QuestionType.MULTIPLE_CHOICE,
+        options: [
+          { id: "A", text: "1" },
+          { id: "B", text: "2" },
+        ],
+        correctAnswer: "A",
+      });
+      expect(invalidImage.success).toBe(false);
+    });
   });
 
   describe("updateQuestionSchema", () => {

@@ -223,6 +223,7 @@ export async function getExamForTaking(
   const safeQuestions: QuizQuestionSafe[] = questions.map((q) => ({
     id: q.id,
     text: q.text,
+    imageUrl: q.imageUrl,
     type: q.type,
     options: q.options as Array<{ id: string; text: string }>,
     points: q.points,

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { deleteImageFromR2 } from "@/lib/storage/r2";
 import {
   getLibraryById,
   getLibraryForEditing,
@@ -61,6 +62,7 @@ export async function createQuestion(
     data: {
       libraryId,
       text: valid.text,
+      imageUrl: valid.imageUrl || null,
       type: valid.type,
       options: valid.options,
       correctAnswer: valid.correctAnswer,
@@ -79,18 +81,33 @@ export async function updateQuestion(
   // Verify question exists and user owns its library
   const current = await getQuestionById(questionId, userId);
   const valid = createQuestionSchema.parse({ ...current, ...data });
+  const newImageUrl = valid.imageUrl || null;
+
+  // Clean up old image if replaced or removed
+  if (current.imageUrl && current.imageUrl !== newImageUrl) {
+    void deleteImageFromR2(current.imageUrl);
+  }
 
   return prisma.question.update({
     where: { id: questionId },
-    data: valid,
+    data: {
+      ...valid,
+      imageUrl: newImageUrl,
+    },
   });
 }
 
 export async function deleteQuestion(questionId: string, userId: string) {
   // Verify question exists and user owns its library
-  await getQuestionById(questionId, userId);
+  const current = await getQuestionById(questionId, userId);
 
-  return prisma.question.delete({
+  const deleted = await prisma.question.delete({
     where: { id: questionId },
   });
+
+  if (current.imageUrl) {
+    void deleteImageFromR2(current.imageUrl);
+  }
+
+  return deleted;
 }

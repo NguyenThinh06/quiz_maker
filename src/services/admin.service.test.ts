@@ -3,8 +3,18 @@ import {
   ensureAdmin,
   setUserBlockStatus,
   updateUserRole,
+  cleanupOrphanedImages,
 } from "./admin.service";
 import { prisma, Role } from "@/lib/db/prisma";
+import * as r2Storage from "@/lib/storage/r2";
+
+vi.mock("@/lib/storage/r2", () => ({
+  listR2Objects: vi.fn(),
+  parseR2KeyFromUrl: vi.fn(
+    (url: string) => url?.replace(/^https?:\/\/[^/]+\//, "") || null,
+  ),
+  deleteImagesFromR2: vi.fn(),
+}));
 
 describe("admin.service", () => {
   it("ensureAdmin allows active ADMIN users", async () => {
@@ -96,5 +106,45 @@ describe("admin.service", () => {
 
     const updated = await updateUserRole("admin-1", "user-2", Role.ADMIN);
     expect(updated.role).toBe(Role.ADMIN);
+  });
+
+  it("cleanupOrphanedImages scans R2 and deletes unreferenced files older than 2 hours", async () => {
+    vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
+      id: "admin-1",
+      role: Role.ADMIN,
+      isBlocked: false,
+    } as never);
+
+    const oldDate = new Date(Date.now() - 3 * 60 * 60 * 1000); // 3 hours old
+    const recentDate = new Date(Date.now() - 10 * 60 * 1000); // 10 mins old
+
+    vi.mocked(r2Storage.listR2Objects).mockResolvedValueOnce([
+      { key: "questions/u1/in-use.webp", lastModified: oldDate, size: 50000 },
+      {
+        key: "questions/u1/orphan-old.webp",
+        lastModified: oldDate,
+        size: 60000,
+      },
+      {
+        key: "questions/u1/orphan-recent.webp",
+        lastModified: recentDate,
+        size: 40000,
+      },
+    ]);
+
+    vi.spyOn(prisma.question, "findMany").mockResolvedValueOnce([
+      { imageUrl: "https://pub.dev/questions/u1/in-use.webp" },
+    ] as never);
+
+    vi.mocked(r2Storage.deleteImagesFromR2).mockResolvedValueOnce(1);
+
+    const result = await cleanupOrphanedImages("admin-1");
+    expect(result.scannedCount).toBe(3);
+    expect(result.orphanedCount).toBe(1); // Only orphan-old.webp (> 2 hours)
+    expect(result.deletedCount).toBe(1);
+    expect(result.freedBytes).toBe(60000);
+    expect(r2Storage.deleteImagesFromR2).toHaveBeenCalledWith([
+      "questions/u1/orphan-old.webp",
+    ]);
   });
 });

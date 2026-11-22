@@ -38,6 +38,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { QuestionImageUploader } from "@/components/question/question-image-uploader";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Label } from "@/components/ui/label";
 import { QuestionType } from "@prisma/client";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
@@ -52,6 +54,7 @@ export interface QuestionItem {
   id: string;
   libraryId: string;
   text: string;
+  imageUrl?: string | null;
   type: QuestionType;
   options: QuestionOptionItem[] | unknown;
   correctAnswer: string;
@@ -171,6 +174,7 @@ export function QuestionManagerClient({
     React.useState<QuestionItem | null>(null);
 
   const [questionText, setQuestionText] = React.useState("");
+  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
   const [questionType, setQuestionType] = React.useState<QuestionType>(
     QuestionType.MULTIPLE_CHOICE,
   );
@@ -291,6 +295,7 @@ export function QuestionManagerClient({
       { id: "d", text: "", isTrue: false },
     ]);
     setExplanation("");
+    setImageUrl(null);
     setErrorMessage("");
     setIsOpenModal(true);
   };
@@ -352,6 +357,7 @@ export function QuestionManagerClient({
     }
 
     setExplanation(q.explanation || "");
+    setImageUrl(q.imageUrl || null);
     setErrorMessage("");
     setIsOpenModal(true);
   };
@@ -465,6 +471,7 @@ export function QuestionManagerClient({
 
     const payload = {
       text: questionText,
+      imageUrl: imageUrl || null,
       type: questionType,
       options: finalOptions,
       correctAnswer: finalCorrectAnswer,
@@ -784,6 +791,11 @@ export function QuestionManagerClient({
                       <CardTitle className="mt-3 text-lg font-bold">
                         <MathText content={q.text} />
                       </CardTitle>
+                      {q.imageUrl && (
+                        <div className="mt-3">
+                          <ImageLightbox src={q.imageUrl} alt={q.text} />
+                        </div>
+                      )}
                     </CardHeader>
 
                     <CardContent className="pt-2">
@@ -1060,6 +1072,15 @@ export function QuestionManagerClient({
                     <MathText content={questionText} />
                   </div>
                 )}
+              </div>
+
+              {/* Question Image */}
+              <div>
+                <QuestionImageUploader
+                  imageUrl={imageUrl}
+                  onImageChange={setImageUrl}
+                  disabled={isSubmitting}
+                />
               </div>
 
               {/* Dynamic Answer Section based on Question Type */}

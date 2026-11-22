@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { deleteImagesFromR2 } from "@/lib/storage/r2";
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 export { NotFoundError, ForbiddenError, BadRequestError };
 import { prisma } from "@/lib/db/prisma";
@@ -467,7 +468,24 @@ export async function deleteLibrary(id: string, userId: string) {
   // Ensure library exists and user is owner
   await getLibraryById(id, userId);
 
-  return prisma.library.delete({
+  // Fetch all question image URLs belonging to this library before deleting
+  const questions = await prisma.question.findMany({
+    where: { libraryId: id },
+    select: { imageUrl: true },
+  });
+
+  const imageUrls = questions
+    .map((q) => q.imageUrl)
+    .filter((url): url is string => Boolean(url));
+
+  const deleted = await prisma.library.delete({
     where: { id },
   });
+
+  // Bulk delete all images belonging to this library from Cloudflare R2
+  if (imageUrls.length > 0) {
+    void deleteImagesFromR2(imageUrls);
+  }
+
+  return deleted;
 }

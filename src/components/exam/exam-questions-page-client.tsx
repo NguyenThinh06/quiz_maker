@@ -30,6 +30,8 @@ import {
 import { QuestionType } from "@prisma/client";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
+import { QuestionImageUploader } from "@/components/question/question-image-uploader";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
 
@@ -42,6 +44,7 @@ interface QuestionData {
   id: string;
   libraryId: string;
   text: string;
+  imageUrl?: string | null;
   type: QuestionType;
   options: QuestionOption[] | unknown;
   correctAnswer: string;
@@ -120,6 +123,7 @@ export function ExamQuestionsPageClient({
     { id: "d", text: "", isTrue: false },
   ]);
   const [qCorrectAnswer, setQCorrectAnswer] = React.useState("A");
+  const [qImageUrl, setQImageUrl] = React.useState<string | null>(null);
   const [qExplanation, setQExplanation] = React.useState("");
   const [isSavingQuestion, setIsSavingQuestion] = React.useState(false);
   const [questionError, setQuestionError] = React.useState("");
@@ -155,6 +159,7 @@ export function ExamQuestionsPageClient({
   const handleOpenEditQuestion = (q: QuestionData) => {
     setEditingQuestion(q);
     setQText(q.text);
+    setQImageUrl(q.imageUrl || null);
     setQType(q.type);
     setQPoints(q.points ?? 1.0);
     setQExplanation(q.explanation || "");
@@ -272,6 +277,7 @@ export function ExamQuestionsPageClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: qText.trim(),
+          imageUrl: qImageUrl || null,
           type: qType,
           options: payloadOptions,
           correctAnswer: payloadCorrectAnswer,
@@ -544,6 +550,12 @@ export function ExamQuestionsPageClient({
                   <MathText content={q.text} />
                 </p>
 
+                {q.imageUrl && (
+                  <div className="mb-3">
+                    <ImageLightbox src={q.imageUrl} alt={q.text} />
+                  </div>
+                )}
+
                 {/* Options / Answer Preview */}
                 {q.type === QuestionType.SHORT_ANSWER ? (
                   <div className="p-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300">
@@ -739,6 +751,15 @@ export function ExamQuestionsPageClient({
                 rows={3}
                 required
                 className="border-2 border-foreground text-xs font-bold"
+              />
+            </div>
+
+            {/* Hình ảnh minh họa */}
+            <div>
+              <QuestionImageUploader
+                imageUrl={qImageUrl}
+                onImageChange={setQImageUrl}
+                disabled={isSavingQuestion}
               />
             </div>
 

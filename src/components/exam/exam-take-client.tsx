@@ -33,6 +33,7 @@ import {
 import { ExamDetailSafe } from "@/services/exam.service";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
 
@@ -605,6 +606,12 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                     <div className="text-sm sm:text-base font-bold leading-relaxed text-foreground break-words">
                       <MathText content={q.text} />
                     </div>
+
+                    {q.imageUrl && (
+                      <div className="my-2">
+                        <ImageLightbox src={q.imageUrl} alt={q.text} />
+                      </div>
+                    )}
 
                     {/* Instruction */}
                     <p className="text-[11px] font-semibold italic text-muted-foreground">

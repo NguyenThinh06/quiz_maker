@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 
 interface QuizTakeClientProps {
@@ -626,6 +627,12 @@ export function QuizTakeClient({
                   <div className="text-base sm:text-lg font-bold leading-relaxed text-foreground">
                     <MathText content={q.text} />
                   </div>
+
+                  {q.imageUrl && (
+                    <div className="my-2">
+                      <ImageLightbox src={q.imageUrl} alt={q.text} />
+                    </div>
+                  )}
 
                   {/* Instruction */}
                   <p className="text-xs font-semibold italic text-muted-foreground">
