@@ -100,7 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Hỗ trợ đăng ký và đăng nhập bằng Email và Mật khẩu (bảo mật với `bcryptjs`).
   - Hỗ trợ trường `username` cá nhân hóa trên toàn bộ ứng dụng.
   - Tích hợp dịch vụ Resend tự động gửi mã OTP 6 số xác minh kích hoạt email.
-  - Khởi tạo tài khoản quản trị viên mặc định (`thinh@admin.com` / `01102006`).
+  - Khởi tạo tài khoản quản trị viên thông qua cấu hình biến môi trường (`.env`).
 - **Tối ưu hóa hiệu năng & Vùng địa lý**:
   - Chuyển toàn bộ cơ sở dữ liệu và Vercel Serverless Functions sang cụm **Singapore (`sin1` / `ap-southeast-1`)** cho độ trễ <30ms từ Việt Nam.
 

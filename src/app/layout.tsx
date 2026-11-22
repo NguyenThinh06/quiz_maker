@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/700.css";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { Toaster } from "@/components/ui/sonner";

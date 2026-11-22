@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { AttemptDetailResult } from "@/services/results.service";
 import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { MathText } from "@/components/math/math-text";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
@@ -372,7 +373,7 @@ export function QuizResultsClient({
                     </div>
 
                     <p className="font-bold text-base mb-4 leading-snug">
-                      {item.questionText}
+                      <MathText content={item.questionText} />
                     </p>
 
                     {item.questionImageUrl && (
@@ -411,7 +412,7 @@ export function QuizResultsClient({
                                 key={i}
                                 className="bg-primary text-black border border-foreground font-mono font-bold text-xs"
                               >
-                                {ans.trim()}
+                                <MathText content={ans.trim()} />
                               </Badge>
                             ))}
                           </div>
@@ -450,7 +451,7 @@ export function QuizResultsClient({
                                       {opt.id}
                                     </span>
                                     <span className="text-xs sm:text-sm font-semibold">
-                                      {opt.text}
+                                      <MathText content={opt.text} />
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
@@ -506,7 +507,9 @@ export function QuizResultsClient({
                                 <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
                                   {opt.id}
                                 </span>
-                                <span>{opt.text}</span>
+                                <span>
+                                  <MathText content={opt.text} />
+                                </span>
                               </div>
                               {isCorrect && (
                                 <span className="text-xs font-black text-success uppercase">
@@ -526,7 +529,8 @@ export function QuizResultsClient({
 
                     {item.explanation && (
                       <div className="mt-3 border-t-2 border-foreground/20 pt-2 text-xs font-medium text-muted-foreground italic">
-                        <strong>Giải thích:</strong> {item.explanation}
+                        <strong>Giải thích:</strong>{" "}
+                        <MathText content={item.explanation} />
                       </div>
                     )}
                   </Card>

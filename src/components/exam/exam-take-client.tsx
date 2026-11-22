@@ -34,6 +34,7 @@ import { ExamDetailSafe } from "@/services/exam.service";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
 
 interface ExamTakeClientProps {
@@ -603,7 +604,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
 
                     {/* Question Text */}
                     <div className="text-sm sm:text-base font-bold leading-relaxed text-foreground break-words">
-                      {q.text}
+                      <MathText content={q.text} />
                     </div>
 
                     {q.imageUrl && (
@@ -656,7 +657,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                                       {opt.id}
                                     </span>
                                     <span className="text-xs sm:text-sm font-semibold leading-relaxed">
-                                      {opt.text}
+                                      <MathText content={opt.text} />
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
@@ -751,7 +752,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
 
                               {/* Option Text */}
                               <span className="text-xs sm:text-sm leading-relaxed flex-1 break-words">
-                                {opt.text}
+                                <MathText content={opt.text} />
                               </span>
                             </div>
                           );

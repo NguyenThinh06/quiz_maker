@@ -32,6 +32,7 @@ import {
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { MathText } from "@/components/math/math-text";
 
 interface QuizTakeClientProps {
   library: {
@@ -624,7 +625,7 @@ export function QuizTakeClient({
 
                   {/* Question Body Text */}
                   <div className="text-base sm:text-lg font-bold leading-relaxed text-foreground">
-                    {q.text}
+                    <MathText content={q.text} />
                   </div>
 
                   {q.imageUrl && (
@@ -677,7 +678,7 @@ export function QuizTakeClient({
                                     {opt.id}
                                   </span>
                                   <span className="text-sm sm:text-base font-semibold leading-relaxed">
-                                    {opt.text}
+                                    <MathText content={opt.text} />
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
@@ -763,7 +764,7 @@ export function QuizTakeClient({
 
                             {/* Option Text */}
                             <span className="text-sm sm:text-base leading-relaxed flex-1">
-                              {opt.text}
+                              <MathText content={opt.text} />
                             </span>
                           </div>
                         );

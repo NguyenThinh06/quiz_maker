@@ -43,6 +43,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Label } from "@/components/ui/label";
 import { QuestionType } from "@prisma/client";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import { MathText } from "@/components/math/math-text";
 
 export interface QuestionOptionItem {
   id: string;
@@ -788,7 +789,7 @@ export function QuestionManagerClient({
                       </div>
 
                       <CardTitle className="mt-3 text-lg font-bold">
-                        {q.text}
+                        <MathText content={q.text} />
                       </CardTitle>
                       {q.imageUrl && (
                         <div className="mt-3">
@@ -809,7 +810,7 @@ export function QuestionManagerClient({
                                 key={i}
                                 className="bg-primary text-black border-2 border-foreground font-mono font-bold text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                               >
-                                {ans.trim()}
+                                <MathText content={ans.trim()} />
                               </Badge>
                             ))}
                           </div>
@@ -833,7 +834,7 @@ export function QuestionManagerClient({
                                     {opt.id}
                                   </span>
                                   <span className="text-sm font-semibold">
-                                    {opt.text}
+                                    <MathText content={opt.text} />
                                   </span>
                                 </div>
                                 <Badge
@@ -866,7 +867,9 @@ export function QuestionManagerClient({
                                   <span className="flex h-7 w-7 items-center justify-center rounded border border-foreground bg-foreground text-xs font-black text-background shrink-0">
                                     {opt.id.toUpperCase()}
                                   </span>
-                                  <span>{opt.text}</span>
+                                  <span>
+                                    <MathText content={opt.text} />
+                                  </span>
                                 </div>
                                 {isCorrect && (
                                   <CheckCircle2 className="h-5 w-5 text-foreground shrink-0" />
@@ -884,7 +887,9 @@ export function QuestionManagerClient({
                             <strong className="block font-bold">
                               Giải thích:
                             </strong>
-                            <span>{q.explanation}</span>
+                            <div className="mt-0.5">
+                              <MathText content={q.explanation} />
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1059,6 +1064,14 @@ export function QuestionManagerClient({
                   rows={3}
                   required
                 />
+                {questionText.includes("$") && (
+                  <div className="mt-2 p-2.5 rounded border border-foreground/30 bg-muted/40 text-sm">
+                    <span className="text-[11px] font-bold text-muted-foreground uppercase block mb-1">
+                      Xem trước công thức câu hỏi:
+                    </span>
+                    <MathText content={questionText} />
+                  </div>
+                )}
               </div>
 
               {/* Question Image */}
@@ -1252,6 +1265,14 @@ export function QuestionManagerClient({
                   className="mt-1 border-2 border-foreground font-medium"
                   rows={2}
                 />
+                {explanation.includes("$") && (
+                  <div className="mt-2 p-2.5 rounded border border-foreground/30 bg-muted/40 text-sm">
+                    <span className="text-[11px] font-bold text-muted-foreground uppercase block mb-1">
+                      Xem trước công thức giải thích:
+                    </span>
+                    <MathText content={explanation} />
+                  </div>
+                )}
               </div>
             </div>
 
