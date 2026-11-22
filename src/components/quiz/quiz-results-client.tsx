@@ -174,6 +174,80 @@ export function QuizResultsClient({
         </div>
       </div>
 
+      {/* Disqualified / Invalid banner */}
+      {result.reviewStatus === "INVALID" && (
+        <div className="mb-6 rounded-xl border-3 border-destructive bg-destructive/15 p-4 sm:p-5 shadow-[4px_4px_0px_#ef4444] space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">⛔</span>
+            <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-destructive">
+              Bài thi không hợp lệ / Đã bị loại khỏi Bảng xếp hạng
+            </h3>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold text-foreground">
+            Bài làm đã bị giáo viên/người tổ chức đánh dấu không hợp lệ (do vi
+            phạm quy định chuyển tab hoặc quy chế phòng thi). Kết quả bài thi
+            này không được công nhận và không xuất hiện trên Bảng xếp hạng.
+          </p>
+          {result.reviewNote && (
+            <div className="rounded border-2 border-destructive/40 bg-card p-3 text-xs font-semibold text-foreground">
+              <strong className="text-destructive uppercase">
+                Lý do từ giáo viên:
+              </strong>{" "}
+              {result.reviewNote}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Penalized banner */}
+      {result.reviewStatus === "PENALIZED" && (
+        <div className="mb-6 rounded-xl border-3 border-amber-500 bg-amber-500/15 p-4 sm:p-5 shadow-[4px_4px_0px_#f59e0b] space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">⚠️</span>
+            <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-amber-600">
+              Bài thi bị trừ {result.penaltyPoints ?? 0} điểm vi phạm
+            </h3>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold text-foreground">
+            Hệ thống ghi nhận bạn đã rời tab thi {result.tabSwitchCount ?? 0}{" "}
+            lần. Giáo viên đã quyết định áp dụng hình thức trừ điểm vi phạm.
+            {result.originalScore !== undefined &&
+              result.originalScore !== null && (
+                <span>
+                  {" "}
+                  (Điểm gốc ban đầu: <strong>{result.originalScore}đ</strong> →
+                  Điểm sau khi trừ: <strong>{result.score}đ</strong>).
+                </span>
+              )}
+          </p>
+          {result.reviewNote && (
+            <div className="rounded border-2 border-amber-500/40 bg-card p-3 text-xs font-semibold text-foreground">
+              <strong className="text-amber-600 uppercase">
+                Ghi chú từ giáo viên:
+              </strong>{" "}
+              {result.reviewNote}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Suspicious banner */}
+      {result.reviewStatus === "SUSPICIOUS" && (
+        <div className="mb-6 rounded-xl border-3 border-amber-400 bg-amber-400/15 p-4 sm:p-5 shadow-[4px_4px_0px_#f59e0b] space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">⚠️</span>
+            <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-amber-600">
+              Bài thi đang trong diện xem xét (Nghi vấn rời tab)
+            </h3>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold text-foreground">
+            Hệ thống phát hiện bạn đã rời màn hình bài thi{" "}
+            {result.tabSwitchCount ?? 0} lần trong thời gian làm bài. Kết quả
+            bài thi có thể được giáo viên xét duyệt hoặc trừ điểm vi phạm.
+          </p>
+        </div>
+      )}
+
       {/* Score Overview Card */}
       <Card className="mb-8 border-3 border-foreground bg-card shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
         <CardContent className="p-6 sm:p-8">
@@ -182,27 +256,53 @@ export function QuizResultsClient({
             <div className="flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-foreground pb-6 md:pb-0 md:pr-6 text-center">
               <div className="flex items-center gap-2 mb-2">
                 <Trophy
-                  className={`h-7 w-7 ${isPassed ? "text-warning fill-warning" : "text-muted-foreground"}`}
+                  className={`h-7 w-7 ${
+                    result.reviewStatus === "INVALID"
+                      ? "text-destructive"
+                      : isPassed
+                        ? "text-warning fill-warning"
+                        : "text-muted-foreground"
+                  }`}
                 />
                 <span className="text-xs font-black uppercase tracking-wider">
                   Điểm số chung
                 </span>
               </div>
               <div className="text-5xl sm:text-6xl font-black tracking-tight">
-                {result.score}
+                {result.reviewStatus === "INVALID" ? (
+                  <span className="text-destructive text-4xl sm:text-5xl">
+                    0
+                  </span>
+                ) : (
+                  result.score
+                )}
                 <span className="text-2xl font-bold text-muted-foreground">
                   /10
                 </span>
               </div>
+              {result.reviewStatus === "PENALIZED" &&
+                result.originalScore !== undefined &&
+                result.originalScore !== null && (
+                  <div className="text-xs font-bold text-muted-foreground line-through mt-1">
+                    Điểm gốc: {result.originalScore}đ (-{result.penaltyPoints}
+                    đ)
+                  </div>
+                )}
               <Badge
                 className={`mt-3 font-black text-xs uppercase border-2 border-foreground ${
-                  isPassed
-                    ? "bg-success text-black"
-                    : "bg-destructive text-white"
+                  result.reviewStatus === "INVALID"
+                    ? "bg-destructive text-white"
+                    : isPassed
+                      ? "bg-success text-black"
+                      : "bg-destructive text-white"
                 }`}
               >
-                {isPassed ? "Đạt yêu cầu" : "Cần ôn tập thêm"} (
-                {result.percentage}%)
+                {result.reviewStatus === "INVALID"
+                  ? "Bị hủy kết quả"
+                  : isPassed
+                    ? "Đạt yêu cầu"
+                    : "Cần ôn tập thêm"}{" "}
+                ({result.percentage}%)
               </Badge>
             </div>
 

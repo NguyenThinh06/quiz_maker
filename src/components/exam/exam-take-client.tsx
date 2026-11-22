@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   XCircle,
   Lock,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -89,6 +90,37 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
   const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0);
   const [isTimeOutModalOpen, setIsTimeOutModalOpen] =
     React.useState<boolean>(false);
+
+  // Proctoring telemetry & Tab monitoring state
+  const [tabSwitchCount, setTabSwitchCount] = React.useState<number>(0);
+  const [tabSwitchLogs, setTabSwitchLogs] = React.useState<
+    Array<{ at: string; durationSeconds: number; reason?: string }>
+  >([]);
+  const [tabWarningModal, setTabWarningModal] = React.useState<{
+    isOpen: boolean;
+    duration: number;
+    count: number;
+    isLimitReached?: boolean;
+  }>({
+    isOpen: false,
+    duration: 0,
+    count: 0,
+  });
+
+  const tabSwitchCountRef = React.useRef(0);
+  const tabSwitchLogsRef = React.useRef<
+    Array<{ at: string; durationSeconds: number; reason?: string }>
+  >([]);
+  const isAwayRef = React.useRef(false);
+  const leaveTimeRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    tabSwitchCountRef.current = tabSwitchCount;
+  }, [tabSwitchCount]);
+
+  React.useEffect(() => {
+    tabSwitchLogsRef.current = tabSwitchLogs;
+  }, [tabSwitchLogs]);
 
   // Initialize and shuffle questions upon starting
   const handleStartExam = () => {
@@ -195,7 +227,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     }
   };
 
-  const handleSubmitQuiz = async () => {
+  const handleSubmitQuiz = React.useCallback(async () => {
     setIsSubmitting(true);
     setErrorMessage("");
 
@@ -213,6 +245,8 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
           startedAt: startedAt.toISOString(),
           guestName: !user ? guestName.trim() || "Thí sinh tự do" : undefined,
           accessCode: exam.hasAccessCode ? accessCodeInput.trim() : undefined,
+          tabSwitchCount: tabSwitchCountRef.current,
+          tabSwitchLogs: tabSwitchLogsRef.current,
         }),
       });
 
@@ -231,7 +265,103 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
       setIsConfirmOpen(false);
       setIsTimeOutModalOpen(false);
     }
-  };
+  }, [
+    answers,
+    accessCodeInput,
+    exam.hasAccessCode,
+    exam.shareCode,
+    guestName,
+    router,
+    startedAt,
+    user,
+  ]);
+
+  // Tab switch listener when exam is in progress
+  React.useEffect(() => {
+    if (!isStarted || isSubmitting || !exam.enableTabMonitoring) return;
+
+    const handleLeave = () => {
+      if (!isAwayRef.current) {
+        isAwayRef.current = true;
+        leaveTimeRef.current = Date.now();
+      }
+    };
+
+    const handleReturn = () => {
+      if (isAwayRef.current && leaveTimeRef.current) {
+        const awayDuration = Math.round(
+          (Date.now() - leaveTimeRef.current) / 1000,
+        );
+        isAwayRef.current = false;
+        leaveTimeRef.current = null;
+
+        // Ignore momentary glipses < 1s
+        if (awayDuration >= 1) {
+          const newCount = tabSwitchCountRef.current + 1;
+          const newEvent = {
+            at: new Date().toISOString(),
+            durationSeconds: awayDuration,
+            reason: "Rời khỏi màn hình bài thi",
+          };
+          const updatedLogs = [...tabSwitchLogsRef.current, newEvent];
+
+          setTabSwitchCount(newCount);
+          setTabSwitchLogs(updatedLogs);
+
+          const maxLimit = exam.maxTabSwitches ?? 0;
+          const isLimitReached = maxLimit > 0 && newCount >= maxLimit;
+
+          setTabWarningModal({
+            isOpen: true,
+            duration: awayDuration,
+            count: newCount,
+            isLimitReached,
+          });
+
+          if (isLimitReached) {
+            toast.error(
+              `Bạn đã chuyển tab ${newCount}/${maxLimit} lần (vượt quá giới hạn cho phép). Hệ thống đang tự động nộp bài!`,
+            );
+            setTimeout(() => {
+              void handleSubmitQuiz();
+            }, 2500);
+          }
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        handleLeave();
+      } else {
+        handleReturn();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      handleLeave();
+    };
+
+    const handleWindowFocus = () => {
+      handleReturn();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+    };
+  }, [
+    isStarted,
+    isSubmitting,
+    exam.enableTabMonitoring,
+    exam.maxTabSwitches,
+    handleSubmitQuiz,
+  ]);
 
   const totalQuestions = isStarted
     ? activeQuestions.length
@@ -294,6 +424,26 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
               </span>
             </div>
           </div>
+
+          {/* Proctoring Notice on Pre-exam */}
+          {exam.enableTabMonitoring && (
+            <div className="flex items-start gap-2.5 p-3 rounded-lg border-2 border-destructive/50 bg-destructive/10 text-xs text-foreground">
+              <ShieldAlert className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <div>
+                <span className="font-black text-destructive uppercase block">
+                  Quy chế phòng thi: Bật giám sát chuyển tab
+                </span>
+                <span className="text-[11px] font-medium text-muted-foreground block mt-0.5">
+                  Mọi hành vi chuyển tab, thu nhỏ hoặc rời khỏi màn hình bài thi
+                  sẽ được hệ thống ghi nhận chi tiết (thời điểm &amp; số giây
+                  rời) để giáo viên xét duyệt tính hợp lệ hoặc trừ điểm.
+                  {exam.maxTabSwitches && exam.maxTabSwitches > 0
+                    ? ` (Giới hạn tối đa: ${exam.maxTabSwitches} lần vi phạm)`
+                    : ""}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* User Status / Guest Name Input */}
           {user ? (
@@ -445,6 +595,27 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
 
           {/* Right: Timer & Mobile Palette Trigger */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Proctoring live indicator */}
+            {exam.enableTabMonitoring && (
+              <div
+                className={`flex items-center gap-1 rounded border-2 border-foreground px-2 py-1 text-xs font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
+                  tabSwitchCount > 0
+                    ? "bg-destructive text-white animate-pulse"
+                    : "bg-muted text-foreground"
+                }`}
+                title="Giám sát chuyển tab đang hoạt động"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Rời tab:</span>
+                <span>{tabSwitchCount}</span>
+                {exam.maxTabSwitches && exam.maxTabSwitches > 0 ? (
+                  <span className="text-[10px] opacity-80">
+                    /{exam.maxTabSwitches}
+                  </span>
+                ) : null}
+              </div>
+            )}
+
             {/* Live Timer Pill */}
             <div
               className={`flex items-center gap-1.5 rounded border-2 border-foreground px-2.5 sm:px-3 py-1 shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
@@ -920,6 +1091,59 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
               {isSubmitting
                 ? "Đang chấm điểm..."
                 : "Nộp bài và xem kết quả ngay"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ==================== TAB SWITCH WARNING MODAL ==================== */}
+      <Dialog
+        open={tabWarningModal.isOpen}
+        onOpenChange={(open) =>
+          setTabWarningModal((prev) => ({ ...prev, isOpen: open }))
+        }
+      >
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black uppercase flex items-center gap-2 text-destructive">
+              <ShieldAlert className="h-6 w-6 text-destructive animate-bounce" />
+              Cảnh báo: Phát hiện rời màn hình bài thi!
+            </DialogTitle>
+            <DialogDescription className="font-medium text-xs sm:text-sm pt-2 text-foreground space-y-2">
+              <span className="block">
+                Hệ thống ghi nhận bạn vừa rời khỏi màn hình bài thi trong{" "}
+                <strong className="text-destructive font-black">
+                  {tabWarningModal.duration} giây
+                </strong>{" "}
+                (Vi phạm lần thứ{" "}
+                <strong className="text-destructive font-black">
+                  {tabWarningModal.count}
+                </strong>
+                ).
+              </span>
+              <span className="block text-muted-foreground text-xs">
+                Toàn bộ nhật ký mốc thời gian chuyển tab được lưu lại và gửi tới
+                giáo viên để đánh giá tính hợp lệ hoặc trừ điểm bài thi của bạn.
+              </span>
+              {tabWarningModal.isLimitReached && (
+                <span className="block p-2 rounded bg-destructive/15 border border-destructive font-black text-destructive text-xs">
+                  ⛔ BẠN ĐÃ ĐẠT GIỚI HẠN CHUYỂN TAB TỐI ĐA (
+                  {exam.maxTabSwitches} LẦN)! HỆ THỐNG ĐANG TỰ ĐỘNG THU BÀI...
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="mt-3">
+            <Button
+              type="button"
+              disabled={tabWarningModal.isLimitReached}
+              onClick={() =>
+                setTabWarningModal((prev) => ({ ...prev, isOpen: false }))
+              }
+              className="w-full bg-primary text-black font-black uppercase border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+            >
+              Tôi đã hiểu và tiếp tục làm bài
             </Button>
           </DialogFooter>
         </DialogContent>

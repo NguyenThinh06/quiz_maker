@@ -5,6 +5,7 @@ import {
   submitExamAttempt,
   getExamRanking,
   getExamsByUser,
+  reviewExamAttempt,
 } from "./exam.service";
 import { prisma } from "@/lib/db/prisma";
 import { NotFoundError, ForbiddenError } from "@/lib/errors";
@@ -225,6 +226,145 @@ describe("exam.service", () => {
       expect(rankingData.rankings[0].score).toBe(10);
       expect(rankingData.rankings[1].rank).toBe(2);
       expect(rankingData.rankings[1].participantName).toBe("Học sinh 2");
+    });
+
+    it("excludes INVALID attempts from rankings and populates unrankedAttempts", async () => {
+      const now = new Date();
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam1",
+        shareCode: "proctor-code",
+        title: "Thi trực tuyến",
+        description: null,
+        questionCount: 5,
+        timeLimitMinutes: 15,
+        isActive: true,
+        enableTabMonitoring: true,
+        maxTabSwitches: 3,
+        creatorId: "teacher1",
+        library: { name: "Toán 12" },
+        creator: { name: "Thầy Hùng", username: "thayhung" },
+        attempts: [
+          {
+            id: "att-valid",
+            score: 9,
+            originalScore: 9,
+            penaltyPoints: 0,
+            correctCount: 4,
+            totalQuestions: 5,
+            startedAt: new Date(now.getTime() - 300000),
+            completedAt: now,
+            guestName: "Học sinh ngoan",
+            userId: null,
+            user: null,
+            tabSwitchCount: 0,
+            reviewStatus: "VALID",
+            reviewNote: null,
+          },
+          {
+            id: "att-disqualified",
+            score: 0,
+            originalScore: 10,
+            penaltyPoints: 0,
+            correctCount: 5,
+            totalQuestions: 5,
+            startedAt: new Date(now.getTime() - 200000),
+            completedAt: now,
+            guestName: "Học sinh gian lận",
+            userId: null,
+            user: null,
+            tabSwitchCount: 7,
+            reviewStatus: "INVALID",
+            reviewNote: "Chuyển tab quá số lần quy định",
+          },
+        ],
+      } as never);
+
+      const rankingData = await getExamRanking("proctor-code");
+      expect(rankingData.stats.totalAttempts).toBe(1);
+      expect(rankingData.stats.highestScore).toBe(9);
+      expect(rankingData.rankings.length).toBe(1);
+      expect(rankingData.rankings[0].participantName).toBe("Học sinh ngoan");
+      expect(rankingData.unrankedAttempts?.length).toBe(1);
+      expect(rankingData.unrankedAttempts?.[0].participantName).toBe(
+        "Học sinh gian lận",
+      );
+      expect(rankingData.unrankedAttempts?.[0].reviewStatus).toBe("INVALID");
+    });
+  });
+
+  describe("reviewExamAttempt", () => {
+    it("allows teacher creator to penalize points on an attempt", async () => {
+      const mockAttempt = {
+        id: "att-123",
+        originalScore: 8.5,
+        score: 8.5,
+        examId: "exam-1",
+        exam: {
+          id: "exam-1",
+          creatorId: "teacher-1",
+        },
+        library: { userId: "teacher-1" },
+      };
+
+      vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce(
+        mockAttempt as never,
+      );
+
+      vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
+        id: "teacher-1",
+        role: "TEACHER",
+      } as never);
+
+      const updatedAttempt = {
+        ...mockAttempt,
+        score: 6.5,
+        penaltyPoints: 2.0,
+        reviewStatus: "PENALIZED",
+        reviewNote: "Rời màn hình 2 lần",
+        reviewedBy: "teacher-1",
+        reviewedAt: new Date(),
+      };
+
+      vi.spyOn(prisma.attempt, "update").mockResolvedValueOnce(
+        updatedAttempt as never,
+      );
+
+      const result = await reviewExamAttempt("att-123", "teacher-1", {
+        reviewStatus: "PENALIZED",
+        penaltyPoints: 2.0,
+        reviewNote: "Rời màn hình 2 lần",
+      });
+
+      expect(result.score).toBe(6.5);
+      expect(result.penaltyPoints).toBe(2.0);
+      expect(result.reviewStatus).toBe("PENALIZED");
+    });
+
+    it("throws ForbiddenError if reviewer is not exam creator or admin", async () => {
+      const mockAttempt = {
+        id: "att-123",
+        examId: "exam-1",
+        exam: {
+          id: "exam-1",
+          creatorId: "teacher-1",
+        },
+        library: { userId: "teacher-1" },
+      };
+
+      vi.spyOn(prisma.attempt, "findUnique").mockResolvedValueOnce(
+        mockAttempt as never,
+      );
+
+      vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
+        id: "stranger-1",
+        role: "STUDENT",
+      } as never);
+
+      await expect(
+        reviewExamAttempt("att-123", "stranger-1", {
+          reviewStatus: "INVALID",
+        }),
+      ).rejects.toThrow(ForbiddenError);
     });
   });
 

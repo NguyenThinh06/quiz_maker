@@ -38,6 +38,8 @@ export async function POST(
       parsed.data.startedAt ? new Date(parsed.data.startedAt) : undefined,
       parsed.data.guestName,
       parsed.data.accessCode,
+      parsed.data.tabSwitchCount,
+      parsed.data.tabSwitchLogs,
     );
 
     return NextResponse.json(
