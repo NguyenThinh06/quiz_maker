@@ -41,10 +41,10 @@ export function parseTrueFalseMap(raw: string): Record<string, boolean> {
 
   const res: Record<string, boolean> = {};
 
-  // 2. Key-value string like "a:true,b:false" or "a:T,b:F" or "A:Đ; B:S"
+  // 2. Key-value string like "a:true,b:false" or "a:true|b:false" or "a:T,b:F" or "A:Đ; B:S"
   if (str.includes(":") || str.includes("=")) {
     const parts = str
-      .split(/[,;\n]+/)
+      .split(/[,;\n|]+/)
       .map((p) => p.trim())
       .filter(Boolean);
     for (const part of parts) {
@@ -62,9 +62,9 @@ export function parseTrueFalseMap(raw: string): Record<string, boolean> {
     return res;
   }
 
-  // 3. Comma/space separated sequence like "Đ,S,Đ,Đ" or "T,F,T,T"
+  // 3. Comma/pipe/space separated sequence like "Đ,S,Đ,Đ" or "T,F,T,T"
   const tokens = str
-    .split(/[,;\s]+/)
+    .split(/[,;\s|]+/)
     .map((s) => s.trim())
     .filter(Boolean);
   if (tokens.length >= 2) {

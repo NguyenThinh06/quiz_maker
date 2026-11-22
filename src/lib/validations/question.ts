@@ -7,16 +7,30 @@ export const questionOptionSchema = z.object({
   text: z.string().trim().min(1, "Nội dung lựa chọn không được trống"),
 });
 
+export const imageUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .or(z.literal(""))
+  .refine(
+    (val) => {
+      if (!val || val.trim() === "") return true;
+      if (val.startsWith("data:image/") || val.startsWith("/")) return true;
+      try {
+        new URL(val);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: "Đường dẫn ảnh không hợp lệ" },
+  );
+
 export const createQuestionSchema = z
   .object({
     text: z.string().trim().min(1, "Nội dung câu hỏi không được để trống"),
-    imageUrl: z
-      .string()
-      .trim()
-      .url("Đường dẫn ảnh không hợp lệ")
-      .optional()
-      .nullable()
-      .or(z.literal("")),
+    imageUrl: imageUrlSchema,
     type: z.enum(QuestionType).default(QuestionType.MULTIPLE_CHOICE),
     options: z.array(questionOptionSchema).max(26).default([]),
     correctAnswer: z
@@ -134,13 +148,7 @@ export const updateQuestionSchema = z
       .trim()
       .min(1, "Nội dung câu hỏi không được để trống")
       .optional(),
-    imageUrl: z
-      .string()
-      .trim()
-      .url("Đường dẫn ảnh không hợp lệ")
-      .optional()
-      .nullable()
-      .or(z.literal("")),
+    imageUrl: imageUrlSchema,
     type: z.enum(QuestionType).optional(),
     options: z.array(questionOptionSchema).max(26).optional(),
     correctAnswer: z
@@ -153,21 +161,116 @@ export const updateQuestionSchema = z
     orderIndex: z.number().int().nonnegative().optional(),
   })
   .superRefine((data, ctx) => {
-    if (
-      data.type !== QuestionType.SHORT_ANSWER &&
-      data.options &&
-      data.correctAnswer
-    ) {
-      const match = data.options.some(
-        (opt) =>
-          opt.id.toLowerCase() === data.correctAnswer!.trim().toLowerCase(),
-      );
-      if (!match) {
+    // 1. SHORT_ANSWER
+    if (data.type === QuestionType.SHORT_ANSWER) {
+      if (data.correctAnswer !== undefined && !data.correctAnswer.trim()) {
         ctx.addIssue({
           code: "custom",
           path: ["correctAnswer"],
-          message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn.",
+          message: "Vui lòng nhập đáp án đúng cho câu hỏi điền đáp án.",
         });
+      }
+      return;
+    }
+
+    // 2. MULTIPLE_CHOICE
+    if (
+      data.type === QuestionType.MULTIPLE_CHOICE ||
+      (!data.type &&
+        data.options &&
+        data.options.length >= 2 &&
+        !data.correctAnswer?.includes(":") &&
+        data.correctAnswer !== "true" &&
+        data.correctAnswer !== "false")
+    ) {
+      if (data.options !== undefined && data.options.length < 2) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "Câu hỏi trắc nghiệm cần có ít nhất 2 lựa chọn đáp án.",
+        });
+      }
+      if (data.options && data.correctAnswer) {
+        const match = data.options.some(
+          (opt) =>
+            opt.id.toLowerCase() === data.correctAnswer!.trim().toLowerCase(),
+        );
+        if (!match) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message: "Đáp án đúng phải trùng khớp với một trong các lựa chọn.",
+          });
+        }
+      }
+      if (data.options) {
+        const ids = data.options.map((option) => option.id);
+        if (new Set(ids.map((id) => id.toLowerCase())).size !== ids.length) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["options"],
+            message: "Mã lựa chọn bị trùng.",
+          });
+        }
+      }
+      return;
+    }
+
+    // 3. TRUE_FALSE
+    if (data.type === QuestionType.TRUE_FALSE) {
+      if (data.options) {
+        const ids = data.options.map((opt) => opt.id.toLowerCase());
+        if (new Set(ids).size !== ids.length) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["options"],
+            message: "Mã lựa chọn bị trùng.",
+          });
+        }
+
+        const isLegacyTF =
+          ids.length === 2 && ids.includes("true") && ids.includes("false");
+        const isMultiSubitems = ids.length >= 2 && ids.length <= 4;
+
+        if (!isLegacyTF && !isMultiSubitems) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["options"],
+            message:
+              "Câu đúng/sai cần có 2 lựa chọn (Đúng/Sai) hoặc từ 2-4 mệnh đề (a, b, c, d).",
+          });
+          return;
+        }
+
+        if (data.correctAnswer) {
+          if (isLegacyTF) {
+            const lowerAns = data.correctAnswer.toLowerCase();
+            if (
+              lowerAns !== "true" &&
+              lowerAns !== "false" &&
+              lowerAns !== "đúng" &&
+              lowerAns !== "sai"
+            ) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["correctAnswer"],
+                message:
+                  "Đáp án đúng cho câu Đúng/Sai 2 lựa chọn phải là true hoặc false.",
+              });
+            }
+          } else {
+            const tfMap = parseTrueFalseMap(data.correctAnswer);
+            const hasAllSubitems = ids.every((id) => tfMap[id] !== undefined);
+            if (!hasAllSubitems) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["correctAnswer"],
+                message:
+                  "Đáp án đúng cho câu Đúng/Sai nhiều ý phải xác định Đúng hoặc Sai cho từng ý (a, b, c, d).",
+              });
+            }
+          }
+        }
       }
     }
   });
