@@ -63,6 +63,7 @@ export default async function EditExamPage({ params }: EditExamPageProps) {
             id: q.id,
             libraryId: q.libraryId,
             text: q.text,
+            imageUrl: q.imageUrl,
             type: q.type,
             options: q.options,
             correctAnswer: q.correctAnswer,
