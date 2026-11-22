@@ -13,6 +13,7 @@ import {
   FileQuestion,
   Loader2,
   Search,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -106,7 +107,9 @@ export function ExamQuestionsPageClient({
   const [qType, setQType] = React.useState<QuestionType>(
     QuestionType.MULTIPLE_CHOICE,
   );
-  const [qPoints, setQPoints] = React.useState<number>(1.0);
+  const [qPointsInput, setQPointsInput] = React.useState<string>("1.0");
+  const [isDistributingExamPoints, setIsDistributingExamPoints] =
+    React.useState<boolean>(false);
   const [qShortAnswer, setQShortAnswer] = React.useState("");
   const [qOptions, setQOptions] = React.useState<QuestionOption[]>([
     { id: "A", text: "" },
@@ -161,7 +164,7 @@ export function ExamQuestionsPageClient({
     setQText(q.text);
     setQImageUrl(q.imageUrl || null);
     setQType(q.type);
-    setQPoints(q.points ?? 1.0);
+    setQPointsInput(String(q.points ?? 1.0));
     setQExplanation(q.explanation || "");
     setQuestionError("");
 
@@ -271,6 +274,12 @@ export function ExamQuestionsPageClient({
     setIsSavingQuestion(true);
     setQuestionError("");
 
+    const parsedPoints = parseFloat(qPointsInput);
+    const finalPoints =
+      !isNaN(parsedPoints) && parsedPoints >= 0.05
+        ? Math.min(10.0, Math.round(parsedPoints * 100) / 100)
+        : 1.0;
+
     try {
       const res = await fetch(`/api/questions/${editingQuestion.id}`, {
         method: "PATCH",
@@ -282,7 +291,7 @@ export function ExamQuestionsPageClient({
           options: payloadOptions,
           correctAnswer: payloadCorrectAnswer,
           explanation: qExplanation.trim() || null,
-          points: qPoints,
+          points: finalPoints,
         }),
       });
 
@@ -355,6 +364,62 @@ export function ExamQuestionsPageClient({
     }
   };
 
+  const totalSelectedPoints = React.useMemo(() => {
+    const selectedSet = new Set(selectedQuestionIds);
+    const sum = exam.library.questions
+      .filter((q) => selectedSet.has(q.id))
+      .reduce((acc, q) => acc + (q.points ?? 1.0), 0);
+    return Math.round(sum * 100) / 100;
+  }, [exam.library.questions, selectedQuestionIds]);
+
+  const handleDistributeEvenlyInExam = async () => {
+    if (selectedQuestionIds.length === 0) return;
+    const pointsPerQ =
+      Math.round((10 / selectedQuestionIds.length) * 100) / 100;
+    const safePoints = Math.max(0.05, Math.min(10.0, pointsPerQ));
+
+    if (
+      !confirm(
+        `Bạn có chắc chắn muốn chia đều 10 điểm cho ${selectedQuestionIds.length} câu hỏi đã chọn? Mỗi câu sẽ nhận ${safePoints} điểm.`,
+      )
+    ) {
+      return;
+    }
+
+    setIsDistributingExamPoints(true);
+    try {
+      await Promise.all(
+        selectedQuestionIds.map((id) =>
+          fetch(`/api/questions/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ points: safePoints }),
+          }),
+        ),
+      );
+
+      setExam((prev) => ({
+        ...prev,
+        library: {
+          ...prev.library,
+          questions: prev.library.questions.map((q) =>
+            selectedQuestionIds.includes(q.id)
+              ? { ...q, points: safePoints }
+              : q,
+          ),
+        },
+      }));
+
+      toast.success(
+        `Đã chia đều 10 điểm cho ${selectedQuestionIds.length} câu hỏi đã chọn (Mỗi câu = ${safePoints} điểm)!`,
+      );
+    } catch {
+      toast.error("Không thể chia đều điểm số.");
+    } finally {
+      setIsDistributingExamPoints(false);
+    }
+  };
+
   return (
     <div className="mx-auto min-h-screen max-w-6xl px-4 sm:px-8 py-8 space-y-6">
       {/* Top Header Bar */}
@@ -381,16 +446,47 @@ export function ExamQuestionsPageClient({
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground pt-1">
             {exam.title}
           </h1>
-          <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
-            Thư viện gốc: <strong>{exam.library.name}</strong> • Đang chọn:{" "}
-            <strong className="text-primary font-black">
-              {selectedQuestionIds.length}
-            </strong>{" "}
-            / {exam.library.questions.length} câu hỏi
-          </p>
+          <div className="flex items-center gap-2 flex-wrap pt-0.5">
+            <span className="text-xs sm:text-sm font-semibold text-muted-foreground">
+              Thư viện gốc: <strong>{exam.library.name}</strong> • Đang chọn:{" "}
+              <strong className="text-primary font-black">
+                {selectedQuestionIds.length}
+              </strong>{" "}
+              / {exam.library.questions.length} câu hỏi
+            </span>
+            <span className="rounded-md border-2 border-foreground bg-primary/20 px-2 py-0.5 text-xs font-black text-foreground">
+              Tổng: {totalSelectedPoints} đ
+            </span>
+            {totalSelectedPoints === 10 ? (
+              <span className="text-success font-black text-xs">
+                ✓ Chuẩn thang 10
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-[11px] font-medium">
+                (Tự động quy về Thang 10 khi thi)
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          {selectedQuestionIds.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDistributingExamPoints}
+              onClick={handleDistributeEvenlyInExam}
+              className="border-2 border-foreground font-black text-xs shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-primary/20 cursor-pointer"
+              title={`Chia đều 10 điểm cho ${selectedQuestionIds.length} câu hỏi đã chọn`}
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-primary" />
+              {isDistributingExamPoints
+                ? "Đang chia..."
+                : `⚡ Chia đều 10đ (${(10 / selectedQuestionIds.length).toFixed(2)}đ/câu)`}
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="outline"
@@ -723,20 +819,53 @@ export function ExamQuestionsPageClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-black uppercase">
-                  Điểm số câu này
-                </Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  max="10"
-                  value={qPoints}
-                  onChange={(e) =>
-                    setQPoints(parseFloat(e.target.value) || 1.0)
-                  }
-                  className="h-9 border-2 border-foreground font-black text-xs"
-                />
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-black uppercase">
+                    Điểm số câu này *
+                  </Label>
+                  <span className="text-[10px] text-muted-foreground font-bold">
+                    (0.05 - 10.0đ)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    step="0.05"
+                    min="0.05"
+                    max="10"
+                    value={qPointsInput}
+                    onChange={(e) => setQPointsInput(e.target.value)}
+                    onBlur={() => {
+                      const val = parseFloat(qPointsInput);
+                      if (isNaN(val) || val < 0.05) {
+                        setQPointsInput("1.0");
+                      } else if (val > 10.0) {
+                        setQPointsInput("10.0");
+                      }
+                    }}
+                    className="h-9 border-2 border-foreground font-black text-xs text-center"
+                    placeholder="0.25 - 10"
+                  />
+                  <span className="text-xs font-bold text-foreground">
+                    điểm
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {[0.25, 0.5, 1.0, 2.0, 2.5].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setQPointsInput(String(preset))}
+                      className={`px-2 py-0.5 rounded border text-[11px] font-bold cursor-pointer transition ${
+                        parseFloat(qPointsInput) === preset
+                          ? "bg-primary text-black font-black border-foreground"
+                          : "bg-muted text-foreground border-foreground/30 hover:bg-muted/80"
+                      }`}
+                    >
+                      {preset}đ
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

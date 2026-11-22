@@ -93,7 +93,8 @@ export function EditExamDialog({
   const [allowRetake, setAllowRetake] = React.useState<boolean>(true);
   const [enableTabMonitoring, setEnableTabMonitoring] =
     React.useState<boolean>(false);
-  const [maxTabSwitches, setMaxTabSwitches] = React.useState<number>(0);
+  const [maxTabSwitchesInput, setMaxTabSwitchesInput] =
+    React.useState<string>("0");
   const [isActive, setIsActive] = React.useState<boolean>(true);
   const [questionIds, setQuestionIds] = React.useState<string[]>([]);
 
@@ -141,7 +142,8 @@ export function EditExamDialog({
         setShowRanking(exam.showRanking ?? true);
         setAllowRetake(exam.allowRetake ?? true);
         setEnableTabMonitoring(exam.enableTabMonitoring ?? false);
-        setMaxTabSwitches(exam.maxTabSwitches ?? 0);
+        const mts = exam.maxTabSwitches ?? 0;
+        setMaxTabSwitchesInput(String(mts));
         setIsActive(exam.isActive ?? true);
 
         const currentQIds = Array.isArray(exam.questionIds)
@@ -181,6 +183,12 @@ export function EditExamDialog({
         ? parseInt(customMaxAttempts, 10) || 0
         : maxAttemptsPreset;
 
+    const parsedMaxTabSwitches = parseInt(maxTabSwitchesInput, 10);
+    const finalMaxTabSwitches =
+      isNaN(parsedMaxTabSwitches) || parsedMaxTabSwitches < 0
+        ? 0
+        : parsedMaxTabSwitches;
+
     setIsSaving(true);
     setErrorMsg("");
 
@@ -200,8 +208,7 @@ export function EditExamDialog({
           showRanking,
           allowRetake,
           enableTabMonitoring,
-          maxTabSwitches:
-            Number(maxTabSwitches) >= 0 ? Number(maxTabSwitches) : 0,
+          maxTabSwitches: finalMaxTabSwitches,
           isActive,
           questionIds,
         }),
@@ -625,10 +632,18 @@ export function EditExamDialog({
                         type="number"
                         min={0}
                         max={50}
-                        value={maxTabSwitches}
-                        onChange={(e) =>
-                          setMaxTabSwitches(parseInt(e.target.value, 10) || 0)
-                        }
+                        value={maxTabSwitchesInput}
+                        onChange={(e) => setMaxTabSwitchesInput(e.target.value)}
+                        onBlur={() => {
+                          const parsed = parseInt(maxTabSwitchesInput, 10);
+                          if (isNaN(parsed) || parsed < 0) {
+                            setMaxTabSwitchesInput("0");
+                          } else if (parsed > 50) {
+                            setMaxTabSwitchesInput("50");
+                          } else {
+                            setMaxTabSwitchesInput(String(parsed));
+                          }
+                        }}
                         className="w-20 h-7 border-2 border-foreground font-black text-center text-xs bg-background"
                       />
                       <span className="text-[11px] font-bold text-muted-foreground">

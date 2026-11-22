@@ -238,5 +238,67 @@ describe("Question Validation Schemas", () => {
         }).success,
       ).toBe(false);
     });
+
+    it("validates question points strictly within range 0.05 to 10.0", () => {
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Câu hỏi 1",
+          type: QuestionType.MULTIPLE_CHOICE,
+          options: [
+            { id: "A", text: "1" },
+            { id: "B", text: "2" },
+          ],
+          correctAnswer: "A",
+          points: 0.04,
+        }).success,
+      ).toBe(false);
+
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Câu hỏi 1",
+          type: QuestionType.MULTIPLE_CHOICE,
+          options: [
+            { id: "A", text: "1" },
+            { id: "B", text: "2" },
+          ],
+          correctAnswer: "A",
+          points: 10.5,
+        }).success,
+      ).toBe(false);
+
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Câu hỏi 1",
+          type: QuestionType.MULTIPLE_CHOICE,
+          options: [
+            { id: "A", text: "1" },
+            { id: "B", text: "2" },
+          ],
+          correctAnswer: "A",
+          points: 0.25,
+        }).success,
+      ).toBe(true);
+
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Câu hỏi 1",
+          type: QuestionType.MULTIPLE_CHOICE,
+          options: [
+            { id: "A", text: "1" },
+            { id: "B", text: "2" },
+          ],
+          correctAnswer: "A",
+          points: 10.0,
+        }).success,
+      ).toBe(true);
+
+      expect(updateQuestionSchema.safeParse({ points: 0 }).success).toBe(false);
+      expect(updateQuestionSchema.safeParse({ points: 15 }).success).toBe(
+        false,
+      );
+      expect(updateQuestionSchema.safeParse({ points: 2.5 }).success).toBe(
+        true,
+      );
+    });
   });
 });
