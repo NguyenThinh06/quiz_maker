@@ -788,7 +788,7 @@ export function QuestionManagerClient({
                         </div>
                       </div>
 
-                      <CardTitle className="mt-3 text-lg font-bold">
+                      <CardTitle className="mt-3 text-base sm:text-lg font-bold normal-case leading-snug">
                         <MathText content={q.text} />
                       </CardTitle>
                       {q.imageUrl && (
