@@ -15,6 +15,7 @@ import {
   Loader2,
   RotateCcw,
   ArrowRight,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,8 @@ interface ExamEditingData {
   accessCode: string | null;
   showRanking: boolean;
   allowRetake?: boolean;
+  enableTabMonitoring?: boolean;
+  maxTabSwitches?: number | null;
   isActive: boolean;
   questionIds: string[];
   questionCount: number;
@@ -88,6 +91,9 @@ export function EditExamDialog({
   const [accessCode, setAccessCode] = React.useState<string>("");
   const [showRanking, setShowRanking] = React.useState<boolean>(true);
   const [allowRetake, setAllowRetake] = React.useState<boolean>(true);
+  const [enableTabMonitoring, setEnableTabMonitoring] =
+    React.useState<boolean>(false);
+  const [maxTabSwitches, setMaxTabSwitches] = React.useState<number>(0);
   const [isActive, setIsActive] = React.useState<boolean>(true);
   const [questionIds, setQuestionIds] = React.useState<string[]>([]);
 
@@ -134,6 +140,8 @@ export function EditExamDialog({
         setAccessCode(exam.accessCode || "");
         setShowRanking(exam.showRanking ?? true);
         setAllowRetake(exam.allowRetake ?? true);
+        setEnableTabMonitoring(exam.enableTabMonitoring ?? false);
+        setMaxTabSwitches(exam.maxTabSwitches ?? 0);
         setIsActive(exam.isActive ?? true);
 
         const currentQIds = Array.isArray(exam.questionIds)
@@ -191,6 +199,9 @@ export function EditExamDialog({
           accessCode: accessCode.trim() || null,
           showRanking,
           allowRetake,
+          enableTabMonitoring,
+          maxTabSwitches:
+            Number(maxTabSwitches) >= 0 ? Number(maxTabSwitches) : 0,
           isActive,
           questionIds,
         }),
@@ -563,6 +574,69 @@ export function EditExamDialog({
                     Xáo trộn thứ tự các lựa chọn (A, B, C, D)
                   </span>
                 </label>
+              </div>
+            </div>
+
+            {/* Giám sát chuyển tab & Chống gian lận (Anti-Cheat Proctoring) */}
+            <div className="space-y-2.5 border-t border-foreground/15 pt-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-black uppercase flex items-center gap-1.5">
+                  <ShieldAlert className="h-4 w-4 text-destructive" />
+                  Giám sát chuyển tab &amp; Chống gian lận
+                </Label>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/20 text-foreground border border-foreground/30">
+                  Proctoring
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <label className="flex items-start gap-2.5 p-2.5 rounded border-2 border-foreground/40 bg-muted/20 cursor-pointer hover:bg-muted/40 transition">
+                  <input
+                    type="checkbox"
+                    checked={enableTabMonitoring}
+                    onChange={(e) => setEnableTabMonitoring(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-2 border-foreground accent-primary"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-bold block text-foreground">
+                      Bật giám sát chuyển tab / rời màn hình thi
+                    </span>
+                    <span className="text-[11px] text-muted-foreground block font-medium">
+                      Hệ thống tự động ghi lại số lần và thời gian thí sinh rời
+                      tab. Giáo viên có thể xem timeline vi phạm để quyết định
+                      hợp lệ, trừ điểm hoặc hủy bài.
+                    </span>
+                  </div>
+                </label>
+
+                {enableTabMonitoring && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded border border-foreground/30 bg-primary/10 ml-6">
+                    <div className="space-y-0.5">
+                      <span className="text-xs font-bold text-foreground">
+                        Cảnh báo giới hạn số lần chuyển tab
+                      </span>
+                      <p className="text-[11px] text-muted-foreground font-medium">
+                        (Mặc định 0 = Không giới hạn, chỉ ghi nhận nhật ký vi
+                        phạm cho giáo viên duyệt)
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={maxTabSwitches}
+                        onChange={(e) =>
+                          setMaxTabSwitches(parseInt(e.target.value, 10) || 0)
+                        }
+                        className="w-20 h-7 border-2 border-foreground font-black text-center text-xs bg-background"
+                      />
+                      <span className="text-[11px] font-bold text-muted-foreground">
+                        lần
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

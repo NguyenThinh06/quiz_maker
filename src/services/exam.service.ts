@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
+import { Prisma } from "@prisma/client";
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 import {
   CreateExamInput,
   CreateExamPayload,
   UpdateExamInput,
+  ReviewAttemptInput,
 } from "@/lib/validations/exam";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { gradeQuestion } from "@/lib/quiz/scoring";
@@ -34,6 +36,8 @@ export interface ExamDetailSafe {
   hasAccessCode?: boolean;
   showRanking?: boolean;
   allowRetake?: boolean;
+  enableTabMonitoring?: boolean;
+  maxTabSwitches?: number | null;
   isActive?: boolean;
   library: {
     id: string;
@@ -56,10 +60,15 @@ export interface ExamRankingEntry {
   participantName: string;
   isGuest: boolean;
   score: number;
+  originalScore?: number | null;
+  penaltyPoints?: number;
   correctCount: number;
   totalQuestions: number;
   durationSeconds: number;
   completedAt: Date | null;
+  tabSwitchCount?: number;
+  reviewStatus?: string;
+  reviewNote?: string | null;
 }
 
 export interface ExamRankingResult {
@@ -75,13 +84,18 @@ export interface ExamRankingResult {
     libraryName: string;
     creatorName: string;
     creatorId: string;
+    enableTabMonitoring?: boolean;
+    maxTabSwitches?: number | null;
   };
   stats: {
     totalAttempts: number;
     highestScore: number;
     averageScore: number;
+    suspiciousCount?: number;
+    invalidCount?: number;
   };
   rankings: ExamRankingEntry[];
+  unrankedAttempts?: ExamRankingEntry[];
 }
 
 /**
@@ -166,6 +180,8 @@ export async function createExam(
       accessCode: input.accessCode?.trim() || null,
       showRanking: input.showRanking ?? true,
       allowRetake: input.allowRetake ?? true,
+      enableTabMonitoring: input.enableTabMonitoring ?? false,
+      maxTabSwitches: input.maxTabSwitches ?? 0,
       shareCode,
       isActive: true,
     },
@@ -244,6 +260,8 @@ export async function getExamForTaking(
     hasAccessCode: Boolean(exam.accessCode),
     showRanking: exam.showRanking,
     allowRetake: exam.allowRetake,
+    enableTabMonitoring: exam.enableTabMonitoring,
+    maxTabSwitches: exam.maxTabSwitches,
     isActive: exam.isActive,
     library: exam.library,
     creator: exam.creator,
@@ -343,6 +361,8 @@ export async function updateExam(
           : undefined,
       showRanking: input.showRanking,
       allowRetake: input.allowRetake,
+      enableTabMonitoring: input.enableTabMonitoring,
+      maxTabSwitches: input.maxTabSwitches,
       isActive: input.isActive,
       questionIds: finalQuestionIds ?? undefined,
       questionCount,
@@ -442,6 +462,12 @@ export async function submitExamAttempt(
   startedAt?: Date,
   guestName?: string,
   accessCode?: string,
+  tabSwitchCount?: number,
+  tabSwitchLogs?: Array<{
+    at: string;
+    durationSeconds: number;
+    reason?: string;
+  }>,
 ) {
   const exam = await prisma.exam.findUnique({
     where: { shareCode },
@@ -580,6 +606,10 @@ export async function submitExamAttempt(
 
   const attempt = await prisma.$transaction(
     async (tx) => {
+      const switchCount = tabSwitchCount ?? 0;
+      const initialReviewStatus =
+        exam.enableTabMonitoring && switchCount > 0 ? "SUSPICIOUS" : "VALID";
+
       const createdAttempt = await tx.attempt.create({
         data: {
           userId: userId || null,
@@ -587,10 +617,16 @@ export async function submitExamAttempt(
           libraryId: exam.libraryId,
           examId: exam.id,
           score,
+          originalScore: score,
           totalQuestions,
           correctCount,
           startedAt: startedAt || new Date(),
           completedAt,
+          tabSwitchCount: switchCount,
+          tabSwitchLogs: tabSwitchLogs
+            ? (tabSwitchLogs as unknown as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
+          reviewStatus: initialReviewStatus,
         },
       });
 
@@ -669,12 +705,32 @@ export async function getExamRanking(
   }
 
   const attempts = exam.attempts;
-  const totalAttempts = attempts.length;
+
+  // Separate valid/penalized attempts from disqualified/invalid attempts
+  // (INVALID attempts are excluded from public leaderboard per exam rules)
+  const rankedAttempts = attempts.filter(
+    (att) => att.reviewStatus !== "INVALID",
+  );
+  const invalidAttempts = attempts.filter(
+    (att) => att.reviewStatus === "INVALID",
+  );
 
   let totalScoreSum = 0;
   let highestScore = 0;
+  let suspiciousCount = 0;
 
-  const rawRankings = attempts.map((att) => {
+  attempts.forEach((att) => {
+    if (
+      att.reviewStatus === "SUSPICIOUS" ||
+      (att.tabSwitchCount > 0 &&
+        att.reviewStatus !== "INVALID" &&
+        att.reviewStatus !== "PENALIZED")
+    ) {
+      suspiciousCount++;
+    }
+  });
+
+  const rawRankings = rankedAttempts.map((att) => {
     totalScoreSum += att.score;
     if (att.score > highestScore) highestScore = att.score;
 
@@ -696,10 +752,15 @@ export async function getExamRanking(
       participantName,
       isGuest: !att.userId,
       score: att.score,
+      originalScore: att.originalScore,
+      penaltyPoints: att.penaltyPoints,
       correctCount: att.correctCount,
       totalQuestions: att.totalQuestions,
       durationSeconds,
       completedAt: att.completedAt,
+      tabSwitchCount: att.tabSwitchCount,
+      reviewStatus: att.reviewStatus,
+      reviewNote: att.reviewNote,
     };
   });
 
@@ -718,6 +779,37 @@ export async function getExamRanking(
     ...entry,
   }));
 
+  const unrankedAttempts: ExamRankingEntry[] = invalidAttempts.map((att) => {
+    const durationSeconds = att.completedAt
+      ? Math.max(
+          0,
+          Math.round(
+            (att.completedAt.getTime() - att.startedAt.getTime()) / 1000,
+          ),
+        )
+      : 0;
+    const participantName =
+      att.user?.username || att.user?.name || att.guestName || "Thí sinh tự do";
+    return {
+      rank: 0,
+      attemptId: att.id,
+      userId: att.userId,
+      participantName,
+      isGuest: !att.userId,
+      score: att.score,
+      originalScore: att.originalScore,
+      penaltyPoints: att.penaltyPoints,
+      correctCount: att.correctCount,
+      totalQuestions: att.totalQuestions,
+      durationSeconds,
+      completedAt: att.completedAt,
+      tabSwitchCount: att.tabSwitchCount,
+      reviewStatus: att.reviewStatus,
+      reviewNote: att.reviewNote,
+    };
+  });
+
+  const totalAttempts = rankedAttempts.length;
   const averageScore =
     totalAttempts > 0
       ? Math.round((totalScoreSum / totalAttempts) * 10) / 10
@@ -736,12 +828,89 @@ export async function getExamRanking(
       libraryName: exam.library.name,
       creatorName: exam.creator.username || exam.creator.name || "Giáo viên",
       creatorId: exam.creatorId,
+      enableTabMonitoring: exam.enableTabMonitoring,
+      maxTabSwitches: exam.maxTabSwitches,
     },
     stats: {
       totalAttempts,
       highestScore,
       averageScore,
+      suspiciousCount,
+      invalidCount: invalidAttempts.length,
     },
     rankings,
+    unrankedAttempts,
   };
+}
+
+/**
+ * Reviews an attempt by teacher/creator: mark valid, penalize points, or mark invalid.
+ */
+export async function reviewExamAttempt(
+  attemptId: string,
+  teacherUserId: string,
+  input: ReviewAttemptInput,
+) {
+  const attempt = await prisma.attempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      exam: true,
+      library: true,
+    },
+  });
+
+  if (!attempt) {
+    throw new NotFoundError("Không tìm thấy bài làm.");
+  }
+
+  const isCreator =
+    attempt.exam?.creatorId === teacherUserId ||
+    attempt.library?.userId === teacherUserId;
+
+  if (!isCreator) {
+    const user = await prisma.user.findUnique({
+      where: { id: teacherUserId },
+      select: { role: true },
+    });
+    if (user?.role !== "ADMIN") {
+      throw new ForbiddenError("Bạn không có quyền xét duyệt bài làm này.");
+    }
+  }
+
+  const originalScore = attempt.originalScore ?? attempt.score;
+  let finalScore = originalScore;
+  let penaltyPoints = 0;
+
+  if (input.reviewStatus === "INVALID") {
+    finalScore = 0;
+    penaltyPoints = 0;
+  } else if (input.reviewStatus === "PENALIZED") {
+    penaltyPoints = Math.max(0, input.penaltyPoints || 0);
+    finalScore = Math.max(
+      0,
+      Math.round((originalScore - penaltyPoints) * 10) / 10,
+    );
+  } else {
+    // VALID
+    finalScore = originalScore;
+    penaltyPoints = 0;
+  }
+
+  const updated = await prisma.attempt.update({
+    where: { id: attemptId },
+    data: {
+      score: finalScore,
+      originalScore,
+      penaltyPoints,
+      reviewStatus: input.reviewStatus,
+      reviewNote:
+        input.reviewNote !== undefined
+          ? input.reviewNote?.trim() || null
+          : undefined,
+      reviewedAt: new Date(),
+      reviewedBy: teacherUserId,
+    },
+  });
+
+  return updated;
 }

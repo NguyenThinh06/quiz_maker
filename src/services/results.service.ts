@@ -28,6 +28,17 @@ export interface AttemptDetailResult {
   allowRetake?: boolean;
   isExamCreator?: boolean;
   score: number;
+  originalScore?: number | null;
+  penaltyPoints?: number;
+  reviewStatus?: string;
+  reviewNote?: string | null;
+  reviewedAt?: Date | null;
+  tabSwitchCount?: number;
+  tabSwitchLogs?: Array<{
+    at: string;
+    durationSeconds: number;
+    reason?: string;
+  }>;
   totalQuestions: number;
   correctCount: number;
   incorrectCount: number;
@@ -150,6 +161,19 @@ export async function getAttemptDetails(
       : true,
     isExamCreator,
     score: attempt.score,
+    originalScore: attempt.originalScore,
+    penaltyPoints: attempt.penaltyPoints,
+    reviewStatus: attempt.reviewStatus,
+    reviewNote: attempt.reviewNote,
+    reviewedAt: attempt.reviewedAt,
+    tabSwitchCount: attempt.tabSwitchCount,
+    tabSwitchLogs: Array.isArray(attempt.tabSwitchLogs)
+      ? (attempt.tabSwitchLogs as unknown as Array<{
+          at: string;
+          durationSeconds: number;
+          reason?: string;
+        }>)
+      : [],
     totalQuestions: attempt.totalQuestions,
     correctCount: attempt.correctCount,
     incorrectCount: attempt.totalQuestions - attempt.correctCount,

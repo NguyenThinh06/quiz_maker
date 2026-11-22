@@ -16,6 +16,8 @@ import {
   Eye,
   ExternalLink,
   Loader2,
+  ShieldAlert,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -43,8 +45,15 @@ export function ExamRankingClient({
   currentUserId,
   isCreator = false,
 }: ExamRankingClientProps) {
-  const { exam, stats, rankings } = initialData;
+  const [rankingData, setRankingData] =
+    React.useState<ExamRankingResult>(initialData);
+  const { exam, stats, rankings, unrankedAttempts = [] } = rankingData;
+  const suspiciousCount = stats.suspiciousCount ?? 0;
+  const invalidCount = stats.invalidCount ?? unrankedAttempts.length;
   const [isCopied, setIsCopied] = React.useState<boolean>(false);
+  const [rankingTab, setRankingTab] = React.useState<
+    "all" | "suspicious" | "invalid"
+  >("all");
 
   // Student Attempt Detail Modal state
   const [selectedAttemptId, setSelectedAttemptId] = React.useState<
@@ -61,6 +70,28 @@ export function ExamRankingClient({
   const [modalFilter, setModalFilter] = React.useState<
     "all" | "wrong" | "correct"
   >("all");
+
+  // Teacher Review Decision Suite state
+  const [reviewStatusInput, setReviewStatusInput] = React.useState<
+    "VALID" | "PENALIZED" | "INVALID"
+  >("VALID");
+  const [penaltyPointsInput, setPenaltyPointsInput] =
+    React.useState<string>("0");
+  const [reviewNoteInput, setReviewNoteInput] = React.useState<string>("");
+  const [isSubmittingReview, setIsSubmittingReview] =
+    React.useState<boolean>(false);
+
+  const refreshRankingData = async () => {
+    try {
+      const res = await fetch(`/api/exams/share/${exam.shareCode}/ranking`);
+      if (res.ok) {
+        const data: ExamRankingResult = await res.json();
+        setRankingData(data);
+      }
+    } catch (err) {
+      console.error("Failed to refresh ranking:", err);
+    }
+  };
 
   const handleOpenAttemptModal = async (
     attemptId: string,
@@ -82,6 +113,15 @@ export function ExamRankingClient({
       }
       const data: AttemptDetailResult = await res.json();
       setAttemptData(data);
+      setReviewStatusInput(
+        (data.reviewStatus as "VALID" | "PENALIZED" | "INVALID") || "VALID",
+      );
+      setPenaltyPointsInput(
+        data.penaltyPoints !== undefined && data.penaltyPoints !== null
+          ? String(data.penaltyPoints)
+          : "0",
+      );
+      setReviewNoteInput(data.reviewNote || "");
     } catch (err: unknown) {
       setAttemptError(
         err instanceof Error
@@ -92,6 +132,71 @@ export function ExamRankingClient({
       setIsLoadingAttempt(false);
     }
   };
+
+  const handleSubmitReview = async () => {
+    if (!selectedAttemptId || !isCreator) return;
+    setIsSubmittingReview(true);
+    try {
+      const penaltyNum = parseFloat(penaltyPointsInput) || 0;
+      const res = await fetch(`/api/attempts/${selectedAttemptId}/review`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reviewStatus: reviewStatusInput,
+          penaltyPoints: reviewStatusInput === "PENALIZED" ? penaltyNum : 0,
+          reviewNote: reviewNoteInput.trim() || undefined,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Không thể lưu quyết định xét duyệt.");
+      }
+
+      const updated = await res.json();
+      toast.success("Đã cập nhật xét duyệt bài thi thành công!");
+
+      if (attemptData) {
+        setAttemptData({
+          ...attemptData,
+          reviewStatus: updated.reviewStatus,
+          penaltyPoints: updated.penaltyPoints,
+          reviewNote: updated.reviewNote,
+          score: updated.score,
+        });
+      }
+
+      await refreshRankingData();
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Lỗi khi lưu xét duyệt.",
+      );
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const displayedRankings = React.useMemo(() => {
+    if (rankingTab === "suspicious") {
+      const list = [
+        ...rankings.filter(
+          (r) =>
+            r.reviewStatus === "SUSPICIOUS" ||
+            (r.tabSwitchCount && r.tabSwitchCount > 0),
+        ),
+        ...unrankedAttempts.filter(
+          (r) =>
+            r.reviewStatus === "SUSPICIOUS" ||
+            (r.tabSwitchCount && r.tabSwitchCount > 0),
+        ),
+      ];
+      return list;
+    }
+    if (rankingTab === "invalid") {
+      return unrankedAttempts;
+    }
+    return rankings;
+  }, [rankingTab, rankings, unrankedAttempts]);
 
   const formatDuration = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -369,20 +474,72 @@ export function ExamRankingClient({
 
       {/* FULL LEADERBOARD TABLE */}
       <div className="rounded-xl border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))] overflow-hidden">
-        <div className="border-b-2 border-foreground p-4 bg-muted/40 flex items-center justify-between">
+        <div className="border-b-2 border-foreground p-4 bg-muted/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="font-black uppercase text-sm sm:text-base text-foreground flex items-center gap-2">
             <Trophy className="h-4 w-4 text-primary" />
-            Danh sách xếp hạng đầy đủ ({rankings.length})
+            {rankingTab === "all"
+              ? `Bảng xếp hạng chính thức (${rankings.length})`
+              : rankingTab === "suspicious"
+                ? `Danh sách nghi vấn rời tab (${displayedRankings.length})`
+                : `Danh sách bài thi bị hủy (${unrankedAttempts.length})`}
           </h3>
+
+          {/* Filter tabs (accessible to teacher, or if suspicious / invalid attempts exist) */}
+          {(isCreator || suspiciousCount > 0 || invalidCount > 0) && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setRankingTab("all")}
+                className={`px-2.5 py-1 rounded-lg border-2 text-xs font-black transition cursor-pointer ${
+                  rankingTab === "all"
+                    ? "bg-primary text-black border-foreground shadow-[2px_2px_0px_#000]"
+                    : "bg-muted text-foreground border-foreground/30 hover:bg-muted/80"
+                }`}
+              >
+                Xếp hạng ({rankings.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRankingTab("suspicious")}
+                className={`px-2.5 py-1 rounded-lg border-2 text-xs font-black transition cursor-pointer flex items-center gap-1 ${
+                  rankingTab === "suspicious"
+                    ? "bg-amber-400 text-black border-foreground shadow-[2px_2px_0px_#000]"
+                    : "bg-muted text-amber-700 dark:text-amber-400 border-foreground/30 hover:bg-muted/80"
+                }`}
+              >
+                <AlertTriangle className="h-3 w-3" /> Nghi vấn (
+                {suspiciousCount})
+              </button>
+
+              {isCreator && (
+                <button
+                  type="button"
+                  onClick={() => setRankingTab("invalid")}
+                  className={`px-2.5 py-1 rounded-lg border-2 text-xs font-black transition cursor-pointer flex items-center gap-1 ${
+                    rankingTab === "invalid"
+                      ? "bg-destructive text-white border-foreground shadow-[2px_2px_0px_#000]"
+                      : "bg-muted text-destructive border-foreground/30 hover:bg-muted/80"
+                  }`}
+                >
+                  ⛔ Bị hủy ({invalidCount})
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {rankings.length === 0 ? (
+        {displayedRankings.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground font-semibold text-sm">
-            Chưa có thí sinh nào làm bài kiểm tra này. Hãy là người đầu tiên!
+            {rankingTab === "all"
+              ? "Chưa có thí sinh nào làm bài kiểm tra này. Hãy là người đầu tiên!"
+              : rankingTab === "suspicious"
+                ? "Không có bài thi nào có dấu hiệu nghi vấn chuyển tab."
+                : "Không có bài thi nào bị đánh dấu không hợp lệ."}
           </div>
         ) : (
           <div className="divide-y-2 divide-foreground/15 overflow-x-auto">
-            {rankings.map((entry) => {
+            {displayedRankings.map((entry) => {
               const completedDate = entry.completedAt
                 ? new Date(entry.completedAt).toLocaleDateString("vi-VN", {
                     day: "2-digit",
@@ -396,6 +553,7 @@ export function ExamRankingClient({
               const isTop1 = entry.rank === 1;
               const isTop2 = entry.rank === 2;
               const isTop3 = entry.rank === 3;
+              const isDisqualified = entry.reviewStatus === "INVALID";
               const canViewAttempt =
                 isCreator ||
                 (!!currentUserId && currentUserId === entry.userId);
@@ -404,40 +562,72 @@ export function ExamRankingClient({
                 <div
                   key={entry.attemptId}
                   className={`flex items-center justify-between p-3.5 sm:p-4 gap-3 transition ${
-                    isTop1
-                      ? "bg-primary/10"
-                      : isTop2
-                        ? "bg-slate-100/50 dark:bg-slate-900/50"
-                        : isTop3
-                          ? "bg-amber-50/50 dark:bg-amber-950/20"
-                          : "hover:bg-muted/30"
+                    isDisqualified
+                      ? "bg-destructive/5 hover:bg-destructive/10"
+                      : isTop1
+                        ? "bg-primary/10"
+                        : isTop2
+                          ? "bg-slate-100/50 dark:bg-slate-900/50"
+                          : isTop3
+                            ? "bg-amber-50/50 dark:bg-amber-950/20"
+                            : "hover:bg-muted/30"
                   }`}
                 >
                   {/* Rank badge & Name */}
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border-2 border-foreground font-black text-xs sm:text-sm shrink-0 ${
-                        isTop1
-                          ? "bg-primary text-black shadow-[2px_2px_0px_#000]"
-                          : isTop2
-                            ? "bg-slate-300 text-black shadow-[2px_2px_0px_#000]"
-                            : isTop3
-                              ? "bg-amber-500/30 text-foreground shadow-[2px_2px_0px_#000]"
-                              : "bg-muted text-foreground"
+                        isDisqualified
+                          ? "bg-destructive/20 text-destructive border-destructive"
+                          : isTop1
+                            ? "bg-primary text-black shadow-[2px_2px_0px_#000]"
+                            : isTop2
+                              ? "bg-slate-300 text-black shadow-[2px_2px_0px_#000]"
+                              : isTop3
+                                ? "bg-amber-500/30 text-foreground shadow-[2px_2px_0px_#000]"
+                                : "bg-muted text-foreground"
                       }`}
                     >
-                      #{entry.rank}
+                      {isDisqualified ? "⛔" : `#${entry.rank}`}
                     </span>
 
-                    <div className="min-w-0">
-                      <div className="font-black text-sm sm:text-base text-foreground truncate flex items-center gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-black text-sm sm:text-base text-foreground truncate flex items-center gap-2 flex-wrap">
                         <span>{entry.participantName}</span>
                         {currentUserId && currentUserId === entry.userId && (
                           <span className="rounded bg-primary px-1.5 py-0.2 text-[10px] font-black uppercase text-black border border-foreground">
                             Bạn
                           </span>
                         )}
+
+                        {/* Proctoring Badges */}
+                        {entry.tabSwitchCount !== undefined &&
+                          entry.tabSwitchCount > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-300 border border-amber-500/40">
+                              <AlertTriangle className="h-2.5 w-2.5" />
+                              {entry.tabSwitchCount} lần đổi tab
+                            </span>
+                          )}
+
+                        {entry.reviewStatus === "INVALID" && (
+                          <span className="inline-flex items-center gap-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-black text-destructive border border-destructive/40">
+                            ⛔ Bị loại
+                          </span>
+                        )}
+
+                        {entry.reviewStatus === "PENALIZED" && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-400 border border-amber-500/40">
+                            ⚠️ Trừ {entry.penaltyPoints}đ
+                          </span>
+                        )}
+
+                        {entry.reviewStatus === "SUSPICIOUS" && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:text-amber-300 border border-amber-400/50">
+                            ⚠️ Nghi vấn
+                          </span>
+                        )}
                       </div>
+
                       <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />
@@ -454,17 +644,45 @@ export function ExamRankingClient({
 
                   {/* Score, Correct Count & Action Button */}
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="text-base sm:text-xl font-black text-foreground">
-                        {entry.score}{" "}
-                        <span className="text-xs font-semibold text-muted-foreground">
-                          đ
-                        </span>
+                    {entry.reviewStatus === "INVALID" ? (
+                      <div className="text-right">
+                        <div className="text-sm sm:text-base font-black text-destructive line-through">
+                          {entry.originalScore ?? entry.score} đ
+                        </div>
+                        <div className="text-[10px] font-black uppercase text-destructive">
+                          Bị loại khỏi BXH
+                        </div>
                       </div>
-                      <div className="text-[11px] font-bold text-muted-foreground">
-                        {entry.correctCount}/{entry.totalQuestions} đúng
+                    ) : entry.reviewStatus === "PENALIZED" ? (
+                      <div className="text-right">
+                        <div className="text-base sm:text-xl font-black text-foreground">
+                          {entry.score}{" "}
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            đ
+                          </span>
+                        </div>
+                        {entry.originalScore !== undefined &&
+                          entry.originalScore !== null && (
+                            <div className="text-[10px] font-bold text-muted-foreground line-through">
+                              Gốc: {entry.originalScore}đ (-
+                              {entry.penaltyPoints}
+                              đ)
+                            </div>
+                          )}
                       </div>
-                    </div>
+                    ) : (
+                      <div className="text-right">
+                        <div className="text-base sm:text-xl font-black text-foreground">
+                          {entry.score}{" "}
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            đ
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-bold text-muted-foreground">
+                          {entry.correctCount}/{entry.totalQuestions} đúng
+                        </div>
+                      </div>
+                    )}
 
                     {canViewAttempt && (
                       <Button
@@ -563,6 +781,241 @@ export function ExamRankingClient({
                   </span>
                 </div>
               </div>
+
+              {/* Proctoring & Tab Switch Telemetry */}
+              {(exam.enableTabMonitoring ||
+                (attemptData.tabSwitchCount !== undefined &&
+                  attemptData.tabSwitchCount > 0) ||
+                attemptData.reviewStatus !== "VALID") && (
+                <div className="rounded-xl border-2 border-foreground bg-amber-500/10 p-4 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert className="h-5 w-5 text-amber-600" />
+                      <span className="font-black uppercase text-xs sm:text-sm text-foreground">
+                        Giám sát chuyển tab & Vi phạm phòng thi
+                      </span>
+                    </div>
+                    <div>
+                      {attemptData.reviewStatus === "INVALID" ? (
+                        <Badge
+                          variant="destructive"
+                          className="font-black text-xs uppercase"
+                        >
+                          ⛔ Đã hủy bài
+                        </Badge>
+                      ) : attemptData.reviewStatus === "PENALIZED" ? (
+                        <Badge className="bg-amber-500 text-black font-black text-xs uppercase">
+                          ⚠️ Đã trừ {attemptData.penaltyPoints} điểm
+                        </Badge>
+                      ) : attemptData.reviewStatus === "SUSPICIOUS" ? (
+                        <Badge className="bg-amber-400 text-black font-black text-xs uppercase">
+                          ⚠️ Nghi vấn chuyển tab
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="border-success text-success font-black text-xs uppercase"
+                        >
+                          ✓ Hợp lệ
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="bg-card border border-foreground/20 rounded p-2">
+                      <span className="text-muted-foreground block text-[11px]">
+                        Số lần rời tab
+                      </span>
+                      <strong className="text-sm sm:text-base font-black text-foreground">
+                        {attemptData.tabSwitchCount ?? 0} lần
+                      </strong>
+                    </div>
+                    <div className="bg-card border border-foreground/20 rounded p-2">
+                      <span className="text-muted-foreground block text-[11px]">
+                        Điểm gốc
+                      </span>
+                      <strong className="text-sm sm:text-base font-black text-foreground">
+                        {attemptData.originalScore ?? attemptData.score} đ
+                      </strong>
+                    </div>
+                    <div className="bg-card border border-foreground/20 rounded p-2">
+                      <span className="text-muted-foreground block text-[11px]">
+                        Điểm bị trừ
+                      </span>
+                      <strong className="text-sm sm:text-base font-black text-destructive">
+                        -{attemptData.penaltyPoints ?? 0} đ
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Switch Logs Timeline */}
+                  {Array.isArray(attemptData.tabSwitchLogs) &&
+                    attemptData.tabSwitchLogs.length > 0 && (
+                      <div className="space-y-1.5 pt-2 border-t border-foreground/15">
+                        <span className="text-[11px] font-black uppercase text-foreground/80 block">
+                          Nhật ký các lần rời khỏi tab thi:
+                        </span>
+                        <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
+                          {attemptData.tabSwitchLogs.map((log, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between text-xs bg-card/90 border border-foreground/15 rounded px-2.5 py-1.5"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-muted-foreground">
+                                  #{idx + 1}
+                                </span>
+                                <span className="font-semibold text-foreground">
+                                  Rời tab:{" "}
+                                  {new Date(log.at).toLocaleTimeString("vi-VN")}
+                                </span>
+                              </div>
+                              <div className="font-black text-amber-600">
+                                Ra ngoài: {log.durationSeconds}s
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {attemptData.reviewNote && (
+                    <div className="rounded bg-card border border-foreground/20 p-2.5 text-xs">
+                      <strong className="font-bold text-foreground">
+                        Ghi chú của giáo viên:{" "}
+                      </strong>
+                      <span className="text-muted-foreground">
+                        {attemptData.reviewNote}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Teacher Decision Form */}
+              {isCreator && (
+                <div className="rounded-xl border-2 border-foreground bg-card p-4 space-y-3">
+                  <div className="flex items-center gap-2 border-b border-foreground/20 pb-2">
+                    <span className="text-lg">⚖️</span>
+                    <h4 className="font-black uppercase text-xs sm:text-sm text-foreground">
+                      Quyết định xử lý bài thi (Dành cho Giáo viên)
+                    </h4>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-xs font-bold text-foreground block mb-1.5">
+                        Chọn kết luận xét duyệt:
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReviewStatusInput("VALID")}
+                          className={`p-2.5 rounded-lg border-2 text-xs font-bold text-left transition cursor-pointer flex flex-col gap-0.5 ${
+                            reviewStatusInput === "VALID"
+                              ? "border-success bg-success/15 text-foreground ring-2 ring-success"
+                              : "border-foreground/20 bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                          }`}
+                        >
+                          <span className="font-black text-success flex items-center gap-1">
+                            ✓ Hợp lệ
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            Công nhận kết quả bài thi
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setReviewStatusInput("PENALIZED")}
+                          className={`p-2.5 rounded-lg border-2 text-xs font-bold text-left transition cursor-pointer flex flex-col gap-0.5 ${
+                            reviewStatusInput === "PENALIZED"
+                              ? "border-amber-500 bg-amber-500/15 text-foreground ring-2 ring-amber-500"
+                              : "border-foreground/20 bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                          }`}
+                        >
+                          <span className="font-black text-amber-600 flex items-center gap-1">
+                            ⚠️ Trừ điểm
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            Trừ điểm vi phạm, vẫn xếp hạng
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setReviewStatusInput("INVALID")}
+                          className={`p-2.5 rounded-lg border-2 text-xs font-bold text-left transition cursor-pointer flex flex-col gap-0.5 ${
+                            reviewStatusInput === "INVALID"
+                              ? "border-destructive bg-destructive/15 text-foreground ring-2 ring-destructive"
+                              : "border-foreground/20 bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                          }`}
+                        >
+                          <span className="font-black text-destructive flex items-center gap-1">
+                            ⛔ Hủy bài thi
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            0 điểm & loại khỏi BXH
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {reviewStatusInput === "PENALIZED" && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-foreground block">
+                          Số điểm muốn trừ (tối đa{" "}
+                          {attemptData.originalScore ?? attemptData.score}đ):
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max={attemptData.originalScore ?? attemptData.score}
+                          value={penaltyPointsInput}
+                          onChange={(e) =>
+                            setPenaltyPointsInput(e.target.value)
+                          }
+                          className="w-full sm:w-48 rounded-lg border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+                          placeholder="Ví dụ: 1.0"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-foreground block">
+                        Lý do / Lời nhắn cho học sinh:
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={reviewNoteInput}
+                        onChange={(e) => setReviewNoteInput(e.target.value)}
+                        placeholder="Nhập lý do trừ điểm hoặc hủy bài để thí sinh được biết..."
+                        className="w-full rounded-lg border-2 border-foreground bg-background p-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                    </div>
+
+                    <div className="pt-1 flex justify-end">
+                      <Button
+                        type="button"
+                        onClick={handleSubmitReview}
+                        disabled={isSubmittingReview}
+                        className="border-2 border-foreground bg-primary text-black font-black uppercase text-xs shadow-[2px_2px_0px_#000] hover:bg-primary/90"
+                      >
+                        {isSubmittingReview ? (
+                          <>
+                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />{" "}
+                            Đang lưu...
+                          </>
+                        ) : (
+                          "Lưu quyết định xét duyệt"
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Filter controls */}
               <div className="flex items-center justify-between border-b border-foreground/20 pb-2">
