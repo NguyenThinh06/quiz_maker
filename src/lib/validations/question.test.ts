@@ -157,8 +157,40 @@ describe("Question Validation Schemas", () => {
       expect(result.success).toBe(true);
     });
 
-    it("fails if both options and correctAnswer are provided but do not match", () => {
+    it("allows updating TRUE_FALSE questions with sub-items and image", () => {
       const result = updateQuestionSchema.safeParse({
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "a", text: "Ý 1" },
+          { id: "b", text: "Ý 2" },
+          { id: "c", text: "Ý 3" },
+          { id: "d", text: "Ý 4" },
+        ],
+        correctAnswer: "a:true,b:false,c:true,d:false",
+        imageUrl: "https://pub-abc.r2.dev/questions/diagram.webp",
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("allows updating TRUE_FALSE questions with pipe-separated answers", () => {
+      const result = updateQuestionSchema.safeParse({
+        type: QuestionType.TRUE_FALSE,
+        options: [
+          { id: "a", text: "Ý A" },
+          { id: "b", text: "Ý B" },
+        ],
+        correctAnswer: "a:true|b:false",
+        imageUrl:
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("fails if both options and correctAnswer are provided but do not match in MULTIPLE_CHOICE", () => {
+      const result = updateQuestionSchema.safeParse({
+        type: QuestionType.MULTIPLE_CHOICE,
         options: [
           { id: "A", text: "Opt 1" },
           { id: "B", text: "Opt 2" },
@@ -167,6 +199,44 @@ describe("Question Validation Schemas", () => {
       });
 
       expect(result.success).toBe(false);
+    });
+
+    it("allows updating only imageUrl with valid URL, data URL, relative path, or null", () => {
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: "https://example.com/test.png",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: "/uploads/image.png",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: "data:image/webp;base64,123",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: null,
+        }).success,
+      ).toBe(true);
+
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: "",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        updateQuestionSchema.safeParse({
+          imageUrl: "invalid url with spaces and symbols @@#$",
+        }).success,
+      ).toBe(false);
     });
   });
 });

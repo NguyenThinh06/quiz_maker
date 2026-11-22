@@ -18,6 +18,16 @@ describe("Scoring Engine & THPT Quốc Gia Barem", () => {
       });
     });
 
+    it("parses pipe-separated key-value string 'a:true|b:false|c:true|d:false'", () => {
+      const parsed = parseTrueFalseMap("a:true|b:false|c:true|d:false");
+      expect(parsed).toEqual({
+        a: true,
+        b: false,
+        c: true,
+        d: false,
+      });
+    });
+
     it("parses Vietnamese Đ/S string 'Đ,S,Đ,Đ'", () => {
       const parsed = parseTrueFalseMap("Đ, S, Đ, Đ");
       expect(parsed).toEqual({

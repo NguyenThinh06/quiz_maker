@@ -22,55 +22,120 @@ export function QuestionImageUploader({
   const [isDragging, setIsDragging] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const handleUpload = async (file: File) => {
-    if (!file || !file.type.startsWith("image/")) {
-      toast.error("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WEBP, GIF).");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Kích thước tệp vượt quá 5MB.");
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      // 1. Client-side compression to WebP (max-width 900px)
-      const compressedFile = await compressQuestionImage(file);
-
-      // 2. Upload to Cloudflare R2 via our secure API endpoint
-      const formData = new FormData();
-      formData.append("file", compressedFile);
-
-      const res = await fetch("/api/upload/image", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Không thể tải ảnh lên.");
+  const handleUpload = React.useCallback(
+    async (file: File) => {
+      if (!file || !file.type.startsWith("image/")) {
+        toast.error("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WEBP, GIF).");
+        return;
       }
 
-      const { data } = await res.json();
-      onImageChange(data.url);
-      toast.success("Tải ảnh câu hỏi thành công!");
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải ảnh.";
-      toast.error(message);
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Kích thước tệp vượt quá 5MB.");
+        return;
       }
+
+      setIsUploading(true);
+      try {
+        // 1. Client-side compression to WebP (max-width 900px)
+        const compressedFile = await compressQuestionImage(file);
+
+        // 2. Upload to Cloudflare R2 via our secure API endpoint
+        const formData = new FormData();
+        formData.append("file", compressedFile);
+
+        const res = await fetch("/api/upload/image", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(errorData.error || "Không thể tải ảnh lên.");
+        }
+
+        const { data } = await res.json();
+        onImageChange(data.url);
+        toast.success("Tải ảnh câu hỏi thành công!");
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải ảnh.";
+        toast.error(message);
+      } finally {
+        setIsUploading(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    },
+    [onImageChange],
+  );
+
+  // Global paste listener: Pressing Ctrl+V / Cmd+V with an image in clipboard pastes it
+  React.useEffect(() => {
+    if (disabled) return;
+
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      if (disabled || isUploading) return;
+
+      const clipboardData = e.clipboardData;
+      if (!clipboardData) return;
+
+      // Check for image in clipboard items (e.g. Snipping tool, copy image from web)
+      const items = Array.from(clipboardData.items || []);
+      const imageItem = items.find((item) => item.type.startsWith("image/"));
+      if (imageItem) {
+        const file = imageItem.getAsFile();
+        if (file) {
+          e.preventDefault();
+          e.stopPropagation();
+          void handleUpload(file);
+          return;
+        }
+      }
+
+      // Fallback check in clipboard files
+      const files = Array.from(clipboardData.files || []);
+      const imageFile = files.find((f) => f.type.startsWith("image/"));
+      if (imageFile) {
+        e.preventDefault();
+        e.stopPropagation();
+        void handleUpload(imageFile);
+      }
+    };
+
+    window.addEventListener("paste", handleWindowPaste);
+    return () => {
+      window.removeEventListener("paste", handleWindowPaste);
+    };
+  }, [disabled, isUploading, handleUpload]);
+
+  const handleContainerPaste = (e: React.ClipboardEvent) => {
+    if (disabled || isUploading) return;
+    const items = Array.from(e.clipboardData.items || []);
+    const imageItem = items.find((item) => item.type.startsWith("image/"));
+    if (imageItem) {
+      const file = imageItem.getAsFile();
+      if (file) {
+        e.preventDefault();
+        e.stopPropagation();
+        void handleUpload(file);
+        return;
+      }
+    }
+
+    const files = Array.from(e.clipboardData.files || []);
+    const imageFile = files.find((f) => f.type.startsWith("image/"));
+    if (imageFile) {
+      e.preventDefault();
+      e.stopPropagation();
+      void handleUpload(imageFile);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleUpload(file);
+      void handleUpload(file);
     }
   };
 
@@ -92,7 +157,7 @@ export function QuestionImageUploader({
     if (disabled || isUploading) return;
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      handleUpload(file);
+      void handleUpload(file);
     }
   };
 
@@ -117,7 +182,7 @@ export function QuestionImageUploader({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" onPaste={handleContainerPaste}>
       <input
         ref={fileInputRef}
         type="file"
@@ -129,6 +194,14 @@ export function QuestionImageUploader({
 
       {imageUrl ? (
         <div className="relative rounded-lg border-2 border-foreground bg-card p-2 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+          {isUploading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-lg bg-background/80 backdrop-blur-xs">
+              <Loader2 className="h-6 w-6 animate-spin text-primary mb-1" />
+              <span className="text-xs font-bold text-foreground">
+                Đang thay thế ảnh...
+              </span>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="relative h-28 w-36 shrink-0 overflow-hidden rounded border border-foreground/30 bg-muted/20">
               <img
@@ -164,15 +237,23 @@ export function QuestionImageUploader({
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Gỡ ảnh
                 </Button>
               </div>
+              <p className="text-[10px] text-muted-foreground mt-1.5 font-medium flex items-center gap-1">
+                <span>💡 Có thể nhấn</span>
+                <kbd className="inline-flex items-center px-1 py-0.2 rounded border border-foreground/30 bg-muted text-[10px] font-mono font-bold text-foreground">
+                  Ctrl + V
+                </kbd>
+                <span>để dán ảnh mới thay thế trực tiếp.</span>
+              </p>
             </div>
           </div>
         </div>
       ) : (
         <div
+          tabIndex={0}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border-2 border-dashed p-3 transition-colors ${
+          className={`flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border-2 border-dashed p-3 transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary ${
             isDragging
               ? "border-primary bg-primary/10"
               : "border-foreground/30 bg-muted/10 hover:border-foreground/60"
@@ -192,9 +273,13 @@ export function QuestionImageUploader({
                   ? "Đang nén & tải ảnh lên..."
                   : "Hình ảnh minh họa"}
               </p>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                Kéo thả, chọn tệp hoặc dán (Ctrl+V) ảnh vào nội dung
-              </p>
+              <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <span>Kéo thả, chọn tệp hoặc nhấn</span>
+                <kbd className="inline-flex items-center px-1.5 py-0.5 rounded border border-foreground/30 bg-muted text-[10px] font-mono font-bold text-foreground">
+                  Ctrl + V
+                </kbd>
+                <span>để dán ảnh từ clipboard</span>
+              </div>
             </div>
           </div>
 

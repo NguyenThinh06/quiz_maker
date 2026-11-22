@@ -62,8 +62,9 @@ export async function PATCH(request: Request, context: RouteParams) {
 
     const parsed = updateQuestionSchema.safeParse(body);
     if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message || "Dữ liệu không hợp lệ";
       return NextResponse.json(
-        { error: "Dữ liệu không hợp lệ", details: parsed.error.format() },
+        { error: message, details: parsed.error.format() },
         { status: 400 },
       );
     }
