@@ -1,6 +1,7 @@
 import { createQuestionSchema } from "@/lib/validations/question";
 import { z } from "zod";
 import { BadRequestError } from "@/lib/errors";
+import { normalizeMath } from "@/lib/math/normalizer";
 
 export const MAX_IMPORT_QUESTIONS = 2000;
 export const MAX_IMPORT_TEXT_LENGTH = 10 * 1024 * 1024;
@@ -110,13 +111,33 @@ function normalizeQuestion(value: unknown): unknown {
       : answer;
   }
 
+  const rawQuestionText = item.text ?? item.question ?? item.content;
+  const rawExplanation = item.explanation;
+
+  const sanitizedOptions = Array.isArray(options)
+    ? options.map((opt) =>
+        opt && typeof opt === "object" && "text" in opt
+          ? {
+              ...opt,
+              text: normalizeMath(String((opt as { text: unknown }).text)),
+            }
+          : opt,
+      )
+    : options;
+
   return {
-    text: item.text ?? item.question ?? item.content,
+    text:
+      typeof rawQuestionText === "string"
+        ? normalizeMath(rawQuestionText)
+        : rawQuestionText,
     type,
-    options,
+    options: sanitizedOptions,
     correctAnswer: normalizedAnswer,
     points,
-    explanation: item.explanation,
+    explanation:
+      typeof rawExplanation === "string"
+        ? normalizeMath(rawExplanation)
+        : rawExplanation,
   };
 }
 

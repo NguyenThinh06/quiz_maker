@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { ExamRankingResult } from "@/services/exam.service";
 import { AttemptDetailResult } from "@/services/results.service";
+import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
 
 interface ExamRankingClientProps {
@@ -621,7 +622,7 @@ export function ExamRankingClient({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-bold text-xs text-foreground">
-                          Câu {idx + 1}: {ans.questionText}
+                          Câu {idx + 1}: <MathText content={ans.questionText} />
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded border shrink-0 ${
@@ -662,7 +663,9 @@ export function ExamRankingClient({
                                 <span className="font-mono font-bold">
                                   {opt.id}.
                                 </span>
-                                <span>{opt.text}</span>
+                                <span>
+                                  <MathText content={opt.text} />
+                                </span>
                               </div>
                               <div className="flex items-center gap-1.5 text-[10px] font-bold shrink-0">
                                 {isSelected && (
@@ -687,9 +690,9 @@ export function ExamRankingClient({
                           <strong className="block font-black text-primary uppercase text-[10px]">
                             💡 Giải thích:
                           </strong>
-                          <p className="font-medium text-muted-foreground">
-                            {ans.explanation}
-                          </p>
+                          <div className="font-medium text-muted-foreground">
+                            <MathText content={ans.explanation} />
+                          </div>
                         </div>
                       )}
                     </div>

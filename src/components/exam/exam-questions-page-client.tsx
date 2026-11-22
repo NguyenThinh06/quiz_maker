@@ -30,6 +30,7 @@ import {
 import { QuestionType } from "@prisma/client";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
+import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
 
 interface QuestionOption {
@@ -540,13 +541,16 @@ export function ExamQuestionsPageClient({
                   className="text-sm sm:text-base font-bold text-foreground mb-3 cursor-pointer hover:text-primary transition-colors"
                   title="Bấm để chỉnh sửa câu hỏi này"
                 >
-                  {q.text}
+                  <MathText content={q.text} />
                 </p>
 
                 {/* Options / Answer Preview */}
                 {q.type === QuestionType.SHORT_ANSWER ? (
                   <div className="p-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    Đáp án chuẩn: <strong>{q.correctAnswer}</strong>
+                    Đáp án chuẩn:{" "}
+                    <strong>
+                      <MathText content={q.correctAnswer} />
+                    </strong>
                   </div>
                 ) : q.type === QuestionType.TRUE_FALSE ? (
                   <div className="space-y-1.5 p-3 rounded-lg border-2 border-foreground/20 bg-muted/30">
@@ -563,7 +567,8 @@ export function ExamQuestionsPageClient({
                             className="flex items-center justify-between gap-2 text-xs font-medium"
                           >
                             <span>
-                              <strong>{opt.id}.</strong> {opt.text}
+                              <strong>{opt.id}.</strong>{" "}
+                              <MathText content={opt.text} />
                             </span>
                             <Badge
                               className={`text-[10px] font-black border ${
@@ -601,7 +606,9 @@ export function ExamQuestionsPageClient({
                             >
                               {opt.id}
                             </span>
-                            <span className="truncate">{opt.text}</span>
+                            <span className="truncate">
+                              <MathText content={opt.text} />
+                            </span>
                             {isCorrect && (
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 ml-auto shrink-0" />
                             )}
@@ -617,7 +624,7 @@ export function ExamQuestionsPageClient({
                     <strong className="not-italic font-bold text-foreground">
                       💡 Lời giải / Giải thích:
                     </strong>{" "}
-                    {q.explanation}
+                    <MathText content={q.explanation} />
                   </div>
                 )}
               </div>

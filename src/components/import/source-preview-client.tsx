@@ -28,6 +28,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { MathText } from "@/components/math/math-text";
 import {
   Dialog,
   DialogContent,
@@ -357,7 +358,9 @@ export function SourcePreviewClient({
                           Đáp án đúng: {q.correctAnswer}
                         </Badge>
                       </div>
-                      <p className="font-bold text-base mb-4">{q.text}</p>
+                      <p className="font-bold text-base mb-4">
+                        <MathText content={q.text} />
+                      </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {q.options.map((opt) => {
                           const isCorrect = opt.id === q.correctAnswer;
@@ -373,15 +376,18 @@ export function SourcePreviewClient({
                               <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
                                 {opt.id}
                               </span>
-                              <span>{opt.text}</span>
+                              <span>
+                                <MathText content={opt.text} />
+                              </span>
                             </div>
                           );
                         })}
                       </div>
                       {q.explanation && (
-                        <p className="mt-3 text-xs font-medium text-muted-foreground italic border-t-2 border-foreground/20 pt-2">
-                          Giải thích: {q.explanation}
-                        </p>
+                        <div className="mt-3 text-xs font-medium text-muted-foreground italic border-t-2 border-foreground/20 pt-2">
+                          <span className="font-bold">Giải thích: </span>
+                          <MathText content={q.explanation} />
+                        </div>
                       )}
                     </Card>
                   ))}

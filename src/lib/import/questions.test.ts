@@ -53,6 +53,26 @@ describe("structured question import", () => {
       )[0].correctAnswer,
     ).toBe("B");
   });
+
+  it("normalizes math OCR glitches in imported question text and options", () => {
+    const mathItem = {
+      text: "Diện tích $S = \\pl \\int_{a}^{b} f(x)dx$",
+      options: [
+        { id: "A", text: "$S = \\pl \\int_{a}^{b} f(x)dx$" },
+        { id: "B", text: "$S = \\int_{a}^{b} |f(x)|dx$" },
+      ],
+      correctAnswer: "B",
+      explanation: "Giải thích: $S = \\int_{a}^{b} |f(x)|dx",
+    };
+    const parsed = readQuestionsFromText(JSON.stringify([mathItem]))[0];
+    expect(parsed.text).toBe("Diện tích $S = \\pi \\int_{a}^{b} f(x)dx$");
+    expect(parsed.options[0]).toEqual({
+      id: "A",
+      text: "$S = \\pi \\int_{a}^{b} f(x)dx$",
+    });
+    // Auto balanced dollar in explanation
+    expect(parsed.explanation).toBe("Giải thích: $S = \\int_{a}^{b} |f(x)|dx$");
+  });
   it("checks normalized output and multibyte input size before persisting", () => {
     const oversized = {
       ...question,
