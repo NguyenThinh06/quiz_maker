@@ -28,6 +28,19 @@ test("login and register OTP flow UI verification and screenshots", async ({
   await expect(page.locator("#regPassword")).toBeVisible();
   await expect(page.locator("#regConfirmPassword")).toBeVisible();
 
+  // Mock API register thành công để test giao diện bước 2 (OTP) mà không phụ thuộc key ngoài
+  await page.route("**/api/auth/register", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        requireOtp: true,
+        message: "Mã OTP xác thực đã được gửi về email của bạn.",
+      }),
+    });
+  });
+
   // Nhập thông tin đăng ký để test chuyển sang bước OTP
   const randomSuffix = Math.floor(1000 + Math.random() * 9000);
   await page.locator("#regUsername").fill(`user_${randomSuffix}`);

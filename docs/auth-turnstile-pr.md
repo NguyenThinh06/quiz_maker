@@ -35,6 +35,7 @@ Nâng cấp bảo mật và trải nghiệm cho hệ thống đăng nhập & đ�
 ## Biến môi trường mới
 
 Thêm vào file `.env` và `.env.example`:
+
 - `NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY`: Public site key lấy từ Cloudflare Dashboard -> Turnstile.
 - `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Secret key lấy từ Cloudflare Dashboard -> Turnstile.
 - `EMAIL_FROM`: Địa chỉ người gửi theo tên miền đã xác thực trên Resend (ví dụ: `Quiz Maker <noreply@yourdomain.com>`).

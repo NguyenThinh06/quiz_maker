@@ -47,12 +47,16 @@ export async function POST(req: Request) {
     const emailRes = await sendOtpEmail(normalizedEmail, otp);
 
     if (!emailRes.success) {
-      return NextResponse.json({
-        success: true,
-        devOtp: otp,
-        message:
-          "Do tài khoản Resend chưa gắn tên miền riêng nên chỉ gửi được tới email chủ. Mã OTP thử nghiệm mới đã được tạo sẵn để xác nhận ngay.",
-      });
+      console.error("[Resend OTP Email Error]:", emailRes.error);
+      return NextResponse.json(
+        {
+          error:
+            "Không thể gửi lại mã OTP: " +
+            (emailRes.error ||
+              "Lỗi dịch vụ email. Vui lòng kiểm tra lại cấu hình."),
+        },
+        { status: 500 },
+      );
     }
 
     return NextResponse.json({

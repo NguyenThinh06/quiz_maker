@@ -101,7 +101,6 @@ export function LoginFormClient({
   const [isOtpPending, setIsOtpPending] = useState(false);
   const [countdown, setCountdown] = useState(60);
   const [isResendPending, setIsResendPending] = useState(false);
-  const [devOtpNotice, setDevOtpNotice] = useState<string | null>(null);
 
   // Bộ đếm lùi thời gian gửi lại mã OTP
   useEffect(() => {
@@ -194,9 +193,6 @@ export function LoginFormClient({
         setRegError(data.error || "Đăng ký không thành công.");
       } else {
         toast.success("Mã OTP đã được gửi về email của bạn!");
-        if (data.devOtp) {
-          setDevOtpNotice(data.devOtp);
-        }
         setRegisterStep("otp");
         setCountdown(60);
         setOtpError(null);
@@ -267,9 +263,6 @@ export function LoginFormClient({
         setOtpError(data.error || "Không thể gửi lại mã OTP.");
       } else {
         toast.success("Đã gửi lại mã OTP mới!");
-        if (data.devOtp) {
-          setDevOtpNotice(data.devOtp);
-        }
         setCountdown(60);
       }
     } catch {
@@ -580,13 +573,6 @@ export function LoginFormClient({
                       {regEmail}
                     </p>
                   </div>
-
-                  {devOtpNotice && (
-                    <div className="border-2 border-dashed border-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2.5 text-xs text-amber-800 dark:text-amber-200 font-mono text-center">
-                      ⚡ Môi trường Dev/Test OTP:{" "}
-                      <strong>{devOtpNotice}</strong>
-                    </div>
-                  )}
 
                   {otpError && (
                     <div
