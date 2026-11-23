@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoginFormClient } from "@/components/auth/login-form-client";
+import { verifyTurnstileToken } from "@/lib/auth/turnstile";
 
 export const metadata = {
   title: "Đăng nhập / Đăng ký - Quiz Maker",
@@ -36,9 +37,19 @@ export default async function LoginPage({
     "use server";
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
+    const turnstileToken = formData.get("turnstileToken") as string;
 
     if (!email || !password) {
       return { error: "Vui lòng nhập đầy đủ Email và Mật khẩu." };
+    }
+
+    const verification = await verifyTurnstileToken(turnstileToken);
+    if (!verification.success) {
+      return {
+        error:
+          verification.error ||
+          "Xác thực bảo vệ (CAPTCHA) không thành công. Vui lòng thử lại.",
+      };
     }
 
     try {
@@ -64,7 +75,10 @@ export default async function LoginPage({
       }
       if (msg.includes("EmailNotVerified")) {
         return {
-          error: "Tài khoản chưa được kích hoạt. Vui lòng đăng nhập lại.",
+          error:
+            "Tài khoản chưa được kích hoạt qua email. Vui lòng nhập mã OTP để xác nhận.",
+          notVerified: true,
+          email,
         };
       }
       return { error: "Email hoặc mật khẩu không chính xác." };

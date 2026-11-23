@@ -67,6 +67,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new Error("AccountBlocked");
         }
 
+        if (!user.emailVerified) {
+          throw new Error("EmailNotVerified");
+        }
+
         return {
           id: user.id,
           email: user.email,

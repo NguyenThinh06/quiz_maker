@@ -20,7 +20,7 @@ export async function sendOtpEmail(toEmail: string, otpCode: string) {
     }
 
     const fromAddress =
-      process.env.EMAIL_FROM || "Quiz Maker <onboarding@resend.dev>";
+      process.env.EMAIL_FROM?.trim() || "onboarding@resend.dev";
 
     const { data, error } = await resend.emails.send({
       from: fromAddress,

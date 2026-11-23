@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import {
   AlertCircle,
@@ -12,6 +12,8 @@ import {
   Lock,
   User,
   ArrowRight,
+  ArrowLeft,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,45 +28,20 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import {
+  TurnstileWidget,
+  TurnstileWidgetRef,
+} from "@/components/auth/turnstile-widget";
 
 interface LoginFormClientProps {
   onGoogleSignIn: () => Promise<void>;
-  onCredentialsSignIn: (
-    formData: FormData,
-  ) => Promise<{ error?: string } | void>;
+  onCredentialsSignIn: (formData: FormData) => Promise<{
+    error?: string;
+    notVerified?: boolean;
+    email?: string;
+  } | void>;
   onSignOut?: () => Promise<void>;
   initialError?: string;
-}
-
-interface CaptchaChar {
-  char: string;
-  rot: number;
-  y: number;
-  color: string;
-}
-
-const CHAR_SET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-const COLOR_PALETTE = [
-  "#2563eb", // blue
-  "#dc2626", // red
-  "#16a34a", // green
-  "#d97706", // amber
-  "#7c3aed", // violet
-  "#0891b2", // cyan
-  "#db2777", // pink
-];
-
-function generateRandomCode(): CaptchaChar[] {
-  const result: CaptchaChar[] = [];
-  for (let i = 0; i < 5; i++) {
-    const char = CHAR_SET[Math.floor(Math.random() * CHAR_SET.length)];
-    const rot = Math.floor(Math.random() * 36) - 18; // -18 to 18 deg
-    const y = Math.floor(Math.random() * 8) - 4; // -4 to 4 px
-    const color =
-      COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
-    result.push({ char, rot, y, color });
-  }
-  return result;
 }
 
 function GoogleSubmitButton() {
@@ -91,6 +68,8 @@ export function LoginFormClient({
   initialError,
 }: LoginFormClientProps) {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
+
+  // State cho Login
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(
@@ -102,7 +81,12 @@ export function LoginFormClient({
   );
   const [isLoginPending, startLoginTransition] = useTransition();
 
-  // State cho Register
+  // Cloudflare Turnstile token cho Form Login
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
+  const turnstileRef = useRef<TurnstileWidgetRef>(null);
+
+  // State cho Register Step 1 (Thông tin đăng ký)
+  const [registerStep, setRegisterStep] = useState<"form" | "otp">("form");
   const [regUsername, setRegUsername] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
@@ -111,47 +95,24 @@ export function LoginFormClient({
   const [regSuccess, setRegSuccess] = useState<string | null>(null);
   const [isRegisterPending, setIsRegisterPending] = useState(false);
 
-  // State cho CAPTCHA
-  const [captchaChars, setCaptchaChars] = useState<CaptchaChar[]>(() =>
-    generateRandomCode(),
-  );
-  const [captchaInput, setCaptchaInput] = useState("");
-  const [captchaError, setCaptchaError] = useState<string | null>(null);
-  const [hasRotated, setHasRotated] = useState(false);
+  // State cho Register Step 2 (Xác thực OTP)
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [isOtpPending, setIsOtpPending] = useState(false);
+  const [countdown, setCountdown] = useState(60);
+  const [isResendPending, setIsResendPending] = useState(false);
+  const [devOtpNotice, setDevOtpNotice] = useState<string | null>(null);
 
-  const fullCaptchaCode = useMemo(() => {
-    return captchaChars.map((c) => c.char).join("");
-  }, [captchaChars]);
+  // Bộ đếm lùi thời gian gửi lại mã OTP
+  useEffect(() => {
+    if (registerStep !== "otp" || countdown <= 0) return;
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [registerStep, countdown]);
 
-  const isCaptchaValid =
-    captchaInput.trim().length === 5 &&
-    captchaInput.trim().toUpperCase() === fullCaptchaCode.toUpperCase();
-
-  const handleRefreshCaptcha = () => {
-    setHasRotated(true);
-    setTimeout(() => setHasRotated(false), 500);
-    setCaptchaChars(generateRandomCode());
-    setCaptchaInput("");
-    setCaptchaError(null);
-  };
-
-  const validateCaptchaOrNotify = (): boolean => {
-    if (!captchaInput.trim()) {
-      setCaptchaError("Vui lòng nhập mã bảo vệ (CAPTCHA)!");
-      return false;
-    }
-
-    if (captchaInput.trim().toUpperCase() !== fullCaptchaCode.toUpperCase()) {
-      setCaptchaError("Mã bảo vệ không đúng. Đã đổi mã mới, vui lòng thử lại!");
-      handleRefreshCaptcha();
-      return false;
-    }
-
-    setCaptchaError(null);
-    return true;
-  };
-
-  // Xử lý đăng nhập email + mật khẩu
+  // Xử lý đăng nhập email + mật khẩu kèm Turnstile
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoginError(null);
@@ -161,7 +122,10 @@ export function LoginFormClient({
       return;
     }
 
-    if (!validateCaptchaOrNotify()) {
+    if (!turnstileToken) {
+      setLoginError(
+        "Vui lòng hoàn thành xác thực bảo vệ Cloudflare CAPTCHA trước khi đăng nhập.",
+      );
       return;
     }
 
@@ -169,16 +133,29 @@ export function LoginFormClient({
       const formData = new FormData();
       formData.set("email", loginEmail);
       formData.set("password", loginPassword);
+      formData.set("turnstileToken", turnstileToken);
 
       const res = await onCredentialsSignIn(formData);
       if (res && res.error) {
         setLoginError(res.error);
-        handleRefreshCaptcha();
+        // Reset lại widget Turnstile khi thất bại
+        turnstileRef.current?.reset();
+        setTurnstileToken("");
+
+        // Nếu tài khoản chưa xác thực email, hỗ trợ chuyển ngay sang bước nhập OTP
+        if (res.notVerified && res.email) {
+          setRegEmail(res.email);
+          setRegisterStep("otp");
+          setActiveTab("register");
+          setOtpError(
+            "Tài khoản chưa được kích hoạt. Vui lòng nhập mã OTP gửi tới email.",
+          );
+        }
       }
     });
   }
 
-  // Xử lý đăng ký tài khoản (không cần OTP, kích hoạt ngay lập tức)
+  // Xử lý nộp form đăng ký bước 1
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
     setRegError(null);
@@ -199,10 +176,6 @@ export function LoginFormClient({
       return;
     }
 
-    if (!validateCaptchaOrNotify()) {
-      return;
-    }
-
     setIsRegisterPending(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -219,28 +192,14 @@ export function LoginFormClient({
 
       if (!res.ok) {
         setRegError(data.error || "Đăng ký không thành công.");
-        handleRefreshCaptcha();
       } else {
-        setRegSuccess(
-          "Đăng ký tài khoản thành công! Đang tự động đăng nhập...",
-        );
-        toast.success("Đăng ký thành công!");
-
-        // Tự động đăng nhập luôn với tài khoản vừa tạo
-        startLoginTransition(async () => {
-          const formData = new FormData();
-          formData.set("email", regEmail);
-          formData.set("password", regPassword);
-
-          const loginRes = await onCredentialsSignIn(formData);
-          if (loginRes && loginRes.error) {
-            // Chuyển sang tab đăng nhập nếu cần
-            setActiveTab("login");
-            setLoginEmail(regEmail);
-            setLoginPassword(regPassword);
-            setLoginError(loginRes.error);
-          }
-        });
+        toast.success("Mã OTP đã được gửi về email của bạn!");
+        if (data.devOtp) {
+          setDevOtpNotice(data.devOtp);
+        }
+        setRegisterStep("otp");
+        setCountdown(60);
+        setOtpError(null);
       }
     } catch {
       setRegError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
@@ -249,128 +208,76 @@ export function LoginFormClient({
     }
   }
 
-  // Khối CAPTCHA Widget dùng chung
-  const renderCaptchaWidget = () => (
-    <div className="space-y-2 border-2 border-dashed border-foreground/30 bg-muted/30 p-3">
-      <div className="flex items-center justify-between">
-        <Label
-          htmlFor="captcha-input"
-          className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5"
-        >
-          <ShieldAlert className="h-4 w-4" />
-          Mã bảo vệ (CAPTCHA)
-        </Label>
-        <span className="text-[11px] font-bold text-muted-foreground">
-          5 ký tự chống spam
-        </span>
-      </div>
+  // Xử lý xác thực OTP bước 2
+  async function handleVerifyOtpSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setOtpError(null);
 
-      <div className="flex items-center gap-3">
-        {/* Visual CAPTCHA Box */}
-        <div
-          role="img"
-          aria-label={`Mã bảo vệ CAPTCHA: ${fullCaptchaCode}`}
-          suppressHydrationWarning
-          className="relative flex h-14 flex-1 items-center justify-around border-2 border-foreground bg-primary/20 px-3 select-none overflow-hidden shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-        >
-          {/* Đường vẽ ngẫu nhiên làm nhiễu nền */}
-          <div className="absolute inset-0 pointer-events-none opacity-20">
-            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <line
-                x1="0"
-                y1="10"
-                x2="100%"
-                y2="40"
-                stroke="#000"
-                strokeWidth="2"
-              />
-              <line
-                x1="0"
-                y1="45"
-                x2="100%"
-                y2="15"
-                stroke="#000"
-                strokeWidth="2"
-              />
-              <line
-                x1="20%"
-                y1="0"
-                x2="80%"
-                y2="100%"
-                stroke="#000"
-                strokeWidth="1.5"
-                strokeDasharray="4 2"
-              />
-            </svg>
-          </div>
+    if (otpCode.trim().length !== 6) {
+      setOtpError("Vui lòng nhập đủ 6 chữ số mã OTP.");
+      return;
+    }
 
-          {captchaChars.map((item, idx) => (
-            <span
-              key={idx}
-              suppressHydrationWarning
-              className="relative z-10 font-mono text-2xl font-black transition-transform inline-block"
-              style={{
-                transform: `rotate(${item.rot}deg) translateY(${item.y}px)`,
-                color: item.color,
-                textShadow: "1px 1px 0px #000, -1px -1px 0px #fff",
-              }}
-            >
-              {item.char}
-            </span>
-          ))}
-        </div>
+    setIsOtpPending(true);
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: regEmail,
+          otp: otpCode.trim(),
+        }),
+      });
 
-        {/* Nút đổi mã */}
-        <Button
-          type="button"
-          onClick={handleRefreshCaptcha}
-          variant="outline"
-          size="icon"
-          title="Đổi mã CAPTCHA khác"
-          className="h-14 w-14 shrink-0 border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] hover:bg-accent"
-        >
-          <RotateCw className={`h-5 w-5 ${hasRotated ? "animate-spin" : ""}`} />
-          <span className="sr-only">Làm mới mã CAPTCHA</span>
-        </Button>
-      </div>
+      const data = await res.json();
 
-      {/* Ô nhập CAPTCHA */}
-      <div className="space-y-1.5">
-        <Input
-          id="captcha-input"
-          value={captchaInput}
-          onChange={(e) => {
-            setCaptchaInput(e.target.value.toUpperCase());
-            if (captchaError) setCaptchaError(null);
-          }}
-          placeholder="Nhập 5 ký tự bảo vệ bên trên..."
-          maxLength={5}
-          autoComplete="off"
-          className={`border-2 border-foreground font-mono font-black text-center tracking-widest text-lg uppercase shadow-[2px_2px_0px_hsl(var(--shadow-color))] ${
-            captchaError
-              ? "border-destructive bg-destructive/10 text-destructive"
-              : isCaptchaValid
-                ? "border-success bg-success/10 text-success"
-                : ""
-          }`}
-        />
+      if (!res.ok) {
+        setOtpError(data.error || "Mã OTP không chính xác hoặc đã hết hạn.");
+      } else {
+        toast.success("Xác thực email thành công!");
+        setRegSuccess("Kích hoạt tài khoản thành công! Vui lòng đăng nhập.");
+        setActiveTab("login");
+        setLoginEmail(regEmail);
+        setLoginPassword(regPassword);
+        setRegisterStep("form");
+        setOtpCode("");
+      }
+    } catch {
+      setOtpError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
+    } finally {
+      setIsOtpPending(false);
+    }
+  }
 
-        {captchaError && (
-          <p className="text-xs font-bold text-destructive flex items-center gap-1 mt-1">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-            {captchaError}
-          </p>
-        )}
+  // Xử lý gửi lại mã OTP
+  async function handleResendOtp() {
+    if (countdown > 0 || isResendPending) return;
+    setIsResendPending(true);
+    setOtpError(null);
 
-        {isCaptchaValid && (
-          <p className="text-xs font-bold text-success flex items-center gap-1 mt-1">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            Mã bảo vệ hợp lệ!
-          </p>
-        )}
-      </div>
-    </div>
-  );
+    try {
+      const res = await fetch("/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: regEmail }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setOtpError(data.error || "Không thể gửi lại mã OTP.");
+      } else {
+        toast.success("Đã gửi lại mã OTP mới!");
+        if (data.devOtp) {
+          setDevOtpNotice(data.devOtp);
+        }
+        setCountdown(60);
+      }
+    } catch {
+      setOtpError("Lỗi kết nối khi gửi lại mã OTP.");
+    } finally {
+      setIsResendPending(false);
+    }
+  }
 
   return (
     <Card className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))]">
@@ -423,7 +330,7 @@ export function LoginFormClient({
             setLoginError(null);
             setRegError(null);
             setRegSuccess(null);
-            handleRefreshCaptcha();
+            setOtpError(null);
           }}
           className="w-full"
         >
@@ -452,6 +359,13 @@ export function LoginFormClient({
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{loginError}</span>
+                </div>
+              )}
+
+              {regSuccess && (
+                <div className="rounded border-2 border-success bg-success/10 p-3 text-xs font-bold text-success flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{regSuccess}</span>
                 </div>
               )}
 
@@ -498,12 +412,33 @@ export function LoginFormClient({
                   </div>
                 </div>
 
-                {/* Mã bảo vệ CAPTCHA */}
-                {renderCaptchaWidget()}
+                {/* Cloudflare Turnstile Widget bảo vệ chống Brute-force */}
+                <div className="pt-1">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                      Bảo vệ chống đăng nhập tự động
+                    </span>
+                    <span className="text-[10px] uppercase font-mono tracking-wider bg-muted px-1.5 py-0.5 rounded border border-foreground/20">
+                      Cloudflare
+                    </span>
+                  </div>
+                  <TurnstileWidget
+                    ref={turnstileRef}
+                    onSuccess={(token) => setTurnstileToken(token)}
+                    onExpire={() => setTurnstileToken("")}
+                    onError={() => {
+                      setTurnstileToken("");
+                      setLoginError(
+                        "Không thể tải xác thực Cloudflare Turnstile. Vui lòng tải lại trang.",
+                      );
+                    }}
+                  />
+                </div>
 
                 <Button
                   type="submit"
-                  disabled={isLoginPending}
+                  disabled={isLoginPending || !turnstileToken}
                   className="w-full bg-primary text-black font-black uppercase py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
                 >
                   {isLoginPending ? "Đang xác thực..." : "Đăng nhập ngay"}
@@ -516,122 +451,232 @@ export function LoginFormClient({
           {/* TAB 2: ĐĂNG KÝ */}
           {activeTab === "register" && (
             <div className="mt-4 space-y-4">
-              {regError && (
-                <div
-                  role="alert"
-                  className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2"
-                >
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{regError}</span>
-                </div>
+              {/* BƯỚC 1: ĐIỀN THÔNG TIN ĐĂNG KÝ */}
+              {registerStep === "form" && (
+                <>
+                  {regError && (
+                    <div
+                      role="alert"
+                      className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{regError}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="regUsername"
+                        className="font-bold text-xs uppercase"
+                      >
+                        Tên hiển thị (Username)
+                      </Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="regUsername"
+                          type="text"
+                          placeholder="vd: thinh_quiz, giaovien123"
+                          value={regUsername}
+                          onChange={(e) => setRegUsername(e.target.value)}
+                          required
+                          className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="regEmail"
+                        className="font-bold text-xs uppercase"
+                      >
+                        Địa chỉ Email
+                      </Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="regEmail"
+                          type="email"
+                          placeholder="ban@example.com"
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          required
+                          className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="regPassword"
+                        className="font-bold text-xs uppercase"
+                      >
+                        Mật khẩu (ít nhất 6 ký tự)
+                      </Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="regPassword"
+                          type="password"
+                          placeholder="••••••••"
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          required
+                          className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="regConfirmPassword"
+                        className="font-bold text-xs uppercase"
+                      >
+                        Nhập lại mật khẩu
+                      </Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="regConfirmPassword"
+                          type="password"
+                          placeholder="••••••••"
+                          value={regConfirmPassword}
+                          onChange={(e) =>
+                            setRegConfirmPassword(e.target.value)
+                          }
+                          required
+                          className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isRegisterPending}
+                      className="w-full bg-primary text-black font-black uppercase py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
+                    >
+                      {isRegisterPending
+                        ? "Đang gửi mã xác thực OTP..."
+                        : "Tiếp tục & Nhận mã OTP"}
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </form>
+                </>
               )}
 
-              {regSuccess && (
-                <div className="rounded border-2 border-success bg-success/10 p-3 text-xs font-bold text-success flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  {regSuccess}
+              {/* BƯỚC 2: NHẬP MÃ OTP QUA EMAIL (RESEND) */}
+              {registerStep === "otp" && (
+                <div className="space-y-4">
+                  <div className="border-2 border-foreground bg-primary/10 p-4 text-center space-y-1 shadow-[2px_2px_0px_hsl(var(--shadow-color))]">
+                    <p className="text-xs font-black uppercase tracking-wider text-foreground flex items-center justify-center gap-1.5">
+                      <KeyRound className="h-4 w-4 text-primary" />
+                      Xác thực địa chỉ Email
+                    </p>
+                    <p className="text-xs text-muted-foreground font-medium">
+                      Mã OTP gồm 6 chữ số đã được gửi tới email:
+                    </p>
+                    <p className="font-bold text-sm text-foreground underline decoration-primary decoration-2">
+                      {regEmail}
+                    </p>
+                  </div>
+
+                  {devOtpNotice && (
+                    <div className="border-2 border-dashed border-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2.5 text-xs text-amber-800 dark:text-amber-200 font-mono text-center">
+                      ⚡ Môi trường Dev/Test OTP:{" "}
+                      <strong>{devOtpNotice}</strong>
+                    </div>
+                  )}
+
+                  {otpError && (
+                    <div
+                      role="alert"
+                      className="rounded border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive flex items-center gap-2"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{otpError}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="otpCodeInput"
+                        className="font-bold text-xs uppercase flex items-center justify-between"
+                      >
+                        <span>Nhập mã OTP (6 số)</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          Có hiệu lực 10 phút
+                        </span>
+                      </Label>
+                      <Input
+                        id="otpCodeInput"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        placeholder="••••••"
+                        value={otpCode}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "");
+                          setOtpCode(val);
+                          if (otpError) setOtpError(null);
+                        }}
+                        autoFocus
+                        required
+                        className="text-center font-mono font-black text-2xl tracking-[0.5em] border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))] py-6"
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isOtpPending || otpCode.trim().length !== 6}
+                      className="w-full bg-primary text-black font-black uppercase py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
+                    >
+                      {isOtpPending
+                        ? "Đang xác thực mã..."
+                        : "Kích hoạt tài khoản"}
+                      <CheckCircle2 className="ml-2 h-4 w-4" />
+                    </Button>
+                  </form>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-dashed border-foreground/30">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setRegisterStep("form");
+                        setOtpError(null);
+                      }}
+                      className="text-xs font-bold hover:bg-muted text-muted-foreground"
+                    >
+                      <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+                      Đổi thông tin
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleResendOtp}
+                      disabled={countdown > 0 || isResendPending}
+                      className="text-xs font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                    >
+                      <RotateCw
+                        className={`mr-1.5 h-3.5 w-3.5 ${
+                          isResendPending ? "animate-spin" : ""
+                        }`}
+                      />
+                      {countdown > 0
+                        ? `Gửi lại mã (${countdown}s)`
+                        : isResendPending
+                          ? "Đang gửi..."
+                          : "Gửi lại mã OTP"}
+                    </Button>
+                  </div>
                 </div>
               )}
-
-              <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="regUsername"
-                    className="font-bold text-xs uppercase"
-                  >
-                    Tên hiển thị (Username)
-                  </Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="regUsername"
-                      type="text"
-                      placeholder="vd: thinh_quiz, giaovien123"
-                      value={regUsername}
-                      onChange={(e) => setRegUsername(e.target.value)}
-                      required
-                      className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="regEmail"
-                    className="font-bold text-xs uppercase"
-                  >
-                    Địa chỉ Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="regEmail"
-                      type="email"
-                      placeholder="ban@example.com"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      required
-                      className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="regPassword"
-                    className="font-bold text-xs uppercase"
-                  >
-                    Mật khẩu (ít nhất 6 ký tự)
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="regPassword"
-                      type="password"
-                      placeholder="••••••••"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      required
-                      className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="regConfirmPassword"
-                    className="font-bold text-xs uppercase"
-                  >
-                    Nhập lại mật khẩu
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="regConfirmPassword"
-                      type="password"
-                      placeholder="••••••••"
-                      value={regConfirmPassword}
-                      onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      required
-                      className="pl-9 border-2 border-foreground font-medium shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
-                    />
-                  </div>
-                </div>
-
-                {/* Mã bảo vệ CAPTCHA */}
-                {renderCaptchaWidget()}
-
-                <Button
-                  type="submit"
-                  disabled={isRegisterPending}
-                  className="w-full bg-primary text-black font-black uppercase py-5 border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90 transition"
-                >
-                  {isRegisterPending
-                    ? "Đang tạo tài khoản..."
-                    : "Đăng ký tài khoản"}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </form>
             </div>
           )}
         </Tabs>
@@ -655,7 +700,8 @@ export function LoginFormClient({
       <CardFooter className="border-t-2 border-foreground pt-4 text-center">
         <p className="w-full text-xs font-semibold text-muted-foreground flex items-center justify-center gap-1.5">
           <ShieldAlert className="h-3.5 w-3.5" />
-          Tự động liên kết tài khoản Google & bảo vệ chống spam qua CAPTCHA.
+          Tự động liên kết tài khoản Google & bảo vệ chống spam qua Cloudflare
+          Turnstile.
         </p>
       </CardFooter>
     </Card>
