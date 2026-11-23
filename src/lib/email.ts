@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 
 function getResendClient(): Resend | null {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     console.warn("[Resend] Chưa cấu hình RESEND_API_KEY.");
     return null;
@@ -19,8 +19,10 @@ export async function sendOtpEmail(toEmail: string, otpCode: string) {
       };
     }
 
-    const fromAddress =
-      process.env.EMAIL_FROM || "Quiz Maker <onboarding@resend.dev>";
+    let fromAddress = process.env.EMAIL_FROM?.trim() || "onboarding@resend.dev";
+    if (fromAddress && !fromAddress.includes("@")) {
+      fromAddress = `Quiz Maker <noreply@${fromAddress}>`;
+    }
 
     const { data, error } = await resend.emails.send({
       from: fromAddress,
