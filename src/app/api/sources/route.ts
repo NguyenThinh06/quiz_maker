@@ -70,7 +70,10 @@ export async function POST(request: Request) {
     const mimeType = sourceMimeType(file.name);
     if (!mimeType) {
       return NextResponse.json(
-        { error: "Chỉ hỗ trợ Excel (.xlsx, .xls), CSV và JSON." },
+        {
+          error:
+            "Chỉ hỗ trợ Excel (.xlsx, .xls), CSV, JSON, PDF và ảnh (PNG, JPG, WebP).",
+        },
         { status: 400 },
       );
     }

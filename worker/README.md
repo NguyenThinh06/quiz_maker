@@ -1,13 +1,3 @@
----
-title: QuizMaker OCR Worker
-emoji: ⚡
-colorFrom: yellow
-colorTo: indigo
-sdk: docker
-app_port: 8000
-pinned: false
----
-
 # QuizMaker OCR Worker (DeepDoc + VietOCR)
 
 Dịch vụ bóc tách văn bản tiếng Việt từ ảnh (PNG/JPG/WebP) và tài liệu PDF bằng **DeepDoc (DBNet ONNX)** + **VietOCR (`vgg_seq2seq`)**.
@@ -37,11 +27,24 @@ uvicorn worker.main:app --host 0.0.0.0 --port 8000
 docker compose up --build ocr-worker
 ```
 
-## 3. Triển khai lên Hugging Face Spaces (Miễn phí 16GB RAM CPU)
+## 3. Triển khai lên Google Cloud Run (Khuyên dùng - Always Free)
 
-1. Tạo một Space mới trên [Hugging Face Spaces](https://huggingface.co/spaces) với SDK = **Docker** (chọn template Blank).
-2. Trên máy local hoặc qua Git của Space, đẩy thư mục `worker/` vào thư mục gốc Space và dùng nội dung file `docker/ocr.Dockerfile` làm `Dockerfile` ở gốc Space (lưu ý sửa 2 dòng `COPY worker/...` thành `COPY ...` nếu `worker/` nằm ở gốc Space, hoặc giữ nguyên cấu trúc repo gốc nếu push toàn repo).
-3. Trong phần **Settings → Variables and secrets** của Space:
-   - Thêm Secret `OCR_WORKER_SECRET` (chuỗi bí mật ngẫu nhiên) để bảo vệ API không bị gọi lạm dụng.
-   - _(Tùy chọn)_ Thêm `CLOUDFLARE_R2_*` nếu muốn worker tự tải file từ bucket R2.
-4. Sau khi Space build xong và hiển thị **Running**, copy URL của Space (dạng `https://<user>-<space-name>.hf.space`) điền vào biến `OCR_WORKER_URL` trong `.env` / Vercel của Quiz Maker.
+Mở [Google Cloud Shell](https://console.cloud.google.com/?cloudshell=true), clone repo và chạy lệnh sau (chỉ định `us-central1` để hưởng hạn mức Always Free):
+
+```bash
+cp docker/ocr.Dockerfile Dockerfile && \
+gcloud run deploy quizmaker-ocr \
+  --source . \
+  --region us-central1 \
+  --platform managed \
+  --memory 2Gi \
+  --cpu 2 \
+  --timeout 300 \
+  --min-instances 0 \
+  --max-instances 3 \
+  --allow-unauthenticated \
+  --set-env-vars "OCR_WORKER_SECRET=thay-bang-chuoi-bi-mat-cua-ban" && \
+rm -f Dockerfile
+```
+
+Sau khi deploy xong, copy `Service URL` (dạng `https://quizmaker-ocr-xxxx.a.run.app`) vào biến `OCR_WORKER_URL` trong `.env` và trên Vercel (kèm `OCR_WORKER_SECRET` tương ứng).

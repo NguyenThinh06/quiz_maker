@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import * as XLSX from "xlsx";
 
 // Opt in only against a test database: this suite creates and removes its own user.
-test("import, edit, create and append questions without storage or OCR", async ({
+test("import, edit, create and append questions for structured and OCR sources", async ({
   page,
   context,
   baseURL,
@@ -178,16 +178,16 @@ test("import, edit, create and append questions without storage or OCR", async (
     const bad = await context.request.post("/api/sources", {
       multipart: {
         file: {
-          name: "scan.pdf",
-          mimeType: "application/pdf",
-          buffer: Buffer.from("pdf"),
+          name: "notes.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("plain text"),
         },
       },
     });
     expect(bad.status()).toBe(400);
     expect(
       (await context.request.post(`/api/sources/${source.id}/ocr`)).status(),
-    ).toBe(404);
+    ).toBe(400);
     const remove = await context.request.delete(`/api/sources/${source.id}`);
     expect(remove.status()).toBe(200);
     expect(await prisma.question.count({ where: { libraryId } })).toBe(3);

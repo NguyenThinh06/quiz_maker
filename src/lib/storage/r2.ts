@@ -1,12 +1,22 @@
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
   type ListObjectsV2CommandOutput,
   type DeleteObjectsCommandOutput,
 } from "@aws-sdk/client-s3";
+
+export function isR2Configured(): boolean {
+  return Boolean(
+    process.env.CLOUDFLARE_R2_ACCOUNT_ID?.trim() &&
+    process.env.CLOUDFLARE_R2_ACCESS_KEY_ID?.trim() &&
+    process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY?.trim() &&
+    process.env.CLOUDFLARE_R2_BUCKET_NAME?.trim(),
+  );
+}
 
 function getR2Client(): S3Client {
   const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
@@ -208,4 +218,77 @@ export async function listR2Objects(
   }
 
   return objects;
+}
+
+/**
+ * Uploads a temporary OCR source file (PDF/image) to Cloudflare R2 under ocr-sources/.
+ */
+export async function uploadSourceFileToR2(
+  buffer: Buffer | Uint8Array,
+  key: string,
+  contentType: string,
+): Promise<string> {
+  const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME;
+  if (!bucketName) {
+    throw new Error("Chưa cấu hình biến môi trường CLOUDFLARE_R2_BUCKET_NAME.");
+  }
+
+  const client = getR2Client();
+  await client.send(
+    new PutObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+      Body: buffer,
+      ContentType: contentType,
+    }),
+  );
+
+  return key;
+}
+
+/**
+ * Downloads an object buffer from Cloudflare R2 by its key.
+ */
+export async function getR2ObjectBuffer(key: string): Promise<Buffer> {
+  const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME;
+  if (!bucketName) {
+    throw new Error("Chưa cấu hình biến môi trường CLOUDFLARE_R2_BUCKET_NAME.");
+  }
+
+  const client = getR2Client();
+  const response = await client.send(
+    new GetObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    }),
+  );
+
+  if (!response.Body) {
+    throw new Error("Tệp trên bộ nhớ R2 không có nội dung.");
+  }
+  const bytes = await response.Body.transformToByteArray();
+  return Buffer.from(bytes);
+}
+
+/**
+ * Deletes an object from Cloudflare R2 by exact key without throwing.
+ */
+export async function deleteR2Object(key: string): Promise<boolean> {
+  if (!key) return false;
+  const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME;
+  if (!bucketName) return false;
+
+  try {
+    const client = getR2Client();
+    await client.send(
+      new DeleteObjectCommand({
+        Bucket: bucketName,
+        Key: key,
+      }),
+    );
+    return true;
+  } catch (error) {
+    console.error(`Lỗi xóa file tạm trên Cloudflare R2 (${key}):`, error);
+    return false;
+  }
 }

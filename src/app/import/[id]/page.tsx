@@ -11,10 +11,13 @@ export const metadata = {
 
 export default async function SourcePreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ auto?: string }>;
 }) {
   const { id } = await params;
+  const { auto } = await searchParams;
   const session = await getPageSession(`/import/${id}`);
 
   if (!session?.user?.id) {
@@ -32,5 +35,7 @@ export default async function SourcePreviewPage({
     redirect("/import");
   }
 
-  return <SourcePreviewClient initialSource={source} />;
+  return (
+    <SourcePreviewClient initialSource={source} autoStart={auto === "1"} />
+  );
 }

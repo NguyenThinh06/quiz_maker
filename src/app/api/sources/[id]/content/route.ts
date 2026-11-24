@@ -5,9 +5,11 @@ import { auth } from "@/lib/auth/auth";
 
 import { MAX_IMPORT_TEXT_LENGTH } from "@/lib/import/questions";
 import { updateSourceText } from "@/services/import.service";
+import { updateSourceRawOcrText } from "@/services/ocr.service";
 
 const contentSchema = z.object({
   rawText: z.string().max(MAX_IMPORT_TEXT_LENGTH),
+  stage: z.enum(["json", "ocr"]).optional(),
 });
 
 export async function PUT(
@@ -30,8 +32,11 @@ export async function PUT(
     }
     try {
       const { id } = await context.params;
-      const { rawText } = contentSchema.parse(await request.json());
-      const source = await updateSourceText(id, session.user.id, rawText);
+      const { rawText, stage } = contentSchema.parse(await request.json());
+      const source =
+        stage === "ocr"
+          ? await updateSourceRawOcrText(id, session.user.id, rawText)
+          : await updateSourceText(id, session.user.id, rawText);
       return NextResponse.json({ source });
     } catch (error) {
       return apiErrorResponse(error);
