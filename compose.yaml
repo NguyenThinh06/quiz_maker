@@ -15,5 +15,26 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+  ocr-worker:
+    build:
+      context: .
+      dockerfile: docker/ocr.Dockerfile
+    ports:
+      - "127.0.0.1:${OCR_WORKER_PORT:-8000}:8000"
+    environment:
+      PORT: 8000
+      OCR_WORKER_SECRET: ${OCR_WORKER_SECRET:-}
+      CLOUDFLARE_R2_ACCOUNT_ID: ${CLOUDFLARE_R2_ACCOUNT_ID:-}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${CLOUDFLARE_R2_ACCESS_KEY_ID:-}
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY:-}
+      CLOUDFLARE_R2_BUCKET_NAME: ${CLOUDFLARE_R2_BUCKET_NAME:-}
+    healthcheck:
+      test:
+        ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
 volumes:
   postgres-data:
