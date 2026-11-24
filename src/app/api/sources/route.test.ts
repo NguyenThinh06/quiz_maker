@@ -48,11 +48,32 @@ describe("source API boundary", () => {
     expect((await POST(upload("quiz.json"))).status).toBe(403);
     expect(uploadAndCreateSource).not.toHaveBeenCalled();
   });
-  it.each(["scan.pdf", "photo.png", "notes.md", "text.txt"])(
-    "rejects removed format %s before invoking the service",
+  it.each(["notes.md", "text.txt", "exam.docx", "archive.zip"])(
+    "rejects unsupported format %s before invoking the service",
     async (name) => {
       expect((await POST(upload(name))).status).toBe(400);
       expect(uploadAndCreateSource).not.toHaveBeenCalled();
+    },
+  );
+  it.each([
+    ["scan.pdf", "application/pdf"],
+    ["photo.png", "image/png"],
+    ["photo.jpg", "image/jpeg"],
+    ["photo.webp", "image/webp"],
+  ])(
+    "accepts OCR format %s and passes inferred MIME %s to source service",
+    async (name, expectedMime) => {
+      vi.mocked(uploadAndCreateSource).mockResolvedValue({
+        id: "ocr-src",
+      } as never);
+      expect((await POST(upload(name, "binary-bytes"))).status).toBe(201);
+      expect(uploadAndCreateSource).toHaveBeenCalledWith(
+        "owner",
+        expect.objectContaining({
+          mimeType: expectedMime,
+          buffer: Buffer.from("binary-bytes"),
+        }),
+      );
     },
   );
   it("accepts browser uploads with generic MIME and infers JSON from extension", async () => {

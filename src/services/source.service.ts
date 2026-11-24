@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma, SourceStatus } from "@/lib/db/prisma";
 import { getLibraryById } from "@/services/library.service";
 import { readQuestionsFromFile, readStoredQuestions } from "@/lib/import/files";
@@ -6,10 +7,16 @@ import {
   serializeQuestions,
 } from "@/lib/import/questions";
 import {
+  isOcrMimeType,
   uploadSourceInputSchema,
   type UploadSourceInput,
 } from "@/lib/validations/source";
 import { NotFoundError, ForbiddenError } from "@/services/library.service";
+import {
+  deleteR2Object,
+  isR2Configured,
+  uploadSourceFileToR2,
+} from "@/lib/storage/r2";
 
 export interface CreateSourceOptions extends UploadSourceInput {
   buffer: Buffer | Uint8Array;
@@ -38,6 +45,33 @@ export async function uploadAndCreateSource(
   if (bytes.length !== fileSize) {
     throw new ImportValidationError("Kích thước nội dung không khớp với tệp.");
   }
+
+  if (isOcrMimeType(mimeType)) {
+    if (!isR2Configured()) {
+      throw new ImportValidationError(
+        "Chưa cấu hình bộ nhớ Cloudflare R2 để lưu tệp PDF/Ảnh tạm thời.",
+      );
+    }
+
+    const extension = fileName.split(".").pop()?.toLowerCase() || "bin";
+    const r2Key = `ocr-sources/${userId}/${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
+    await uploadSourceFileToR2(bytes, r2Key, mimeType);
+
+    return prisma.source.create({
+      omit: { fileKey: true },
+      data: {
+        userId,
+        libraryId: libraryId || null,
+        fileName,
+        fileKey: r2Key,
+        fileSize,
+        mimeType,
+        rawText: null,
+        status: SourceStatus.PENDING,
+      },
+    });
+  }
+
   const questions = readQuestionsFromFile(bytes, mimeType);
 
   // Create database record
@@ -110,22 +144,59 @@ export async function getSourceById(sourceId: string, userId: string) {
 export async function deleteSource(sourceId: string, userId: string) {
   await getSourceById(sourceId, userId);
 
-  // Delete DB record
-  return prisma.source.delete({
+  let fileKeyToDelete = "";
+  try {
+    const keyRow = await prisma.source.findFirst({
+      where: { id: sourceId, userId },
+      select: { fileKey: true },
+    });
+    if (keyRow?.fileKey?.startsWith("ocr-sources/")) {
+      fileKeyToDelete = keyRow.fileKey;
+    }
+  } catch {
+    // Ignore optional R2 key lookup failures in unit tests
+  }
+
+  const deleted = await prisma.source.delete({
     where: { id: sourceId },
   });
+
+  if (fileKeyToDelete) {
+    await deleteR2Object(fileKeyToDelete);
+  }
+
+  return deleted;
 }
 
 export async function deleteSources(
   sourceIds: string[],
   userId: string,
 ): Promise<{ count: number }> {
+  let keysToDelete: string[] = [];
+  try {
+    const rows = await prisma.source.findMany({
+      where: {
+        id: { in: sourceIds },
+        userId,
+        fileKey: { startsWith: "ocr-sources/" },
+      },
+      select: { fileKey: true },
+    });
+    keysToDelete = rows.map((r) => r.fileKey).filter(Boolean);
+  } catch {
+    // Ignore optional R2 key lookup failures in unit tests
+  }
+
   const result = await prisma.source.deleteMany({
     where: {
       id: { in: sourceIds },
       userId,
     },
   });
+
+  for (const key of keysToDelete) {
+    await deleteR2Object(key);
+  }
 
   return { count: result.count };
 }

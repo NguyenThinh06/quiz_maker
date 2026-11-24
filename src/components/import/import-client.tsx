@@ -39,6 +39,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TemplateGuide } from "@/components/import/template-guide";
+import { compressQuestionImage } from "@/lib/image-compress";
 import { SourceStatus } from "@prisma/client";
 
 export interface SourceItem {
@@ -187,13 +188,23 @@ export function ImportClient({ initialSources }: ImportClientProps) {
   };
 
   const validateAndSetFile = (file: File) => {
-    const validExtensions = [".xlsx", ".xls", ".json", ".csv"];
+    const validExtensions = [
+      ".xlsx",
+      ".xls",
+      ".json",
+      ".csv",
+      ".pdf",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
+    ];
     const fileName = file.name.toLowerCase();
     const hasValidExt = validExtensions.some((ext) => fileName.endsWith(ext));
 
     if (!hasValidExt) {
       toast.error(
-        "Hỗ trợ các định dạng: Excel (.xlsx, .xls), JSON hoặc CSV. Vui lòng chọn lại.",
+        "Hỗ trợ Excel (.xlsx, .xls), JSON, CSV, PDF hoặc Ảnh (PNG, JPG, WebP). Vui lòng chọn lại.",
       );
       return;
     }
@@ -212,8 +223,16 @@ export function ImportClient({ initialSources }: ImportClientProps) {
     setIsUploading(true);
     setUploadProgress(20);
 
+    let fileToUpload = selectedFile;
+    if (
+      selectedFile.type.startsWith("image/") &&
+      selectedFile.size > 800 * 1024
+    ) {
+      fileToUpload = await compressQuestionImage(selectedFile, 1800, 0.88);
+    }
+
     const formData = new FormData();
-    formData.append("file", selectedFile);
+    formData.append("file", fileToUpload);
 
     try {
       setUploadProgress(60);
@@ -230,13 +249,23 @@ export function ImportClient({ initialSources }: ImportClientProps) {
       }
 
       setUploadProgress(100);
-      toast.success(`Đã tải lên thành công: ${selectedFile.name}`, {
-        closeButton: true,
-      });
-      setSources((prev) => [data.data, ...prev]);
+      const created = data.data as SourceItem;
+      setSources((prev) => [created, ...prev]);
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
+      }
+
+      if (created.status === SourceStatus.PENDING) {
+        toast.success(
+          `Đã tải lên ${fileToUpload.name}! Đang mở trình bóc tách AI OCR...`,
+          { closeButton: true },
+        );
+        router.push(`/import/${created.id}?auto=1`);
+      } else {
+        toast.success(`Đã tải lên thành công: ${fileToUpload.name}`, {
+          closeButton: true,
+        });
       }
     } catch (err: unknown) {
       toast.error(
@@ -324,7 +353,9 @@ export function ImportClient({ initialSources }: ImportClientProps) {
     }
     if (mimeType === "application/json") return "JSON";
     if (mimeType === "text/csv") return "CSV";
-    if (mimeType.startsWith("image/")) return "Hình ảnh";
+    if (mimeType === "application/pdf" || lower.endsWith(".pdf"))
+      return "PDF (AI OCR)";
+    if (mimeType.startsWith("image/")) return "Hình ảnh (AI OCR)";
     return mimeType;
   };
 
@@ -388,12 +419,12 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Tải tài liệu
           </h1>
           <Badge className="bg-primary text-black border-2 border-foreground font-bold">
-            Excel / CSV / JSON
+            Excel / CSV / JSON / PDF / Ảnh (AI OCR)
           </Badge>
         </div>
         <p className="mt-1 text-sm font-medium text-foreground/80">
-          Tải lên file đề thi Excel (.xlsx, .xls), JSON hoặc CSV để tạo bài kiểm
-          tra nhanh chóng.
+          Tải lên Excel (.xlsx, .xls), CSV, JSON hoặc PDF / Ảnh chụp đề thi để
+          DeepDoc + VietOCR &amp; Gemini AI tự động tạo câu hỏi.
         </p>
       </header>
 
@@ -413,14 +444,14 @@ export function ImportClient({ initialSources }: ImportClientProps) {
             Kéo thả tài liệu vào đây hoặc chọn từ máy
           </h2>
           <p className="mt-2 text-sm font-medium text-foreground/80">
-            Hỗ trợ file Excel (.xlsx, .xls), JSON hoặc CSV dung lượng tối đa
-            10MB.
+            Hỗ trợ Excel (.xlsx, .xls), CSV, JSON, PDF và Ảnh (PNG, JPG, WebP)
+            tối đa 10MB.
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls,.json,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv"
+            accept=".xlsx,.xls,.json,.csv,.pdf,.png,.jpg,.jpeg,.webp,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv,application/pdf,image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"

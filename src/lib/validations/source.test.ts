@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { uploadSourceInputSchema, MAX_FILE_SIZE } from "./source";
 
 describe("Source Upload Validation Schema", () => {
-  it("validates valid Excel, JSON and CSV files", () => {
+  it("validates valid Excel, JSON, CSV, PDF and Image files", () => {
     const validDocs = [
       { fileName: "questions.json", mimeType: "application/json" },
       { fileName: "template.csv", mimeType: "text/csv" },
@@ -12,6 +12,11 @@ describe("Source Upload Validation Schema", () => {
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       },
       { fileName: "questions.xls", mimeType: "application/vnd.ms-excel" },
+      { fileName: "de_thi.pdf", mimeType: "application/pdf" },
+      { fileName: "photo.png", mimeType: "image/png" },
+      { fileName: "scan.jpg", mimeType: "image/jpeg" },
+      { fileName: "scan.jpeg", mimeType: "image/jpeg" },
+      { fileName: "doc.webp", mimeType: "image/webp" },
     ];
 
     for (const doc of validDocs) {
@@ -24,28 +29,10 @@ describe("Source Upload Validation Schema", () => {
     }
   });
 
-  it("rejects removed PDF, image, Markdown and text formats", () => {
-    const postponedDocs = [
+  it("rejects unsupported Markdown, plain text and arbitrary file formats", () => {
+    const invalidFormats = [
       { fileName: "notes.md", mimeType: "text/markdown" },
       { fileName: "plain.txt", mimeType: "text/plain" },
-      { fileName: "de_thi.pdf", mimeType: "application/pdf" },
-      { fileName: "photo.png", mimeType: "image/png" },
-      { fileName: "scan.jpeg", mimeType: "image/jpeg" },
-      { fileName: "doc.webp", mimeType: "image/webp" },
-    ];
-
-    for (const doc of postponedDocs) {
-      const result = uploadSourceInputSchema.safeParse({
-        fileName: doc.fileName,
-        fileSize: 1024 * 100,
-        mimeType: doc.mimeType,
-      });
-      expect(result.success).toBe(false);
-    }
-  });
-
-  it("rejects unsupported file formats", () => {
-    const invalidFormats = [
       { fileName: "file.docx", mimeType: "application/msword" },
       { fileName: "script.sh", mimeType: "application/x-sh" },
       { fileName: "archive.zip", mimeType: "application/zip" },

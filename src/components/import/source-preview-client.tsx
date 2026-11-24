@@ -14,7 +14,10 @@ import {
   Layers,
   HelpCircle,
   RotateCw,
+  ScanText,
+  Wand2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -38,6 +41,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { parseQuestionsFromText, ParsedQuestion } from "@/lib/import/questions";
+import { isOcrMimeType } from "@/lib/validations/source";
+import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 
 interface SourceItem {
   id: string;
@@ -54,19 +59,34 @@ interface SourceItem {
 
 interface SourcePreviewClientProps {
   initialSource: SourceItem;
+  autoStart?: boolean;
 }
+
+type OcrMode = "auto" | "worker" | "gemini";
 
 export function SourcePreviewClient({
   initialSource,
+  autoStart = false,
 }: SourcePreviewClientProps) {
   const router = useRouter();
   const [source, setSource] = React.useState<SourceItem>(initialSource);
   const [text, setText] = React.useState<string>(initialSource.rawText || "");
+  const [activeTab, setActiveTab] = React.useState<string>("editor");
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveMessage, setSaveMessage] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState(
     initialSource.errorMessage || "",
   );
+
+  // OCR & Gemini AI states
+  const isOcrDoc = isOcrMimeType(source.mimeType);
+  const [ocrMode, setOcrMode] = React.useState<OcrMode>("auto");
+  const [isRunningOcr, setIsRunningOcr] = React.useState(false);
+  const [isParsingAi, setIsParsingAi] = React.useState(false);
+  const [ocrEngineLabel, setOcrEngineLabel] = React.useState<string | null>(
+    null,
+  );
+  const autoTriggeredRef = React.useRef(false);
 
   // Create Library Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
@@ -78,10 +98,112 @@ export function SourcePreviewClient({
   const [createLibError, setCreateLibError] = React.useState("");
 
   const parsedQuestions: ParsedQuestion[] = React.useMemo(() => {
+    if (source.status !== "COMPLETED") return [];
     return parseQuestionsFromText(text);
-  }, [text]);
+  }, [source.status, text]);
 
-  const handleSaveText = async () => {
+  const handleRunOcr = React.useCallback(
+    async (modeOverride?: OcrMode) => {
+      setIsRunningOcr(true);
+      setErrorMessage("");
+      setSaveMessage("");
+      setSource((prev) => ({ ...prev, status: "PROCESSING" }));
+
+      try {
+        const res = await fetch(`/api/sources/${source.id}/ocr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: modeOverride ?? ocrMode,
+            language: "vie",
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Bóc tách văn bản OCR thất bại.");
+        }
+
+        setSource(data.source);
+        setText(data.source.rawText || "");
+        setOcrEngineLabel(
+          data.ocrEngine === "gemini-vision"
+            ? "Gemini Vision"
+            : "DeepDoc + VietOCR",
+        );
+        setSaveMessage(
+          "Đã bóc tách văn bản tiếng Việt xong! Kiểm tra nhanh rồi bấm Phân tích bằng Gemini AI.",
+        );
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Lỗi bóc tách văn bản OCR.";
+        setErrorMessage(msg);
+        setSource((prev) => ({ ...prev, status: "FAILED", errorMessage: msg }));
+      } finally {
+        setIsRunningOcr(false);
+      }
+    },
+    [ocrMode, source.id],
+  );
+
+  React.useEffect(() => {
+    if (
+      autoStart &&
+      isOcrDoc &&
+      source.status === "PENDING" &&
+      !autoTriggeredRef.current
+    ) {
+      autoTriggeredRef.current = true;
+      void handleRunOcr("auto");
+    }
+  }, [autoStart, handleRunOcr, isOcrDoc, source.status]);
+
+  const handleParseWithGemini = async () => {
+    if (!text.trim()) {
+      setErrorMessage("Chưa có văn bản OCR để phân tích.");
+      return;
+    }
+
+    setIsParsingAi(true);
+    setErrorMessage("");
+    setSaveMessage("");
+
+    try {
+      const res = await fetch(`/api/sources/${source.id}/parse-ai`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText: text }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gemini AI không thể phân tích đề thi.");
+      }
+
+      setSource(data.source);
+      setText(data.source.rawText || "");
+      if (data.topic) {
+        setTopic(data.topic);
+      }
+      setActiveTab("preview");
+      toast.success(
+        `Gemini AI đã trích xuất thành công ${data.questionsCount} câu hỏi!`,
+      );
+      setSaveMessage(
+        `Gemini AI đã trích xuất ${data.questionsCount} câu hỏi chuẩn KaTeX. Hãy rà soát lại trước khi tạo bài kiểm tra.`,
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Lỗi phân tích đề thi với Gemini AI.";
+      setErrorMessage(msg);
+    } finally {
+      setIsParsingAi(false);
+    }
+  };
+
+  const handleSaveText = async (stage: "ocr" | "json" = "json") => {
     setIsSaving(true);
     setSaveMessage("");
     setErrorMessage("");
@@ -90,7 +212,7 @@ export function SourcePreviewClient({
       const res = await fetch(`/api/sources/${source.id}/content`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: text }),
+        body: JSON.stringify({ rawText: text, stage }),
       });
 
       const data = await res.json();
@@ -157,8 +279,17 @@ export function SourcePreviewClient({
         );
       case "PROCESSING":
         return (
-          <Badge className="bg-warning text-black border-2 border-foreground font-black uppercase animate-pulse">
-            <RotateCw className="mr-1 h-3.5 w-3.5 animate-spin" /> Đang xử lý
+          <Badge className="bg-warning text-black border-2 border-foreground font-black uppercase">
+            <RotateCw
+              className={`mr-1 h-3.5 w-3.5 ${
+                isRunningOcr || isParsingAi ? "animate-spin" : ""
+              }`}
+            />
+            {isRunningOcr
+              ? "Đang OCR..."
+              : isParsingAi
+                ? "Đang phân tích AI..."
+                : "Chờ phân tích AI"}
           </Badge>
         );
       case "FAILED":
@@ -233,8 +364,180 @@ export function SourcePreviewClient({
       )}
 
       {/* Main Content */}
-      {source.status === "PENDING" ||
-      (source.status === "FAILED" && !text.trim()) ? (
+      {isOcrDoc &&
+      (source.status === "PENDING" ||
+        (source.status === "FAILED" && !text.trim()) ||
+        (source.status === "PROCESSING" && !text.trim())) ? (
+        <Card className="border-3 border-foreground bg-card p-8 shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded border-2 border-foreground bg-primary shadow-[3px_3px_0px_hsl(var(--shadow-color))]">
+              <ScanText
+                className={`h-7 w-7 text-black ${
+                  isRunningOcr ? "animate-pulse" : ""
+                }`}
+              />
+            </div>
+            <CardTitle className="text-2xl font-black uppercase">
+              {isRunningOcr
+                ? "Đang nhận dạng văn bản tiếng Việt..."
+                : "Bước 1: Bóc tách văn bản đề thi (OCR)"}
+            </CardTitle>
+            <CardDescription className="mx-auto max-w-xl text-sm font-medium">
+              Hệ thống sử dụng <strong>DeepDoc + VietOCR</strong> để bóc tách
+              chữ tiếng Việt có dấu, sau đó chuyển cho{" "}
+              <strong>Google Gemini AI</strong> chuẩn hóa câu hỏi và công thức
+              KaTeX.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="mx-auto max-w-lg space-y-5 pt-4">
+            <div className="space-y-2">
+              <Label
+                htmlFor="ocr-mode-select"
+                className="text-xs font-black uppercase"
+              >
+                Chế độ nhận dạng OCR
+              </Label>
+              <select
+                id="ocr-mode-select"
+                value={ocrMode}
+                disabled={isRunningOcr}
+                onChange={(e) => setOcrMode(e.target.value as OcrMode)}
+                className="w-full rounded border-2 border-foreground bg-background px-3 py-2.5 text-sm font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+              >
+                <option value="auto">
+                  Tự động (DeepDoc + VietOCR, dự phòng Gemini)
+                </option>
+                <option value="worker">Chỉ dùng DeepDoc + VietOCR</option>
+                <option value="gemini">
+                  Dùng Gemini Vision (Tốt cho nhiều sơ đồ/ảnh)
+                </option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button
+                type="button"
+                disabled={isRunningOcr}
+                onClick={() => handleRunOcr()}
+                className="w-full sm:w-auto bg-primary text-black font-black uppercase border-2 border-foreground px-6 py-5 shadow-[4px_4px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+              >
+                {isRunningOcr ? (
+                  <>
+                    <RotateCw className="mr-2 h-4 w-4 animate-spin" />
+                    Đang bóc tách OCR...
+                  </>
+                ) : (
+                  <>
+                    <ScanText className="mr-2 h-4 w-4" />
+                    Bắt đầu bóc tách văn bản (OCR)
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : isOcrDoc && source.status === "PROCESSING" && text.trim() ? (
+        <div className="space-y-5">
+          {/* Two-step progress card */}
+          <Card className="border-3 border-foreground bg-primary/15 p-4 shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-success text-black border-2 border-foreground font-black uppercase">
+                    Bước 1: Đã bóc tách OCR
+                  </Badge>
+                  {ocrEngineLabel && (
+                    <Badge
+                      variant="outline"
+                      className="border-2 border-foreground bg-background font-bold"
+                    >
+                      Engine: {ocrEngineLabel}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-sm font-bold">
+                  Kiểm tra nhanh văn bản OCR bên dưới, sau đó bấm nút phân tích
+                  để Gemini AI chuyển sang bộ câu hỏi JSON.
+                </p>
+              </div>
+              <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isRunningOcr || isParsingAi}
+                  onClick={() => handleRunOcr()}
+                  className="border-2 border-foreground bg-background font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                >
+                  <RotateCw
+                    className={`mr-1.5 h-4 w-4 shrink-0 ${isRunningOcr ? "animate-spin" : ""}`}
+                  />
+                  Chạy lại OCR
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isParsingAi || isRunningOcr || !text.trim()}
+                  onClick={handleParseWithGemini}
+                  className="w-full sm:w-auto h-auto min-h-9 whitespace-normal text-center py-2 bg-primary text-black font-black uppercase border-2 border-foreground shadow-[3px_3px_0px_hsl(var(--shadow-color))] hover:bg-primary/90"
+                >
+                  {isParsingAi ? (
+                    <>
+                      <RotateCw className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+                      Gemini AI đang phân tích...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="mr-2 h-4 w-4 shrink-0" />
+                      Phân tích câu hỏi bằng Gemini AI
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="border-3 border-foreground bg-card shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-lg font-bold uppercase">
+                    Văn bản OCR thô (Chỉnh sửa nếu cần)
+                  </CardTitle>
+                  <CardDescription className="text-xs font-medium">
+                    Sửa lỗi chính tả OCR nếu cần thiết, rồi bấm &quot;Phân tích
+                    câu hỏi bằng Gemini AI&quot;.
+                  </CardDescription>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isSaving || isParsingAi}
+                  onClick={() => handleSaveText("ocr")}
+                  className="border-2 border-foreground font-bold shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
+                >
+                  <Save className="mr-1.5 h-4 w-4" />
+                  {isSaving ? "Đang lưu..." : "Lưu bản nháp OCR"}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Label htmlFor="ocr-raw-text" className="sr-only">
+                Văn bản OCR thô
+              </Label>
+              <Textarea
+                id="ocr-raw-text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={18}
+                className="w-full font-mono text-sm leading-relaxed border-2 border-foreground p-4 bg-background resize-y"
+                placeholder="Văn bản tiếng Việt trích xuất từ OCR..."
+              />
+            </CardContent>
+          </Card>
+        </div>
+      ) : source.status === "PENDING" ||
+        (source.status === "FAILED" && !text.trim()) ? (
         <Card className="border-3 border-foreground bg-card p-8 text-center shadow-[4px_4px_0px_hsl(var(--shadow-color))]">
           <CardHeader>
             <CardTitle className="text-2xl font-black uppercase">
@@ -242,7 +545,7 @@ export function SourcePreviewClient({
             </CardTitle>
             <CardDescription className="text-base font-medium">
               Tài liệu chưa có văn bản bóc tách. Vui lòng tải lên tệp Excel
-              (.xlsx, .xls), JSON hoặc CSV.
+              (.xlsx, .xls), JSON, CSV, PDF hoặc Ảnh.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center gap-4 pt-4">
@@ -256,7 +559,11 @@ export function SourcePreviewClient({
         </Card>
       ) : (
         <div className="space-y-6">
-          <Tabs defaultValue="editor" className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="w-full"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-2">
               <TabsList className="bg-muted border-2 border-foreground flex-wrap h-auto">
                 <TabsTrigger
@@ -284,7 +591,7 @@ export function SourcePreviewClient({
                 <Button
                   size="sm"
                   disabled={isSaving}
-                  onClick={handleSaveText}
+                  onClick={() => handleSaveText("json")}
                   className="bg-secondary text-secondary-foreground font-bold border-2 border-foreground shadow-[2px_2px_0px_hsl(var(--shadow-color))]"
                 >
                   <Save className="mr-1.5 h-4 w-4" />
@@ -342,55 +649,102 @@ export function SourcePreviewClient({
                 </Card>
               ) : (
                 <div className="space-y-4">
-                  {parsedQuestions.map((q, idx) => (
-                    <Card
-                      key={idx}
-                      className="border-3 border-foreground bg-card p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
-                    >
-                      <div className="flex items-start justify-between gap-4 mb-3">
-                        <span className="font-black text-sm bg-primary text-black border-2 border-foreground px-2 py-0.5">
-                          Câu {idx + 1}
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className="border-2 border-foreground font-bold"
-                        >
-                          Đáp án đúng: {q.correctAnswer}
-                        </Badge>
-                      </div>
-                      <p className="font-bold text-base mb-4">
-                        <MathText content={q.text} />
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {q.options.map((opt) => {
-                          const isCorrect = opt.id === q.correctAnswer;
-                          return (
-                            <div
-                              key={opt.id}
-                              className={`p-2.5 border-2 border-foreground text-sm font-semibold flex items-center gap-2 ${
-                                isCorrect
-                                  ? "bg-success/20 border-success"
-                                  : "bg-background"
-                              }`}
+                  {parsedQuestions.map((q, idx) => {
+                    const tfMap =
+                      q.type === "TRUE_FALSE"
+                        ? parseTrueFalseMap(q.correctAnswer)
+                        : {};
+                    return (
+                      <Card
+                        key={idx}
+                        className="border-3 border-foreground bg-card p-5 shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-black text-sm bg-primary text-black border-2 border-foreground px-2 py-0.5">
+                              Câu {idx + 1}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className="border-2 border-foreground text-xs font-bold"
                             >
-                              <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
-                                {opt.id}
-                              </span>
-                              <span>
-                                <MathText content={opt.text} />
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {q.explanation && (
-                        <div className="mt-3 text-xs font-medium text-muted-foreground italic border-t-2 border-foreground/20 pt-2">
-                          <span className="font-bold">Giải thích: </span>
-                          <MathText content={q.explanation} />
+                              {q.type === "TRUE_FALSE"
+                                ? "Đúng / Sai"
+                                : q.type === "SHORT_ANSWER"
+                                  ? "Trả lời ngắn"
+                                  : "Trắc nghiệm"}
+                            </Badge>
+                          </div>
+                          {q.type !== "TRUE_FALSE" ||
+                          Object.keys(tfMap).length <= 1 ? (
+                            <Badge
+                              variant="outline"
+                              className="border-2 border-foreground font-bold"
+                            >
+                              Đáp án đúng: {q.correctAnswer}
+                            </Badge>
+                          ) : null}
                         </div>
-                      )}
-                    </Card>
-                  ))}
+                        <div className="font-bold text-base mb-4">
+                          <MathText content={q.text} />
+                        </div>
+                        {q.options.length > 0 && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {q.options.map((opt) => {
+                              const isTfSubitem =
+                                q.type === "TRUE_FALSE" &&
+                                Object.keys(tfMap).length > 0 &&
+                                opt.id.toLowerCase() in tfMap;
+                              const subValue = isTfSubitem
+                                ? tfMap[opt.id.toLowerCase()]
+                                : false;
+                              const isCorrect = isTfSubitem
+                                ? subValue
+                                : opt.id.toLowerCase() ===
+                                  q.correctAnswer.toLowerCase();
+
+                              return (
+                                <div
+                                  key={opt.id}
+                                  className={`p-2.5 border-2 border-foreground text-sm font-semibold flex items-center justify-between gap-2 ${
+                                    isCorrect
+                                      ? "bg-success/20 border-success"
+                                      : "bg-background"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-black px-1.5 py-0.5 border border-foreground bg-muted text-xs">
+                                      {opt.id}
+                                    </span>
+                                    <span>
+                                      <MathText content={opt.text} />
+                                    </span>
+                                  </div>
+                                  {isTfSubitem && (
+                                    <Badge
+                                      className={`border border-foreground text-[11px] font-black ${
+                                        subValue
+                                          ? "bg-success text-black"
+                                          : "bg-destructive/20 text-destructive"
+                                      }`}
+                                    >
+                                      {subValue ? "Đúng" : "Sai"}
+                                    </Badge>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {q.explanation && (
+                          <div className="mt-3 text-xs font-medium text-muted-foreground italic border-t-2 border-foreground/20 pt-2">
+                            <span className="font-bold">Giải thích: </span>
+                            <MathText content={q.explanation} />
+                          </div>
+                        )}
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </TabsContent>
