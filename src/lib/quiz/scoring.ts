@@ -234,3 +234,30 @@ export function gradeQuestion(
     maxPoints,
   };
 }
+
+/**
+ * Converts total earned points into the 10-point scale rounded to 1 decimal place.
+ */
+export function computeScaledScore(
+  totalEarnedPoints: number,
+  totalMaxPoints: number,
+): number {
+  if (totalMaxPoints <= 0) return 0;
+  return Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10;
+}
+
+/**
+ * Computes final score from originalScore while preserving teacher review status & penalty.
+ */
+export function applyPenaltyToScore(
+  originalScore: number,
+  reviewStatus: string,
+  penaltyPoints?: number | null,
+): number {
+  if (reviewStatus === "INVALID") return 0;
+  if (reviewStatus === "PENALIZED") {
+    const penalty = Math.max(0, penaltyPoints ?? 0);
+    return Math.max(0, Math.round((originalScore - penalty) * 10) / 10);
+  }
+  return originalScore;
+}

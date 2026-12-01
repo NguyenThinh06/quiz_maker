@@ -313,7 +313,15 @@ export function ExamQuestionsPageClient({
         },
       }));
 
-      toast.success("Đã cập nhật câu hỏi thành công!");
+      const regradedCount =
+        typeof json.regradedAttemptsCount === "number"
+          ? json.regradedAttemptsCount
+          : 0;
+      toast.success(
+        regradedCount > 0
+          ? `Đã cập nhật câu hỏi và chấm lại điểm cho ${regradedCount} bài làm!`
+          : "Đã cập nhật câu hỏi thành công!",
+      );
       setIsQuestionModalOpen(false);
       setEditingQuestion(null);
     } catch (err: unknown) {

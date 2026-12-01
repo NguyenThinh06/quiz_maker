@@ -9,7 +9,11 @@ import {
   ReviewAttemptInput,
 } from "@/lib/validations/exam";
 import { QuizQuestionSafe } from "@/services/quiz.service";
-import { gradeQuestion } from "@/lib/quiz/scoring";
+import {
+  applyPenaltyToScore,
+  computeScaledScore,
+  gradeQuestion,
+} from "@/lib/quiz/scoring";
 
 const CODE_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
@@ -605,10 +609,7 @@ export async function submitExamAttempt(
     });
   }
 
-  const score =
-    totalMaxPoints > 0
-      ? Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10
-      : 0;
+  const score = computeScaledScore(totalEarnedPoints, totalMaxPoints);
   const completedAt = new Date();
 
   const attempt = await prisma.$transaction(
@@ -885,23 +886,15 @@ export async function reviewExamAttempt(
   }
 
   const originalScore = attempt.originalScore ?? attempt.score;
-  let finalScore = originalScore;
-  let penaltyPoints = 0;
-
-  if (input.reviewStatus === "INVALID") {
-    finalScore = 0;
-    penaltyPoints = 0;
-  } else if (input.reviewStatus === "PENALIZED") {
-    penaltyPoints = Math.max(0, input.penaltyPoints || 0);
-    finalScore = Math.max(
-      0,
-      Math.round((originalScore - penaltyPoints) * 10) / 10,
-    );
-  } else {
-    // VALID
-    finalScore = originalScore;
-    penaltyPoints = 0;
-  }
+  const penaltyPoints =
+    input.reviewStatus === "PENALIZED"
+      ? Math.max(0, input.penaltyPoints || 0)
+      : 0;
+  const finalScore = applyPenaltyToScore(
+    originalScore,
+    input.reviewStatus,
+    penaltyPoints,
+  );
 
   const updated = await prisma.attempt.update({
     where: { id: attemptId },
