@@ -1658,13 +1658,13 @@ export function DashboardClient({
               {sources.map((s) => (
                 <Card
                   key={s.id}
-                  className={`flex flex-col justify-between border-2 border-foreground p-4 rounded transition-all ${
+                  className={`min-w-0 flex flex-col justify-between border-2 border-foreground p-4 rounded transition-all ${
                     selectedDashboardSourceIds.includes(s.id)
                       ? "border-primary bg-primary/10 shadow-[4px_4px_0px_hsl(var(--shadow-color))]"
                       : "bg-card shadow-[3px_3px_0px_hsl(var(--shadow-color))]"
                   }`}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <input
@@ -1719,11 +1719,13 @@ export function DashboardClient({
                       </div>
                     </div>
                     <h3
-                      className="mt-2 text-base font-black uppercase truncate flex items-center gap-1.5"
+                      className="mt-2 min-w-0 flex items-center gap-1.5 text-base font-black uppercase"
                       title={s.fileName}
                     >
                       <FileText className="h-4 w-4 shrink-0 text-primary" />
-                      {s.fileName}
+                      <span className="min-w-0 flex-1 truncate">
+                        {s.fileName}
+                      </span>
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5 font-medium">
                       {(s.fileSize / 1024 / 1024).toFixed(2)} MB •{" "}
@@ -2002,8 +2004,8 @@ export function DashboardClient({
 
       {/* -------------------- CREATE LIBRARY MODAL -------------------- */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-lg">
-          <DialogHeader>
+        <DialogContent className="flex flex-col gap-0 max-h-[90vh] overflow-hidden border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-xl p-0">
+          <DialogHeader className="shrink-0 border-b border-foreground/15 px-4 pt-4 pb-3 pr-12 text-left sm:px-6 sm:pt-5">
             <DialogTitle className="text-xl font-black uppercase">
               Tạo thư viện câu hỏi mới
             </DialogTitle>
@@ -2013,155 +2015,178 @@ export function DashboardClient({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreate} className="space-y-4">
-            {errorMessage && (
-              <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive">
-                {errorMessage}
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">
-                Tên thư viện *
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="VD: Kiểm tra Toán 12 - Học kỳ 1"
-                className="border-2 border-foreground font-medium"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">
-                Chủ đề / Môn học
-              </label>
-              <Input
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="VD: Toán học, Vật lý, Tiếng Anh..."
-                className="border-2 border-foreground font-medium"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">Mô tả</label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ghi chú về bộ đề, thời lượng gợi ý, nội dung ôn tập..."
-                className="border-2 border-foreground font-medium"
-                rows={2}
-              />
-            </div>
-
-            {/* Visibility Mode */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase text-foreground">
-                Chế độ hiển thị
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsPublic(false)}
-                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
-                    !isPublic
-                      ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <Lock className="h-3.5 w-3.5" />
-                    <span>Riêng tư</span>
-                  </div>
-                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
-                    Chỉ bạn mới xem & làm bài
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsPublic(true)}
-                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
-                    isPublic
-                      ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
-                      : "bg-muted text-foreground/80 font-bold hover:bg-card"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <Globe className="h-3.5 w-3.5 text-emerald-800" />
-                    <span>Công khai</span>
-                  </div>
-                  <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
-                    Ai có link/kho đề đều làm được
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            {/* Optional Source Import */}
-            {completedSources.length > 0 && (
-              <div className="border-2 border-foreground bg-muted p-3.5 rounded-lg space-y-2">
-                <div className="flex items-center justify-between pb-2 border-b border-foreground/15">
-                  <label className="flex items-center gap-1.5 text-xs font-black uppercase text-foreground">
-                    <Sparkles className="h-4 w-4 text-foreground" />
-                    Nhập câu hỏi từ tài liệu ({selectedSourceIds.length}/
-                    {completedSources.length})
-                  </label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (
-                        selectedSourceIds.length === completedSources.length
-                      ) {
-                        setSelectedSourceIds([]);
-                      } else {
-                        setSelectedSourceIds(completedSources.map((s) => s.id));
-                      }
-                    }}
-                    className="h-6 px-2 text-[11px] font-bold border border-foreground"
-                  >
-                    {selectedSourceIds.length === completedSources.length
-                      ? "Bỏ chọn"
-                      : "Chọn tất cả"}
-                  </Button>
+          <form
+            onSubmit={handleCreate}
+            className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden"
+          >
+            <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overflow-x-hidden px-4 py-3.5 sm:px-6 sm:py-4">
+              {errorMessage && (
+                <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive break-words">
+                  {errorMessage}
                 </div>
-                <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                  {completedSources.map((s) => (
-                    <label
-                      key={s.id}
-                      className="flex items-center gap-2.5 p-2 border border-foreground/25 bg-card rounded text-xs cursor-pointer hover:bg-accent/20 transition-colors"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedSourceIds.includes(s.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedSourceIds((prev) => [...prev, s.id]);
-                          } else {
-                            setSelectedSourceIds((prev) =>
-                              prev.filter((id) => id !== s.id),
-                            );
-                          }
-                        }}
-                        className="h-4 w-4 rounded border-2 border-foreground accent-primary"
-                      />
-                      <span
-                        className="truncate font-bold flex-1 text-foreground"
-                        title={s.fileName}
-                      >
-                        {s.fileName}
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="create-library-name"
+                  className="block text-xs font-black uppercase"
+                >
+                  Tên thư viện *
+                </label>
+                <Input
+                  id="create-library-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="VD: Kiểm tra Toán 12 - Học kỳ 1"
+                  className="h-10 min-w-0 w-full border-2 border-foreground font-medium"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="create-library-topic"
+                  className="block text-xs font-black uppercase"
+                >
+                  Chủ đề / Môn học
+                </label>
+                <Input
+                  id="create-library-topic"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="VD: Toán học, Vật lý, Tiếng Anh..."
+                  className="h-10 min-w-0 w-full border-2 border-foreground font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="create-library-description"
+                  className="block text-xs font-black uppercase"
+                >
+                  Mô tả
+                </label>
+                <Textarea
+                  id="create-library-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Ghi chú về bộ đề, thời lượng gợi ý, nội dung ôn tập..."
+                  className="min-h-[64px] min-w-0 w-full border-2 border-foreground py-2 font-medium"
+                  rows={2}
+                />
+              </div>
+
+              {/* Visibility Mode */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase text-foreground">
+                  Chế độ hiển thị
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsPublic(false)}
+                    className={`min-w-0 p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                      !isPublic
+                        ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <Lock className="h-3.5 w-3.5 shrink-0" />
+                      <span>Riêng tư</span>
+                    </div>
+                    <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                      Chỉ bạn mới xem &amp; làm bài
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPublic(true)}
+                    className={`min-w-0 p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                      isPublic
+                        ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
+                        : "bg-muted text-foreground/80 font-bold hover:bg-card"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <Globe className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
+                      <span>Công khai</span>
+                    </div>
+                    <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
+                      Ai có link/kho đề đều làm được
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Optional Source Import */}
+              {completedSources.length > 0 && (
+                <div className="min-w-0 w-full border-2 border-foreground bg-muted p-3 sm:p-3.5 rounded-lg space-y-2 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-foreground/15">
+                    <label className="min-w-0 flex items-center gap-1.5 text-xs font-black uppercase text-foreground">
+                      <Sparkles className="h-4 w-4 shrink-0 text-foreground" />
+                      <span>
+                        Nhập câu hỏi từ tài liệu ({selectedSourceIds.length}/
+                        {completedSources.length})
                       </span>
                     </label>
-                  ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (
+                          selectedSourceIds.length === completedSources.length
+                        ) {
+                          setSelectedSourceIds([]);
+                        } else {
+                          setSelectedSourceIds(
+                            completedSources.map((s) => s.id),
+                          );
+                        }
+                      }}
+                      className="h-6 shrink-0 px-2 text-[11px] font-bold border border-foreground"
+                    >
+                      {selectedSourceIds.length === completedSources.length
+                        ? "Bỏ chọn"
+                        : "Chọn tất cả"}
+                    </Button>
+                  </div>
+                  <div className="min-w-0 max-h-32 overflow-y-auto overflow-x-hidden space-y-1.5 pr-1">
+                    {completedSources.map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex min-w-0 w-full items-center gap-2.5 p-2 border border-foreground/25 bg-card rounded text-xs cursor-pointer hover:bg-accent/20 transition-colors overflow-hidden"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedSourceIds.includes(s.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedSourceIds((prev) => [...prev, s.id]);
+                            } else {
+                              setSelectedSourceIds((prev) =>
+                                prev.filter((id) => id !== s.id),
+                              );
+                            }
+                          }}
+                          className="h-4 w-4 shrink-0 rounded border-2 border-foreground accent-primary"
+                        />
+                        <span
+                          className="min-w-0 flex-1 truncate font-bold text-foreground"
+                          title={s.fileName}
+                        >
+                          {s.fileName}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
-            <DialogFooter className="pt-2">
+            <DialogFooter className="shrink-0 border-t border-foreground/15 bg-card px-4 py-3 sm:px-6">
               <Button
                 type="button"
                 variant="outline"
@@ -2188,8 +2213,8 @@ export function DashboardClient({
         open={!!editingLib}
         onOpenChange={(open) => !open && setEditingLib(null)}
       >
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-lg">
-          <DialogHeader>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-lg p-4 sm:p-6">
+          <DialogHeader className="pr-8 text-left">
             <DialogTitle className="text-xl font-black uppercase">
               Chỉnh sửa thông tin thư viện
             </DialogTitle>
@@ -2198,81 +2223,95 @@ export function DashboardClient({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleEdit} className="space-y-4">
+          <form onSubmit={handleEdit} className="min-w-0 w-full space-y-4">
             {errorMessage && (
-              <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive">
+              <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive break-words">
                 {errorMessage}
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">
+              <label
+                htmlFor="edit-library-name"
+                className="block text-xs font-black uppercase"
+              >
                 Tên thư viện *
               </label>
               <Input
+                id="edit-library-name"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="border-2 border-foreground font-medium"
+                className="min-w-0 w-full border-2 border-foreground font-medium"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">
+              <label
+                htmlFor="edit-library-topic"
+                className="block text-xs font-black uppercase"
+              >
                 Chủ đề / Môn học
               </label>
               <Input
+                id="edit-library-topic"
                 value={editTopic}
                 onChange={(e) => setEditTopic(e.target.value)}
-                className="border-2 border-foreground font-medium"
+                className="min-w-0 w-full border-2 border-foreground font-medium"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase">Mô tả</label>
+              <label
+                htmlFor="edit-library-description"
+                className="block text-xs font-black uppercase"
+              >
+                Mô tả
+              </label>
               <Textarea
+                id="edit-library-description"
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
-                className="border-2 border-foreground font-medium"
+                className="min-w-0 w-full border-2 border-foreground font-medium"
                 rows={2}
               />
             </div>
 
             {/* Visibility Mode */}
             <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase text-foreground">
+              <label className="block text-xs font-black uppercase text-foreground">
                 Chế độ hiển thị
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setEditIsPublic(false)}
-                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                  className={`min-w-0 p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
                     !editIsPublic
                       ? "bg-primary text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
                       : "bg-muted text-foreground/80 font-bold hover:bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 text-xs">
-                    <Lock className="h-3.5 w-3.5" />
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
                     <span>Riêng tư</span>
                   </div>
                   <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
-                    Chỉ bạn mới xem & làm bài
+                    Chỉ bạn mới xem &amp; làm bài
                   </p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setEditIsPublic(true)}
-                  className={`p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
+                  className={`min-w-0 p-2.5 rounded border-2 border-foreground text-left transition-all cursor-pointer ${
                     editIsPublic
                       ? "bg-emerald-300 text-black font-black shadow-[2px_2px_0px_hsl(var(--shadow-color))] -translate-y-0.5"
                       : "bg-muted text-foreground/80 font-bold hover:bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 text-xs">
-                    <Globe className="h-3.5 w-3.5 text-emerald-800" />
+                    <Globe className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
                     <span>Công khai</span>
                   </div>
                   <p className="text-[10px] text-foreground/70 font-medium mt-0.5">
@@ -2309,12 +2348,12 @@ export function DashboardClient({
         open={!!deletingLib}
         onOpenChange={(open) => !open && setDeletingLib(null)}
       >
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
-          <DialogHeader>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md p-4 sm:p-6">
+          <DialogHeader className="pr-8 text-left">
             <DialogTitle className="text-xl font-black uppercase text-destructive">
               Xác nhận xóa thư viện
             </DialogTitle>
-            <DialogDescription className="text-xs font-semibold">
+            <DialogDescription className="text-xs font-semibold break-words [overflow-wrap:anywhere]">
               Hành động này sẽ xóa vĩnh viễn thư viện &quot;{deletingLib?.name}
               &quot; và toàn bộ câu hỏi liên quan.
             </DialogDescription>
@@ -2386,13 +2425,13 @@ export function DashboardClient({
         open={!!deletingDashboardSource}
         onOpenChange={(open) => !open && setDeletingDashboardSource(null)}
       >
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md">
-          <DialogHeader>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] max-w-md p-4 sm:p-6">
+          <DialogHeader className="pr-8 text-left">
             <DialogTitle className="text-xl font-black uppercase text-destructive flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
-              Xác nhận xóa tài liệu
+              <Trash2 className="h-5 w-5 shrink-0" />
+              <span>Xác nhận xóa tài liệu</span>
             </DialogTitle>
-            <DialogDescription className="text-xs font-semibold">
+            <DialogDescription className="text-xs font-semibold break-words [overflow-wrap:anywhere]">
               Bạn có chắc chắn muốn xóa tài liệu &quot;
               {deletingDashboardSource?.fileName}&quot; khỏi hệ thống không?
             </DialogDescription>

@@ -787,9 +787,9 @@ export function SourcePreviewClient({
 
       {/* Modal tạo bài kiểm tra từ tài liệu */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="border-3 border-foreground bg-background shadow-[5px_5px_0px_hsl(var(--shadow-color))]">
-          <form onSubmit={handleCreateLibrary}>
-            <DialogHeader>
+        <DialogContent className="border-3 border-foreground bg-background shadow-[5px_5px_0px_hsl(var(--shadow-color))] p-4 sm:p-6">
+          <form onSubmit={handleCreateLibrary} className="min-w-0 w-full">
+            <DialogHeader className="pr-8 text-left">
               <DialogTitle className="text-xl font-black uppercase">
                 Tạo bài kiểm tra từ tài liệu
               </DialogTitle>

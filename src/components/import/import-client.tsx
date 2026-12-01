@@ -641,12 +641,15 @@ export function ImportClient({ initialSources }: ImportClientProps) {
 
       {/* Create Library from Selected Sources Dialog */}
       <Dialog open={isCreateLibOpen} onOpenChange={setIsCreateLibOpen}>
-        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md">
-          <form onSubmit={handleConfirmCreateLibrary}>
-            <DialogHeader>
+        <DialogContent className="border-3 border-foreground bg-card shadow-[6px_6px_0px_hsl(var(--shadow-color))] sm:max-w-md p-4 sm:p-6">
+          <form
+            onSubmit={handleConfirmCreateLibrary}
+            className="min-w-0 w-full"
+          >
+            <DialogHeader className="pr-8 text-left">
               <DialogTitle className="text-2xl font-black uppercase flex items-center gap-2">
-                <Sparkles className="h-6 w-6 text-primary" />
-                Tạo thư viện từ {selectedSourceIds.length} tài liệu
+                <Sparkles className="h-6 w-6 shrink-0 text-primary" />
+                <span>Tạo thư viện từ {selectedSourceIds.length} tài liệu</span>
               </DialogTitle>
               <DialogDescription className="font-medium text-foreground/80">
                 Toàn bộ câu hỏi từ các tài liệu đã chọn sẽ được gộp tự động vào
