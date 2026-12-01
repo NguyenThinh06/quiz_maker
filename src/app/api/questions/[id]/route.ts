@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import {
   getQuestionById,
-  updateQuestion,
+  updateQuestionAndRegrade,
   deleteQuestion,
 } from "@/services/question.service";
 import { updateQuestionSchema } from "@/lib/validations/question";
@@ -70,8 +70,12 @@ export async function PATCH(request: Request, context: RouteParams) {
     }
 
     try {
-      const updated = await updateQuestion(id, session.user.id, parsed.data);
-      return NextResponse.json({ data: updated });
+      const { question, regradedAttemptsCount } =
+        await updateQuestionAndRegrade(id, session.user.id, parsed.data);
+      return NextResponse.json({
+        data: question,
+        regradedAttemptsCount,
+      });
     } catch (error) {
       return apiErrorResponse(error);
     }

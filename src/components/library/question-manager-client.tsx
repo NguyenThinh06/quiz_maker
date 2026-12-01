@@ -551,10 +551,18 @@ export function QuestionManagerClient({
           throw new Error(data.error || "Không thể cập nhật câu hỏi");
         }
 
-        const { data } = await res.json();
+        const { data, regradedAttemptsCount } = await res.json();
         setQuestions((prev) =>
           prev.map((q) => (q.id === editingQuestion.id ? data : q)),
         );
+        if (
+          typeof regradedAttemptsCount === "number" &&
+          regradedAttemptsCount > 0
+        ) {
+          toast.success(
+            `Đã cập nhật câu hỏi và chấm lại điểm cho ${regradedAttemptsCount} bài làm!`,
+          );
+        }
       } else {
         const res = await fetch(`/api/libraries/${library.id}/questions`, {
           method: "POST",

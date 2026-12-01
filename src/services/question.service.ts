@@ -1,4 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
+import {
+  applyPenaltyToScore,
+  computeScaledScore,
+  gradeQuestion,
+} from "@/lib/quiz/scoring";
 import { deleteImageFromR2 } from "@/lib/storage/r2";
 import {
   getLibraryById,
@@ -73,7 +78,132 @@ export async function createQuestion(
   });
 }
 
-export async function updateQuestion(
+function hasGradingChanges(
+  current: {
+    correctAnswer: string;
+    type: string;
+    points?: number | null;
+    options: unknown;
+  },
+  next: {
+    correctAnswer: string;
+    type: string;
+    points?: number | null;
+    options: unknown;
+  },
+): boolean {
+  return (
+    current.correctAnswer !== next.correctAnswer ||
+    current.type !== next.type ||
+    Number(current.points ?? 1.0) !== Number(next.points ?? 1.0) ||
+    JSON.stringify(current.options) !== JSON.stringify(next.options)
+  );
+}
+
+/**
+ * Re-grades all existing attempts containing the updated question so student scores
+ * and ranking update automatically when the teacher changes the answer key, options,
+ * question type, or points.
+ */
+export async function regradeAttemptsForQuestion(
+  questionId: string,
+): Promise<number> {
+  const affectedAnswers = await prisma.attemptAnswer.findMany({
+    where: { questionId },
+    select: { attemptId: true },
+  });
+
+  if (affectedAnswers.length === 0) {
+    return 0;
+  }
+
+  const attemptIds = Array.from(
+    new Set(affectedAnswers.map((answer) => answer.attemptId)),
+  );
+
+  const attempts = await prisma.attempt.findMany({
+    where: { id: { in: attemptIds } },
+    include: {
+      answers: {
+        include: {
+          question: true,
+        },
+      },
+    },
+  });
+
+  if (attempts.length === 0) {
+    return 0;
+  }
+
+  await prisma.$transaction(
+    async (tx) => {
+      for (const attempt of attempts) {
+        let correctCount = 0;
+        let totalEarnedPoints = 0;
+        let totalMaxPoints = 0;
+
+        for (const ans of attempt.answers) {
+          const q = ans.question;
+          const qPoints = Number(q.points ?? 1.0) > 0 ? Number(q.points) : 1.0;
+          totalMaxPoints += qPoints;
+          const optionsCount = Array.isArray(q.options) ? q.options.length : 0;
+
+          const grade = gradeQuestion(
+            q.type,
+            q.correctAnswer,
+            ans.selectedAnswer,
+            qPoints,
+            optionsCount,
+          );
+          totalEarnedPoints += grade.earnedPoints;
+
+          if (grade.isCorrect) {
+            correctCount++;
+          }
+
+          if (
+            ans.questionId === questionId &&
+            (ans.isCorrect !== grade.isCorrect ||
+              Number(ans.earnedPoints ?? 0) !== grade.earnedPoints)
+          ) {
+            await tx.attemptAnswer.update({
+              where: { id: ans.id },
+              data: {
+                isCorrect: grade.isCorrect,
+                earnedPoints: grade.earnedPoints,
+              },
+            });
+          }
+        }
+
+        const newOriginalScore = computeScaledScore(
+          totalEarnedPoints,
+          totalMaxPoints,
+        );
+        const newScore = applyPenaltyToScore(
+          newOriginalScore,
+          attempt.reviewStatus,
+          attempt.penaltyPoints,
+        );
+
+        await tx.attempt.update({
+          where: { id: attempt.id },
+          data: {
+            score: newScore,
+            originalScore: newOriginalScore,
+            correctCount,
+          },
+        });
+      }
+    },
+    { timeout: 15000, maxWait: 5000 },
+  );
+
+  return attempts.length;
+}
+
+export async function updateQuestionAndRegrade(
   questionId: string,
   userId: string,
   data: UpdateQuestionInput,
@@ -88,13 +218,28 @@ export async function updateQuestion(
     void deleteImageFromR2(current.imageUrl);
   }
 
-  return prisma.question.update({
+  const updated = await prisma.question.update({
     where: { id: questionId },
     data: {
       ...valid,
       imageUrl: newImageUrl,
     },
   });
+
+  const regradedAttemptsCount = hasGradingChanges(current, valid)
+    ? await regradeAttemptsForQuestion(questionId)
+    : 0;
+
+  return { question: updated, regradedAttemptsCount };
+}
+
+export async function updateQuestion(
+  questionId: string,
+  userId: string,
+  data: UpdateQuestionInput,
+) {
+  const { question } = await updateQuestionAndRegrade(questionId, userId, data);
+  return question;
 }
 
 export async function deleteQuestion(questionId: string, userId: string) {

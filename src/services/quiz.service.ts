@@ -1,7 +1,7 @@
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
-import { gradeQuestion } from "@/lib/quiz/scoring";
+import { computeScaledScore, gradeQuestion } from "@/lib/quiz/scoring";
 
 export interface QuizQuestionSafe {
   id: string;
@@ -175,10 +175,7 @@ export async function submitQuiz(
   }
 
   // Calculate score on scale of 10 (rounded to 1 decimal place)
-  const score =
-    totalMaxPoints > 0
-      ? Math.round((totalEarnedPoints / totalMaxPoints) * 10 * 10) / 10
-      : 0;
+  const score = computeScaledScore(totalEarnedPoints, totalMaxPoints);
   const completedAt = new Date();
 
   const attempt = await prisma.$transaction(
