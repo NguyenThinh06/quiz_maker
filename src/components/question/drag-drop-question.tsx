@@ -28,7 +28,7 @@ interface DragDropQuestionProps {
 const BLANK_SPLIT_REGEX = /(\{\{\d+\}\})/g;
 const BLANK_ID_REGEX = /^\{\{(\d+)\}\}$/;
 
-export function DragDropQuestion({
+export const DragDropQuestion = React.memo(function DragDropQuestion({
   text,
   options,
   mode,
@@ -367,4 +367,4 @@ export function DragDropQuestion({
       )}
     </div>
   );
-}
+});

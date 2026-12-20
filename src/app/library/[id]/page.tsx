@@ -1,8 +1,18 @@
+import { cache } from "react";
 import { getPageSession } from "@/lib/auth/page-session";
 import { redirect, notFound } from "next/navigation";
-import { getLibraryForEditing } from "@/services/library.service";
+import {
+  getLibraryForEditing,
+  NotFoundError,
+  ForbiddenError,
+} from "@/services/library.service";
+import { getExamsByLibraryId } from "@/services/exam.service";
 import { QuestionManagerClient } from "@/components/library/question-manager-client";
-import { NotFoundError, ForbiddenError } from "@/services/library.service";
+import type { ExamItem } from "@/components/exam/library-exams-list";
+
+const getCachedLibraryForEditing = cache(async (id: string, userId: string) =>
+  getLibraryForEditing(id, userId),
+);
 
 interface LibraryPageProps {
   params: Promise<{ id: string }>;
@@ -10,9 +20,25 @@ interface LibraryPageProps {
 
 export async function generateMetadata({ params }: LibraryPageProps) {
   const { id } = await params;
-  return {
-    title: `Thư viện ${id} - Quiz Maker`,
-  };
+  const session = await getPageSession(`/library/${id}`);
+  if (!session?.user?.id) {
+    return {
+      title: "Thư viện câu hỏi - Quiz Maker",
+    };
+  }
+  try {
+    const library = await getCachedLibraryForEditing(id, session.user.id);
+    return {
+      title: `${library.name} - Quiz Maker`,
+      description:
+        library.description ||
+        `Quản lý bộ câu hỏi ${library.name} trên Quiz Maker.`,
+    };
+  } catch {
+    return {
+      title: "Thư viện câu hỏi - Quiz Maker",
+    };
+  }
 }
 
 export default async function LibraryDetailPage({ params }: LibraryPageProps) {
@@ -24,11 +50,15 @@ export default async function LibraryDetailPage({ params }: LibraryPageProps) {
   }
 
   let library;
-  let questions;
+  let exams: ExamItem[] = [];
 
   try {
-    library = await getLibraryForEditing(id, session.user.id);
-    questions = library.questions;
+    const [libData, examData] = await Promise.all([
+      getCachedLibraryForEditing(id, session.user.id),
+      getExamsByLibraryId(id, session.user.id).catch(() => []),
+    ]);
+    library = libData;
+    exams = examData as unknown as ExamItem[];
   } catch (err) {
     if (err instanceof NotFoundError) {
       notFound();
@@ -49,7 +79,8 @@ export default async function LibraryDetailPage({ params }: LibraryPageProps) {
         isPublic: library.isPublic,
         shareCode: library.shareCode,
       }}
-      initialQuestions={questions}
+      initialQuestions={library.questions}
+      initialExams={exams}
     />
   );
 }

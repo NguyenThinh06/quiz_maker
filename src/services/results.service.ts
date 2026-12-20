@@ -192,7 +192,9 @@ export async function getAttemptDetails(
  */
 export async function getUserAttemptHistory(userId: string) {
   return prisma.attempt.findMany({
+    omit: { tabSwitchLogs: true },
     where: { userId },
+    take: 100,
     include: {
       library: {
         select: {

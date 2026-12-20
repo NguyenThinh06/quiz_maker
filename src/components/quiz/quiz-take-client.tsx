@@ -31,10 +31,16 @@ import {
 } from "@/components/ui/dialog";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import {
+  clearQuizDraft,
+  loadQuizDraft,
+  saveQuizDraft,
+} from "@/lib/quiz/draft-storage";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
 import { DragDropQuestion } from "@/components/question/drag-drop-question";
+import { toast } from "sonner";
 
 interface QuizTakeClientProps {
   library: {
@@ -93,6 +99,13 @@ export function QuizTakeClient({
   const [isMobilePaletteOpen, setIsMobilePaletteOpen] =
     React.useState<boolean>(false);
 
+  const draftKey = `quiz-draft:${library.id}`;
+
+  React.useEffect(() => {
+    if (!isStarted) return;
+    saveQuizDraft(draftKey, answers);
+  }, [answers, draftKey, isStarted]);
+
   const totalQuestions = activeQuestions.length;
   const answeredCount = Object.keys(answers).length;
   const progressPercent = Math.round((answeredCount / totalQuestions) * 100);
@@ -120,6 +133,20 @@ export function QuizTakeClient({
     }
 
     setActiveQuestions(processed);
+
+    const savedDraft = loadQuizDraft(draftKey);
+    if (savedDraft) {
+      const validIds = new Set(questions.map((q) => q.id));
+      const filtered: Record<string, string> = {};
+      for (const [k, v] of Object.entries(savedDraft)) {
+        if (validIds.has(k)) filtered[k] = v;
+      }
+      const restoredCount = Object.keys(filtered).length;
+      if (restoredCount > 0) {
+        setAnswers((prev) => (Object.keys(prev).length > 0 ? prev : filtered));
+        toast.info(`Đã khôi phục bản nháp (${restoredCount} câu đã trả lời).`);
+      }
+    }
 
     const chosenMin = isCustomTime
       ? parseInt(customMinutesInput, 10) || 15
@@ -232,6 +259,7 @@ export function QuizTakeClient({
         throw new Error(data.error || "Lỗi nộp bài thi.");
       }
 
+      clearQuizDraft(draftKey);
       router.push(`/quiz/results/${data.result.attemptId}`);
     } catch (err: unknown) {
       const message =

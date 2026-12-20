@@ -34,6 +34,11 @@ import {
 import { ExamDetailSafe } from "@/services/exam.service";
 import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import {
+  clearQuizDraft,
+  loadQuizDraft,
+  saveQuizDraft,
+} from "@/lib/quiz/draft-storage";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
@@ -124,6 +129,13 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     tabSwitchLogsRef.current = tabSwitchLogs;
   }, [tabSwitchLogs]);
 
+  const draftKey = `exam-draft:${exam.shareCode}`;
+
+  React.useEffect(() => {
+    if (!isStarted) return;
+    saveQuizDraft(draftKey, answers);
+  }, [answers, draftKey, isStarted]);
+
   // Initialize and shuffle questions upon starting
   const handleStartExam = () => {
     if (exam.isActive === false) {
@@ -163,6 +175,20 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     }
 
     setActiveQuestions(processed);
+
+    const savedDraft = loadQuizDraft(draftKey);
+    if (savedDraft) {
+      const validIds = new Set(exam.questions.map((q) => q.id));
+      const filtered: Record<string, string> = {};
+      for (const [k, v] of Object.entries(savedDraft)) {
+        if (validIds.has(k)) filtered[k] = v;
+      }
+      const restoredCount = Object.keys(filtered).length;
+      if (restoredCount > 0) {
+        setAnswers((prev) => (Object.keys(prev).length > 0 ? prev : filtered));
+        toast.info(`Đã khôi phục bản nháp (${restoredCount} câu đã trả lời).`);
+      }
+    }
 
     if (exam.timeLimitMinutes > 0) {
       setRemainingSeconds(exam.timeLimitMinutes * 60);
@@ -271,6 +297,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
         throw new Error(data.error || "Lỗi nộp bài kiểm tra.");
       }
 
+      clearQuizDraft(draftKey);
       toast.success("Nộp bài thi thành công!");
       router.push(`/quiz/results/${data.result.attemptId}`);
     } catch (err: unknown) {
@@ -284,6 +311,7 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
   }, [
     answers,
     accessCodeInput,
+    draftKey,
     exam.hasAccessCode,
     exam.shareCode,
     guestName,
