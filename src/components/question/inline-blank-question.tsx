@@ -22,7 +22,7 @@ interface InlineBlankQuestionProps {
 const BLANK_SPLIT_REGEX = /(\{\{\d+\}\})/g;
 const BLANK_ID_REGEX = /^\{\{(\d+)\}\}$/;
 
-export function InlineBlankQuestion({
+export const InlineBlankQuestion = React.memo(function InlineBlankQuestion({
   text,
   mode,
   value = "",
@@ -138,4 +138,4 @@ export function InlineBlankQuestion({
       })}
     </div>
   );
-}
+});

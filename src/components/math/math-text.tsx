@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import katex from "katex";
+import "katex/dist/katex.min.css";
 import { normalizeMath } from "@/lib/math/normalizer";
 
 interface MathTextProps {
@@ -62,7 +63,7 @@ function parseMathSegments(rawText: string): Segment[] {
   return segments;
 }
 
-export function MathText({
+export const MathText = React.memo(function MathText({
   content,
   className = "",
   block = false,
@@ -137,4 +138,4 @@ export function MathText({
       {renderedSegments}
     </span>
   );
-}
+});

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -36,7 +37,13 @@ import {
   parseBlankAnswerMap,
   parseTrueFalseMap,
 } from "@/lib/quiz/scoring";
-import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
+const EditExamDialog = dynamic(
+  () =>
+    import("@/components/exam/edit-exam-dialog").then(
+      (mod) => mod.EditExamDialog,
+    ),
+  { ssr: false },
+);
 import { QuestionImageUploader } from "@/components/question/question-image-uploader";
 import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
 import { DragDropQuestion } from "@/components/question/drag-drop-question";
@@ -870,15 +877,17 @@ export function ExamQuestionsPageClient({
         </Button>
       </div>
 
-      {/* EDIT SETTINGS DIALOG (Tab 1) */}
-      <EditExamDialog
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        examId={exam.id}
-        onExamUpdated={() => {
-          router.refresh();
-        }}
-      />
+      {/* EDIT SETTINGS DIALOG (Tab 1, Lazy-loaded) */}
+      {isSettingsOpen && (
+        <EditExamDialog
+          open={isSettingsOpen}
+          onOpenChange={setIsSettingsOpen}
+          examId={exam.id}
+          onExamUpdated={() => {
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* SUB-MODAL: CHỈNH SỬA CÂU HỎI */}
       <Dialog open={isQuestionModalOpen} onOpenChange={setIsQuestionModalOpen}>
