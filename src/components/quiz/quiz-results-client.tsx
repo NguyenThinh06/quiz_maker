@@ -18,6 +18,8 @@ import { AttemptDetailResult } from "@/services/results.service";
 import { parseTrueFalseMap } from "@/lib/quiz/scoring";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
+import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
+import { DragDropQuestion } from "@/components/question/drag-drop-question";
 
 interface QuizResultsClientProps {
   result: AttemptDetailResult;
@@ -461,9 +463,13 @@ export function QuizResultsClient({
                         >
                           {item.questionType === "SHORT_ANSWER"
                             ? "Điền đáp án"
-                            : item.questionType === "TRUE_FALSE"
-                              ? "Đúng / Sai"
-                              : "Trắc nghiệm"}
+                            : item.questionType === "FILL_IN_BLANK"
+                              ? "Điền ô trống"
+                              : item.questionType === "DRAG_AND_DROP"
+                                ? "Kéo thả"
+                                : item.questionType === "TRUE_FALSE"
+                                  ? "Đúng / Sai"
+                                  : "Trắc nghiệm"}
                         </Badge>
                       </div>
 
@@ -472,9 +478,32 @@ export function QuizResultsClient({
                       </span>
                     </div>
 
-                    <p className="font-bold text-base mb-4 leading-snug">
-                      <MathText content={item.questionText} />
-                    </p>
+                    {item.questionType === "FILL_IN_BLANK" ? (
+                      <div className="mb-4">
+                        <InlineBlankQuestion
+                          text={item.questionText}
+                          mode="review"
+                          value={item.selectedAnswer || ""}
+                          correctAnswer={item.correctAnswer || ""}
+                          className="text-base"
+                        />
+                      </div>
+                    ) : item.questionType === "DRAG_AND_DROP" ? (
+                      <div className="mb-4">
+                        <DragDropQuestion
+                          text={item.questionText}
+                          options={item.options}
+                          mode="review"
+                          value={item.selectedAnswer || ""}
+                          correctAnswer={item.correctAnswer || ""}
+                          className="text-base"
+                        />
+                      </div>
+                    ) : (
+                      <p className="font-bold text-base mb-4 leading-snug">
+                        <MathText content={item.questionText} />
+                      </p>
+                    )}
 
                     {item.questionImageUrl && (
                       <div className="mb-4">
@@ -486,7 +515,10 @@ export function QuizResultsClient({
                     )}
 
                     {/* Rendering based on Question Type */}
-                    {item.questionType === "SHORT_ANSWER" ? (
+                    {item.questionType === "FILL_IN_BLANK" ||
+                    item.questionType ===
+                      "DRAG_AND_DROP" ? null : item.questionType ===
+                      "SHORT_ANSWER" ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <div
                           className={`p-3 border-2 border-foreground rounded ${

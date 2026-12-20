@@ -160,4 +160,72 @@ describe("quiz.service", () => {
     expect(createdAttemptData.userId).toBeNull();
     expect(createdAttemptData.guestName).toBe("Nguyễn Văn Khách");
   });
+
+  it("submitQuiz grades FILL_IN_BLANK and DRAG_AND_DROP proportionally and rejects invalid chip IDs", async () => {
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+      id: "lib-tsa",
+      isPublic: true,
+      userId: "author-1",
+      questions: [
+        {
+          id: "q-fill",
+          type: "FILL_IN_BLANK",
+          options: [],
+          correctAnswer: '{"1":"2","2":"3"}',
+          points: 1,
+        },
+        {
+          id: "q-drag",
+          type: "DRAG_AND_DROP",
+          options: [
+            { id: "1", text: "A" },
+            { id: "2", text: "B" },
+            { id: "3", text: "C" },
+          ],
+          correctAnswer: '{"1":"1","2":"2"}',
+          points: 1,
+        },
+      ],
+    } as never);
+
+    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) => {
+      const mockTx = {
+        attempt: {
+          create: vi.fn().mockResolvedValue({ id: "att-tsa" }),
+        },
+        attemptAnswer: {
+          createMany: vi.fn().mockResolvedValue({ count: 2 }),
+        },
+      };
+      return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+    });
+
+    const res = await submitQuiz("lib-tsa", "user1", [
+      { questionId: "q-fill", selectedAnswer: '{"1":"2","2":"9"}' }, // 0.5/1
+      { questionId: "q-drag", selectedAnswer: '{"1":"1","2":"2"}' }, // 1/1
+    ]);
+    expect(res.score).toBe(7.5); // 1.5/2 * 10
+    expect(res.correctCount).toBe(1);
+
+    vi.spyOn(prisma.library, "findUnique").mockResolvedValueOnce({
+      id: "lib-tsa",
+      isPublic: true,
+      userId: "author-1",
+      questions: [
+        {
+          id: "q-drag",
+          type: "DRAG_AND_DROP",
+          options: [{ id: "1", text: "A" }],
+          correctAnswer: '{"1":"1"}',
+          points: 1,
+        },
+      ],
+    } as never);
+
+    await expect(
+      submitQuiz("lib-tsa", "user1", [
+        { questionId: "q-drag", selectedAnswer: '{"1":"fake-chip"}' },
+      ]),
+    ).rejects.toThrow("Đáp án kéo thả không hợp lệ.");
+  });
 });

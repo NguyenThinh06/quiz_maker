@@ -2,6 +2,7 @@ import { createQuestionSchema } from "@/lib/validations/question";
 import { z } from "zod";
 import { BadRequestError } from "@/lib/errors";
 import { normalizeMath } from "@/lib/math/normalizer";
+import { formatBlankAnswerMap, parseBlankAnswerMap } from "@/lib/quiz/scoring";
 
 export const MAX_IMPORT_QUESTIONS = 2000;
 export const MAX_IMPORT_TEXT_LENGTH = 10 * 1024 * 1024;
@@ -23,9 +24,18 @@ function normalizeQuestion(value: unknown): unknown {
     rawType === "TRA_LOI_NGAN" ||
     rawType === "FILL_IN"
       ? "SHORT_ANSWER"
-      : rawType === "TRUE_FALSE"
-        ? "TRUE_FALSE"
-        : "MULTIPLE_CHOICE";
+      : rawType === "FILL_IN_BLANK" ||
+          rawType === "DIEN_O_TRONG" ||
+          rawType === "CLOZE" ||
+          rawType === "INLINE_FILL"
+        ? "FILL_IN_BLANK"
+        : rawType === "DRAG_AND_DROP" ||
+            rawType === "KEO_THA" ||
+            rawType === "DRAG_DROP"
+          ? "DRAG_AND_DROP"
+          : rawType === "TRUE_FALSE"
+            ? "TRUE_FALSE"
+            : "MULTIPLE_CHOICE";
 
   const answer = item.correctAnswer ?? item.answer ?? item.correct ?? "";
   const points =
@@ -41,6 +51,42 @@ function normalizeQuestion(value: unknown): unknown {
   if (type === "SHORT_ANSWER") {
     options = [];
     normalizedAnswer = String(answer).trim();
+  } else if (type === "FILL_IN_BLANK") {
+    options = [];
+    const ansStr =
+      answer && typeof answer === "object"
+        ? JSON.stringify(answer)
+        : String(answer ?? "").trim();
+    const formatted = formatBlankAnswerMap(parseBlankAnswerMap(ansStr));
+    normalizedAnswer = formatted || ansStr;
+  } else if (type === "DRAG_AND_DROP") {
+    options = Array.isArray(item.options)
+      ? item.options.map((option, index) =>
+          typeof option === "string"
+            ? { id: String(index + 1), text: option }
+            : option,
+        )
+      : item.options;
+    const ansStr =
+      answer && typeof answer === "object"
+        ? JSON.stringify(answer)
+        : String(answer ?? "").trim();
+    const parsedMap = parseBlankAnswerMap(ansStr);
+    const normalizedMap: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsedMap)) {
+      const matchedOpt = Array.isArray(options)
+        ? options.find(
+            (opt: unknown) =>
+              opt !== null &&
+              typeof opt === "object" &&
+              "id" in opt &&
+              typeof opt.id === "string" &&
+              opt.id.toLowerCase() === v.toLowerCase(),
+          )
+        : undefined;
+      normalizedMap[k] = matchedOpt ? (matchedOpt as { id: string }).id : v;
+    }
+    normalizedAnswer = formatBlankAnswerMap(normalizedMap) || ansStr;
   } else if (type === "TRUE_FALSE") {
     const rawOptions = Array.isArray(item.options) ? item.options : [];
     const lowerAns = String(answer).toLowerCase().trim();

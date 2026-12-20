@@ -403,5 +403,95 @@ describe("exam.service", () => {
         },
       });
     });
+
+    it("submitExamAttempt grades FILL_IN_BLANK and DRAG_AND_DROP and rejects invalid chip IDs", async () => {
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam-tsa",
+        shareCode: "tsacode",
+        libraryId: "lib1",
+        questionIds: ["q-fill", "q-drag"],
+        isActive: true,
+        library: { id: "lib1" },
+      } as never);
+
+      vi.spyOn(prisma.question, "findMany").mockResolvedValueOnce([
+        {
+          id: "q-fill",
+          type: "FILL_IN_BLANK",
+          options: [],
+          correctAnswer: '{"1":"5","2":"6"}',
+          points: 1,
+        },
+        {
+          id: "q-drag",
+          type: "DRAG_AND_DROP",
+          options: [
+            { id: "1", text: "X" },
+            { id: "2", text: "Y" },
+          ],
+          correctAnswer: '{"1":"1","2":"2"}',
+          points: 1,
+        },
+      ] as never);
+
+      vi.spyOn(prisma, "$transaction").mockImplementation(
+        async (cb: unknown) => {
+          const mockTx = {
+            attempt: {
+              create: vi.fn().mockResolvedValue({
+                id: "att-tsa",
+                guestName: "Thí sinh TSA",
+              }),
+            },
+            attemptAnswer: {
+              createMany: vi.fn().mockResolvedValue({ count: 2 }),
+            },
+          };
+          return (cb as (tx: unknown) => unknown)(mockTx);
+        },
+      );
+
+      const res = await submitExamAttempt(
+        "tsacode",
+        null,
+        [
+          { questionId: "q-fill", selectedAnswer: '{"1":"5","2":"0"}' }, // 0.5/1
+          { questionId: "q-drag", selectedAnswer: '{"1":"1","2":"2"}' }, // 1/1
+        ],
+        new Date(),
+        "Thí sinh TSA",
+      );
+      expect(res.score).toBe(7.5);
+      expect(res.correctCount).toBe(1);
+
+      vi.spyOn(prisma.exam, "findUnique").mockResolvedValueOnce({
+        id: "exam-tsa",
+        shareCode: "tsacode",
+        libraryId: "lib1",
+        questionIds: ["q-drag"],
+        isActive: true,
+        library: { id: "lib1" },
+      } as never);
+
+      vi.spyOn(prisma.question, "findMany").mockResolvedValueOnce([
+        {
+          id: "q-drag",
+          type: "DRAG_AND_DROP",
+          options: [{ id: "1", text: "X" }],
+          correctAnswer: '{"1":"1"}',
+          points: 1,
+        },
+      ] as never);
+
+      await expect(
+        submitExamAttempt(
+          "tsacode",
+          null,
+          [{ questionId: "q-drag", selectedAnswer: '{"1":"unknown"}' }],
+          new Date(),
+          "Thí sinh TSA",
+        ),
+      ).rejects.toThrow("Đáp án kéo thả không hợp lệ.");
+    });
   });
 });

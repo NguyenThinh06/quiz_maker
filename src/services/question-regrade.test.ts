@@ -194,4 +194,89 @@ describe("updateQuestionAndRegrade", () => {
       },
     ]);
   });
+
+  it("re-grades FILL_IN_BLANK attempts proportionally when answer key changes", async () => {
+    const fillQuestion = {
+      id: "q-fill",
+      libraryId: "lib1",
+      text: "A={{1}}, B={{2}}",
+      imageUrl: null,
+      type: "FILL_IN_BLANK" as const,
+      options: [],
+      correctAnswer: '{"1":"1","2":"2"}',
+      points: 2,
+      orderIndex: 0,
+      explanation: null,
+      library: { userId: "teacher1" },
+    };
+    const updatedFill = {
+      ...fillQuestion,
+      correctAnswer: '{"1":"1","2":"3"}',
+    };
+
+    vi.spyOn(prisma.question, "findUnique").mockResolvedValue(
+      fillQuestion as never,
+    );
+    vi.spyOn(prisma.question, "update").mockResolvedValue(updatedFill as never);
+    vi.spyOn(prisma.attemptAnswer, "findMany").mockResolvedValue([
+      { attemptId: "att-1" },
+    ] as never);
+    vi.spyOn(prisma.attempt, "findMany").mockResolvedValue([
+      {
+        id: "att-1",
+        reviewStatus: "VALID",
+        penaltyPoints: 0,
+        answers: [
+          {
+            id: "aa-fill",
+            questionId: "q-fill",
+            selectedAnswer: '{"1":"1","2":"2"}',
+            isCorrect: true,
+            earnedPoints: 2,
+            question: updatedFill,
+          },
+        ],
+      },
+    ] as never);
+
+    const answerUpdates: Array<{ where: unknown; data: unknown }> = [];
+    const attemptUpdates: Array<{ where: unknown; data: unknown }> = [];
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (
+      cb: (tx: unknown) => Promise<unknown>,
+    ) => {
+      const tx = {
+        attemptAnswer: {
+          update: vi.fn(async (args) => {
+            answerUpdates.push(args);
+            return args;
+          }),
+        },
+        attempt: {
+          update: vi.fn(async (args) => {
+            attemptUpdates.push(args);
+            return args;
+          }),
+        },
+      };
+      return cb(tx);
+    }) as never);
+
+    const res = await updateQuestionAndRegrade("q-fill", "teacher1", {
+      correctAnswer: '{"1":"1","2":"3"}',
+    });
+
+    expect(res.regradedAttemptsCount).toBe(1);
+    expect(answerUpdates).toEqual([
+      {
+        where: { id: "aa-fill" },
+        data: { isCorrect: false, earnedPoints: 1 },
+      },
+    ]);
+    expect(attemptUpdates).toEqual([
+      {
+        where: { id: "att-1" },
+        data: { score: 5, originalScore: 5, correctCount: 0 },
+      },
+    ]);
+  });
 });

@@ -36,6 +36,8 @@ import { QuizQuestionSafe } from "@/services/quiz.service";
 import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
+import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
+import { DragDropQuestion } from "@/components/question/drag-drop-question";
 import { toast } from "sonner";
 
 interface ExamTakeClientProps {
@@ -147,7 +149,12 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     }
     if (exam.shuffleOptions) {
       processed = processed.map((q) => {
-        if (q.type === "TRUE_FALSE" || q.type === "SHORT_ANSWER") return q;
+        if (
+          q.type === "TRUE_FALSE" ||
+          q.type === "SHORT_ANSWER" ||
+          q.type === "FILL_IN_BLANK"
+        )
+          return q;
         return {
           ...q,
           options: shuffleArray(q.options),
@@ -198,10 +205,17 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
   };
 
   const handleSelectAnswer = (questionId: string, optionId: string) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [questionId]: optionId,
-    }));
+    setAnswers((prev) => {
+      if (!optionId) {
+        const next = { ...prev };
+        delete next[questionId];
+        return next;
+      }
+      return {
+        ...prev,
+        [questionId]: optionId,
+      };
+    });
   };
 
   const handleSelectTfSubitem = (
@@ -231,10 +245,12 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
     setIsSubmitting(true);
     setErrorMessage("");
 
-    const answerPayload = Object.entries(answers).map(([qId, selected]) => ({
-      questionId: qId,
-      selectedAnswer: selected,
-    }));
+    const answerPayload = Object.entries(answers)
+      .filter(([, selected]) => selected.trim().length > 0)
+      .map(([qId, selected]) => ({
+        questionId: qId,
+        selectedAnswer: selected,
+      }));
 
     try {
       const res = await fetch(`/api/exams/share/${exam.shareCode}/submit`, {
@@ -767,16 +783,39 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                       >
                         {q.type === "SHORT_ANSWER"
                           ? "Điền đáp án"
-                          : q.type === "TRUE_FALSE"
-                            ? "Đúng / Sai"
-                            : "Trắc nghiệm"}
+                          : q.type === "FILL_IN_BLANK"
+                            ? "Điền ô trống"
+                            : q.type === "DRAG_AND_DROP"
+                              ? "Kéo thả"
+                              : q.type === "TRUE_FALSE"
+                                ? "Đúng / Sai"
+                                : "Trắc nghiệm"}
                       </Badge>
                     </div>
 
                     {/* Question Text */}
-                    <div className="text-sm sm:text-base font-bold leading-relaxed text-foreground break-words">
-                      <MathText content={q.text} />
-                    </div>
+                    {q.type === "FILL_IN_BLANK" ? (
+                      <InlineBlankQuestion
+                        text={q.text}
+                        mode="take"
+                        value={answers[q.id] || ""}
+                        onChange={(val) => handleSelectAnswer(q.id, val)}
+                        className="text-sm sm:text-base text-foreground"
+                      />
+                    ) : q.type === "DRAG_AND_DROP" ? (
+                      <DragDropQuestion
+                        text={q.text}
+                        options={q.options}
+                        mode="take"
+                        value={answers[q.id] || ""}
+                        onChange={(val) => handleSelectAnswer(q.id, val)}
+                        className="text-sm sm:text-base text-foreground"
+                      />
+                    ) : (
+                      <div className="text-sm sm:text-base font-bold leading-relaxed text-foreground break-words">
+                        <MathText content={q.text} />
+                      </div>
+                    )}
 
                     {q.imageUrl && (
                       <div className="my-2">
@@ -788,15 +827,21 @@ export function ExamTakeClient({ exam, user }: ExamTakeClientProps) {
                     <p className="text-[11px] font-semibold italic text-muted-foreground">
                       {q.type === "SHORT_ANSWER"
                         ? "(Nhập trực tiếp câu trả lời của bạn vào ô bên dưới)"
-                        : q.type === "TRUE_FALSE" && q.options.length > 2
-                          ? "(Với mỗi ý a, b, c, d, hãy chọn Đúng hoặc Sai)"
-                          : q.type === "TRUE_FALSE"
-                            ? "(Chọn nhận định Đúng hoặc Sai)"
-                            : "(Chọn một đáp án đúng)"}
+                        : q.type === "FILL_IN_BLANK"
+                          ? "(Điền đáp án trực tiếp vào các ô trống được đánh số trong câu)"
+                          : q.type === "DRAG_AND_DROP"
+                            ? "(Kéo thả thẻ từ ngân hàng bên dưới hoặc bấm chọn thẻ rồi bấm vào ô trống)"
+                            : q.type === "TRUE_FALSE" && q.options.length > 2
+                              ? "(Với mỗi ý a, b, c, d, hãy chọn Đúng hoặc Sai)"
+                              : q.type === "TRUE_FALSE"
+                                ? "(Chọn nhận định Đúng hoặc Sai)"
+                                : "(Chọn một đáp án đúng)"}
                     </p>
 
                     {/* Options list / Input */}
-                    {q.type === "SHORT_ANSWER" ? (
+                    {q.type === "FILL_IN_BLANK" ||
+                    q.type === "DRAG_AND_DROP" ? null : q.type ===
+                      "SHORT_ANSWER" ? (
                       <div className="pt-1">
                         <Input
                           value={answers[q.id] || ""}

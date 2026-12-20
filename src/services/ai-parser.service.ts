@@ -21,12 +21,14 @@ Hãy trích xuất TOÀN BỘ câu hỏi từ nội dung tài liệu được cu
 Quy tắc bắt buộc:
 1. Sửa các lỗi nhận dạng chữ (OCR) rõ ràng về dấu thanh tiếng Việt, khoảng trắng hoặc ngắt dòng bị gãy giữa câu/phương án, nhưng tuyệt đối KHÔNG bịa thêm câu hỏi không có trong tài liệu.
 2. Công thức Toán, Vật lý, Hóa học (phân số, căn bậc hai, tích phân, mũ, chỉ số dưới, ký hiệu Hy Lạp) phải viết theo chuẩn LaTeX/KaTeX bọc trong $...$ (nội dòng) hoặc $$...$$ (công thức riêng dòng).
-3. Phân loại đúng 3 dạng câu hỏi:
+3. Phân loại đúng 5 dạng câu hỏi:
    - "MULTIPLE_CHOICE": Trắc nghiệm nhiều lựa chọn (A, B, C, D...). Đặt id phương án là "A", "B", "C", "D"... và correctAnswer là id của phương án đúng (ví dụ "A"). Bỏ tiền tố "A.", "B." khỏi trường text của phương án.
    - "TRUE_FALSE":
      * Dạng 4 ý Đúng/Sai (THPT 2025): options gồm các mục id "a", "b", "c", "d" (bỏ tiền tố "a)", "b)" khỏi text) và correctAnswer là chuỗi JSON dạng '{"a":true,"b":false,"c":true,"d":false}'.
      * Dạng 1 mệnh đề Đúng/Sai đơn giản: options là [{"id":"true","text":"Đúng"},{"id":"false","text":"Sai"}], correctAnswer là "true" hoặc "false".
-   - "SHORT_ANSWER": Câu trả lời ngắn / điền khuyết (không có lựa chọn A/B/C/D): đặt options là [] và correctAnswer là đáp án ngắn gọn.
+   - "SHORT_ANSWER": Câu trả lời ngắn (1 ô đáp án riêng dưới câu hỏi, không có lựa chọn A/B/C/D): đặt options là [] và correctAnswer là đáp án ngắn gọn.
+   - "FILL_IN_BLANK": Câu điền vào ô trống trực tiếp trong câu (thường gặp trong đề TSA): thay các vị trí ô trống trong text bằng {{1}}, {{2}}, {{3}}... (đặt bên ngoài $...$ của LaTeX). Đặt options là [] và correctAnswer là chuỗi JSON dạng '{"1":"đáp án 1","2":"đáp án 2"}' (một ô có thể có nhiều đáp án tương đương ngăn cách bằng dấu |).
+   - "DRAG_AND_DROP": Câu kéo thả từ/số/biểu thức vào ô trống (thường gặp trong đề TSA): thay các vị trí ô trống trong text bằng {{1}}, {{2}}... (ngoài $...$). Đặt options gồm toàn bộ các thẻ cho trước (bao gồm cả thẻ nhiễu) với id "1", "2", "3"...; correctAnswer là chuỗi JSON ánh xạ số ô trống sang id thẻ đúng dạng '{"1":"1","2":"3"}'.
 4. Nếu tài liệu có bảng đáp án hoặc lời giải ở cuối đề, hãy đối chiếu chính xác vào từng câu. Nếu đề không kèm đáp án, hãy tự giải để chọn correctAnswer hợp lý nhất và thêm ghi chú "(AI gợi ý đáp án - vui lòng kiểm tra lại)" vào explanation.
 5. Nếu câu hỏi không có điểm riêng, đặt points = 1.`;
 
@@ -44,7 +46,13 @@ const GEMINI_RESPONSE_SCHEMA = {
         properties: {
           type: {
             type: "STRING",
-            enum: ["MULTIPLE_CHOICE", "TRUE_FALSE", "SHORT_ANSWER"],
+            enum: [
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "SHORT_ANSWER",
+              "FILL_IN_BLANK",
+              "DRAG_AND_DROP",
+            ],
           },
           text: {
             type: "STRING",
@@ -151,6 +159,24 @@ function sanitizeAiQuestionItems(rawQuestions: unknown[]): unknown[] {
         return optObj;
       });
       obj.options = cleaned;
+    }
+
+    if (type === "FILL_IN_BLANK") {
+      obj.options = [];
+    }
+
+    if (type === "DRAG_AND_DROP" && Array.isArray(obj.options)) {
+      obj.options = obj.options.map((opt, idx) => {
+        if (!opt || typeof opt !== "object") {
+          return { id: String(idx + 1), text: String(opt ?? "").trim() };
+        }
+        const optObj = { ...(opt as Record<string, unknown>) };
+        const rawId = String(optObj.id ?? "").trim();
+        if (!rawId) {
+          optObj.id = String(idx + 1);
+        }
+        return optObj;
+      });
     }
 
     if (type === "MULTIPLE_CHOICE" && Array.isArray(obj.options)) {

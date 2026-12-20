@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MathText } from "@/components/math/math-text";
+import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
+import { DragDropQuestion } from "@/components/question/drag-drop-question";
 import {
   Dialog,
   DialogContent,
@@ -672,11 +674,24 @@ export function SourcePreviewClient({
                                 ? "Đúng / Sai"
                                 : q.type === "SHORT_ANSWER"
                                   ? "Trả lời ngắn"
-                                  : "Trắc nghiệm"}
+                                  : q.type === "FILL_IN_BLANK"
+                                    ? "Điền ô trống"
+                                    : q.type === "DRAG_AND_DROP"
+                                      ? "Kéo thả"
+                                      : "Trắc nghiệm"}
                             </Badge>
                           </div>
-                          {q.type !== "TRUE_FALSE" ||
-                          Object.keys(tfMap).length <= 1 ? (
+                          {q.type !== "TRUE_FALSE" &&
+                          q.type !== "FILL_IN_BLANK" &&
+                          q.type !== "DRAG_AND_DROP" ? (
+                            <Badge
+                              variant="outline"
+                              className="border-2 border-foreground font-bold"
+                            >
+                              Đáp án đúng: {q.correctAnswer}
+                            </Badge>
+                          ) : q.type === "TRUE_FALSE" &&
+                            Object.keys(tfMap).length <= 1 ? (
                             <Badge
                               variant="outline"
                               className="border-2 border-foreground font-bold"
@@ -686,9 +701,26 @@ export function SourcePreviewClient({
                           ) : null}
                         </div>
                         <div className="font-bold text-base mb-4">
-                          <MathText content={q.text} />
+                          {q.type === "FILL_IN_BLANK" ? (
+                            <InlineBlankQuestion
+                              text={q.text}
+                              mode="preview"
+                              correctAnswer={q.correctAnswer}
+                              className="text-base"
+                            />
+                          ) : q.type === "DRAG_AND_DROP" ? (
+                            <DragDropQuestion
+                              text={q.text}
+                              options={q.options}
+                              mode="preview"
+                              correctAnswer={q.correctAnswer}
+                              className="text-base"
+                            />
+                          ) : (
+                            <MathText content={q.text} />
+                          )}
                         </div>
-                        {q.options.length > 0 && (
+                        {q.options.length > 0 && q.type !== "DRAG_AND_DROP" && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {q.options.map((opt) => {
                               const isTfSubitem =
