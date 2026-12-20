@@ -29,9 +29,18 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { QuestionType } from "@prisma/client";
-import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import {
+  extractBlankIds,
+  formatBlankAnswerMap,
+  formatTrueFalseMap,
+  parseBlankAnswerMap,
+  parseTrueFalseMap,
+} from "@/lib/quiz/scoring";
 import { EditExamDialog } from "@/components/exam/edit-exam-dialog";
 import { QuestionImageUploader } from "@/components/question/question-image-uploader";
+import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
+import { DragDropQuestion } from "@/components/question/drag-drop-question";
+import { TsaBlankEditor } from "@/components/question/tsa-blank-editor";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MathText } from "@/components/math/math-text";
 import { toast } from "sonner";
@@ -111,6 +120,8 @@ export function ExamQuestionsPageClient({
   const [isDistributingExamPoints, setIsDistributingExamPoints] =
     React.useState<boolean>(false);
   const [qShortAnswer, setQShortAnswer] = React.useState("");
+  const [qBlankAnswerMap, setQBlankAnswerMap] = React.useState("");
+  const qTextRef = React.useRef<HTMLTextAreaElement | null>(null);
   const [qOptions, setQOptions] = React.useState<QuestionOption[]>([
     { id: "A", text: "" },
     { id: "B", text: "" },
@@ -171,6 +182,15 @@ export function ExamQuestionsPageClient({
     if (q.type === QuestionType.SHORT_ANSWER) {
       setQShortAnswer(q.correctAnswer || "");
       setQOptions([]);
+    } else if (q.type === QuestionType.FILL_IN_BLANK) {
+      setQBlankAnswerMap(q.correctAnswer || "");
+      setQOptions([]);
+    } else if (q.type === QuestionType.DRAG_AND_DROP) {
+      const parsedOptions = Array.isArray(q.options)
+        ? (q.options as QuestionOption[])
+        : [];
+      setQOptions(parsedOptions);
+      setQBlankAnswerMap(q.correctAnswer || "");
     } else if (q.type === QuestionType.TRUE_FALSE) {
       const tfMap = parseTrueFalseMap(q.correctAnswer || "");
       const parsedOpts = Array.isArray(q.options)
@@ -244,6 +264,54 @@ export function ExamQuestionsPageClient({
       }
       payloadCorrectAnswer = qShortAnswer.trim();
       payloadOptions = [];
+    } else if (qType === QuestionType.FILL_IN_BLANK) {
+      const blankIds = extractBlankIds(qText);
+      if (blankIds.length === 0) {
+        setQuestionError(
+          "Vui lòng chèn ít nhất 1 ô trống dạng {{1}}, {{2}}... vào nội dung câu hỏi.",
+        );
+        return;
+      }
+      const map = parseBlankAnswerMap(qBlankAnswerMap);
+      const missing = blankIds.find((id) => !map[id]?.trim());
+      if (missing) {
+        setQuestionError(
+          `Vui lòng nhập đáp án đúng cho ô trống {{${missing}}}.`,
+        );
+        return;
+      }
+      payloadCorrectAnswer = formatBlankAnswerMap(map);
+      payloadOptions = [];
+    } else if (qType === QuestionType.DRAG_AND_DROP) {
+      const blankIds = extractBlankIds(qText);
+      if (blankIds.length === 0) {
+        setQuestionError(
+          "Vui lòng chèn ít nhất 1 ô trống dạng {{1}}, {{2}}... vào nội dung câu hỏi.",
+        );
+        return;
+      }
+      const cleanedOpts = qOptions.map((opt) => ({
+        id: opt.id.trim(),
+        text: opt.text.trim(),
+      }));
+      if (cleanedOpts.some((opt) => !opt.text)) {
+        setQuestionError("Vui lòng nhập nội dung cho tất cả các thẻ kéo thả.");
+        return;
+      }
+      if (cleanedOpts.length < blankIds.length) {
+        setQuestionError(
+          "Số thẻ kéo thả phải lớn hơn hoặc bằng số ô trống trong câu.",
+        );
+        return;
+      }
+      const map = parseBlankAnswerMap(qBlankAnswerMap);
+      const missing = blankIds.find((id) => !map[id]?.trim());
+      if (missing) {
+        setQuestionError(`Vui lòng chọn thẻ đúng cho ô trống {{${missing}}}.`);
+        return;
+      }
+      payloadCorrectAnswer = formatBlankAnswerMap(map);
+      payloadOptions = cleanedOpts;
     } else if (qType === QuestionType.TRUE_FALSE) {
       const hasEmptyText = qTfSubitems.some((item) => !item.text.trim());
       if (hasEmptyText) {
@@ -546,6 +614,8 @@ export function ExamQuestionsPageClient({
               <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
               <option value="TRUE_FALSE">Đúng / Sai</option>
               <option value="SHORT_ANSWER">Điền đáp án</option>
+              <option value="FILL_IN_BLANK">Điền ô trống</option>
+              <option value="DRAG_AND_DROP">Kéo thả</option>
             </select>
           </div>
         </div>
@@ -619,9 +689,13 @@ export function ExamQuestionsPageClient({
                     >
                       {q.type === QuestionType.SHORT_ANSWER
                         ? "Điền đáp án"
-                        : q.type === QuestionType.TRUE_FALSE
-                          ? "Đúng / Sai"
-                          : "Trắc nghiệm"}
+                        : q.type === QuestionType.FILL_IN_BLANK
+                          ? "Điền ô trống"
+                          : q.type === QuestionType.DRAG_AND_DROP
+                            ? "Kéo thả"
+                            : q.type === QuestionType.TRUE_FALSE
+                              ? "Đúng / Sai"
+                              : "Trắc nghiệm"}
                     </Badge>
 
                     <Badge className="bg-primary text-black border-2 border-foreground font-black text-xs shadow-[1px_1px_0px_hsl(var(--shadow-color))]">
@@ -646,13 +720,34 @@ export function ExamQuestionsPageClient({
                 </div>
 
                 {/* Question Text */}
-                <p
+                <div
                   onClick={() => handleOpenEditQuestion(q)}
                   className="text-sm sm:text-base font-bold text-foreground mb-3 cursor-pointer hover:text-primary transition-colors"
                   title="Bấm để chỉnh sửa câu hỏi này"
                 >
-                  <MathText content={q.text} />
-                </p>
+                  {q.type === QuestionType.FILL_IN_BLANK ? (
+                    <InlineBlankQuestion
+                      text={q.text}
+                      mode="preview"
+                      correctAnswer={q.correctAnswer}
+                      className="text-sm sm:text-base"
+                    />
+                  ) : q.type === QuestionType.DRAG_AND_DROP ? (
+                    <DragDropQuestion
+                      text={q.text}
+                      options={
+                        Array.isArray(q.options)
+                          ? (q.options as QuestionOption[])
+                          : []
+                      }
+                      mode="preview"
+                      correctAnswer={q.correctAnswer}
+                      className="text-sm sm:text-base"
+                    />
+                  ) : (
+                    <MathText content={q.text} />
+                  )}
+                </div>
 
                 {q.imageUrl && (
                   <div className="mb-3">
@@ -661,7 +756,9 @@ export function ExamQuestionsPageClient({
                 )}
 
                 {/* Options / Answer Preview */}
-                {q.type === QuestionType.SHORT_ANSWER ? (
+                {q.type === QuestionType.FILL_IN_BLANK ||
+                q.type === QuestionType.DRAG_AND_DROP ? null : q.type ===
+                  QuestionType.SHORT_ANSWER ? (
                   <div className="p-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     Đáp án chuẩn:{" "}
                     <strong>
@@ -811,7 +908,20 @@ export function ExamQuestionsPageClient({
                 </Label>
                 <select
                   value={qType}
-                  onChange={(e) => setQType(e.target.value as QuestionType)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as QuestionType;
+                    setQType(nextType);
+                    if (
+                      nextType === QuestionType.DRAG_AND_DROP &&
+                      qOptions.length === 0
+                    ) {
+                      setQOptions([
+                        { id: "1", text: "" },
+                        { id: "2", text: "" },
+                        { id: "3", text: "" },
+                      ]);
+                    }
+                  }}
                   className="w-full h-9 rounded border-2 border-foreground bg-background px-3 font-bold text-xs"
                 >
                   <option value={QuestionType.MULTIPLE_CHOICE}>
@@ -822,6 +932,12 @@ export function ExamQuestionsPageClient({
                   </option>
                   <option value={QuestionType.SHORT_ANSWER}>
                     Điền đáp án ngắn
+                  </option>
+                  <option value={QuestionType.FILL_IN_BLANK}>
+                    Điền ô trống trong câu (TSA)
+                  </option>
+                  <option value={QuestionType.DRAG_AND_DROP}>
+                    Kéo thả (TSA)
                   </option>
                 </select>
               </div>
@@ -883,6 +999,7 @@ export function ExamQuestionsPageClient({
                 Nội dung câu hỏi *
               </Label>
               <Textarea
+                ref={qTextRef}
                 value={qText}
                 onChange={(e) => setQText(e.target.value)}
                 rows={3}
@@ -901,7 +1018,36 @@ export function ExamQuestionsPageClient({
             </div>
 
             {/* Phương án đáp án */}
-            {qType === QuestionType.SHORT_ANSWER ? (
+            {qType === QuestionType.FILL_IN_BLANK ||
+            qType === QuestionType.DRAG_AND_DROP ? (
+              <TsaBlankEditor
+                type={qType}
+                questionText={qText}
+                options={qOptions}
+                correctAnswer={qBlankAnswerMap}
+                onOptionsChange={setQOptions}
+                onCorrectAnswerChange={setQBlankAnswerMap}
+                onInsertPlaceholder={(placeholder) => {
+                  const el = qTextRef.current;
+                  if (!el) {
+                    setQText((prev) =>
+                      prev ? `${prev} ${placeholder}` : placeholder,
+                    );
+                    return;
+                  }
+                  const start = el.selectionStart ?? qText.length;
+                  const end = el.selectionEnd ?? qText.length;
+                  const nextText =
+                    qText.slice(0, start) + placeholder + qText.slice(end);
+                  setQText(nextText);
+                  requestAnimationFrame(() => {
+                    el.focus();
+                    const pos = start + placeholder.length;
+                    el.setSelectionRange(pos, pos);
+                  });
+                }}
+              />
+            ) : qType === QuestionType.SHORT_ANSWER ? (
               <div className="space-y-1.5">
                 <Label className="text-xs font-black uppercase">
                   Đáp án chuẩn (Chính xác) *

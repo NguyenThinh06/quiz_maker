@@ -42,8 +42,17 @@ import { QuestionImageUploader } from "@/components/question/question-image-uplo
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Label } from "@/components/ui/label";
 import { QuestionType } from "@prisma/client";
-import { parseTrueFalseMap, formatTrueFalseMap } from "@/lib/quiz/scoring";
+import {
+  extractBlankIds,
+  formatBlankAnswerMap,
+  formatTrueFalseMap,
+  parseBlankAnswerMap,
+  parseTrueFalseMap,
+} from "@/lib/quiz/scoring";
 import { MathText } from "@/components/math/math-text";
+import { InlineBlankQuestion } from "@/components/question/inline-blank-question";
+import { DragDropQuestion } from "@/components/question/drag-drop-question";
+import { TsaBlankEditor } from "@/components/question/tsa-blank-editor";
 import { toast } from "sonner";
 
 export interface QuestionOptionItem {
@@ -184,6 +193,8 @@ export function QuestionManagerClient({
     React.useState<boolean>(false);
   const [shortAnswerCorrect, setShortAnswerCorrect] =
     React.useState<string>("");
+  const [blankAnswerMap, setBlankAnswerMap] = React.useState<string>("");
+  const questionTextRef = React.useRef<HTMLTextAreaElement | null>(null);
   const [tfSubitems, setTfSubitems] = React.useState<
     Array<{ id: string; text: string; isTrue: boolean }>
   >([
@@ -341,6 +352,7 @@ export function QuestionManagerClient({
     ]);
     setCorrectAnswer("A");
     setShortAnswerCorrect("");
+    setBlankAnswerMap("");
     setTfSubitems([
       { id: "a", text: "", isTrue: true },
       { id: "b", text: "", isTrue: false },
@@ -362,6 +374,15 @@ export function QuestionManagerClient({
     if (q.type === QuestionType.SHORT_ANSWER) {
       setShortAnswerCorrect(q.correctAnswer || "");
       setOptions([]);
+    } else if (q.type === QuestionType.FILL_IN_BLANK) {
+      setBlankAnswerMap(q.correctAnswer || "");
+      setOptions([]);
+    } else if (q.type === QuestionType.DRAG_AND_DROP) {
+      const parsedOptions = Array.isArray(q.options)
+        ? (q.options as QuestionOptionItem[])
+        : [];
+      setOptions(parsedOptions);
+      setBlankAnswerMap(q.correctAnswer || "");
     } else if (q.type === QuestionType.TRUE_FALSE) {
       const tfMap = parseTrueFalseMap(q.correctAnswer || "");
       const parsedOpts = Array.isArray(q.options)
@@ -427,6 +448,16 @@ export function QuestionManagerClient({
         ]);
       }
       if (!correctAnswer) setCorrectAnswer("A");
+    } else if (newType === QuestionType.FILL_IN_BLANK) {
+      setOptions([]);
+    } else if (newType === QuestionType.DRAG_AND_DROP) {
+      if (options.length === 0) {
+        setOptions([
+          { id: "1", text: "" },
+          { id: "2", text: "" },
+          { id: "3", text: "" },
+        ]);
+      }
     } else if (newType === QuestionType.TRUE_FALSE) {
       if (tfSubitems.length === 0) {
         setTfSubitems([
@@ -480,6 +511,54 @@ export function QuestionManagerClient({
       }
       finalOptions = [];
       finalCorrectAnswer = shortAnswerCorrect.trim();
+    } else if (questionType === QuestionType.FILL_IN_BLANK) {
+      const blankIds = extractBlankIds(questionText);
+      if (blankIds.length === 0) {
+        setErrorMessage(
+          "Vui lòng chèn ít nhất 1 ô trống dạng {{1}}, {{2}}... vào nội dung câu hỏi.",
+        );
+        return;
+      }
+      const map = parseBlankAnswerMap(blankAnswerMap);
+      const missing = blankIds.find((id) => !map[id]?.trim());
+      if (missing) {
+        setErrorMessage(
+          `Vui lòng nhập đáp án đúng cho ô trống {{${missing}}}.`,
+        );
+        return;
+      }
+      finalOptions = [];
+      finalCorrectAnswer = formatBlankAnswerMap(map);
+    } else if (questionType === QuestionType.DRAG_AND_DROP) {
+      const blankIds = extractBlankIds(questionText);
+      if (blankIds.length === 0) {
+        setErrorMessage(
+          "Vui lòng chèn ít nhất 1 ô trống dạng {{1}}, {{2}}... vào nội dung câu hỏi.",
+        );
+        return;
+      }
+      const cleanedOpts = options.map((opt) => ({
+        id: opt.id.trim(),
+        text: opt.text.trim(),
+      }));
+      if (cleanedOpts.some((opt) => !opt.text)) {
+        setErrorMessage("Vui lòng nhập nội dung cho tất cả các thẻ kéo thả.");
+        return;
+      }
+      if (cleanedOpts.length < blankIds.length) {
+        setErrorMessage(
+          "Số thẻ kéo thả phải lớn hơn hoặc bằng số ô trống trong câu.",
+        );
+        return;
+      }
+      const map = parseBlankAnswerMap(blankAnswerMap);
+      const missing = blankIds.find((id) => !map[id]?.trim());
+      if (missing) {
+        setErrorMessage(`Vui lòng chọn thẻ đúng cho ô trống {{${missing}}}.`);
+        return;
+      }
+      finalOptions = cleanedOpts;
+      finalCorrectAnswer = formatBlankAnswerMap(map);
     } else if (questionType === QuestionType.TRUE_FALSE) {
       for (const sub of tfSubitems) {
         if (!sub.text.trim()) {
@@ -853,16 +932,24 @@ export function QuestionManagerClient({
                             className={`border-2 border-foreground font-bold ${
                               q.type === QuestionType.SHORT_ANSWER
                                 ? "bg-amber-300 text-black"
-                                : q.type === QuestionType.TRUE_FALSE
-                                  ? "bg-purple-300 text-black"
-                                  : "bg-info text-black"
+                                : q.type === QuestionType.FILL_IN_BLANK
+                                  ? "bg-orange-300 text-black"
+                                  : q.type === QuestionType.DRAG_AND_DROP
+                                    ? "bg-emerald-300 text-black"
+                                    : q.type === QuestionType.TRUE_FALSE
+                                      ? "bg-purple-300 text-black"
+                                      : "bg-info text-black"
                             }`}
                           >
                             {q.type === QuestionType.SHORT_ANSWER
                               ? "Điền đáp án ngắn"
-                              : q.type === QuestionType.TRUE_FALSE
-                                ? "Đúng / Sai (4 ý chuẩn THPT)"
-                                : "Trắc nghiệm"}
+                              : q.type === QuestionType.FILL_IN_BLANK
+                                ? "Điền ô trống"
+                                : q.type === QuestionType.DRAG_AND_DROP
+                                  ? "Kéo thả"
+                                  : q.type === QuestionType.TRUE_FALSE
+                                    ? "Đúng / Sai (4 ý chuẩn THPT)"
+                                    : "Trắc nghiệm"}
                           </Badge>
                           <Badge
                             variant="outline"
@@ -895,7 +982,28 @@ export function QuestionManagerClient({
                       </div>
 
                       <CardTitle className="mt-3 text-base sm:text-lg font-bold normal-case leading-snug">
-                        <MathText content={q.text} />
+                        {q.type === QuestionType.FILL_IN_BLANK ? (
+                          <InlineBlankQuestion
+                            text={q.text}
+                            mode="preview"
+                            correctAnswer={q.correctAnswer}
+                            className="text-base sm:text-lg"
+                          />
+                        ) : q.type === QuestionType.DRAG_AND_DROP ? (
+                          <DragDropQuestion
+                            text={q.text}
+                            options={
+                              Array.isArray(q.options)
+                                ? (q.options as QuestionOptionItem[])
+                                : []
+                            }
+                            mode="preview"
+                            correctAnswer={q.correctAnswer}
+                            className="text-base sm:text-lg"
+                          />
+                        ) : (
+                          <MathText content={q.text} />
+                        )}
                       </CardTitle>
                       {q.imageUrl && (
                         <div className="mt-3">
@@ -905,7 +1013,13 @@ export function QuestionManagerClient({
                     </CardHeader>
 
                     <CardContent className="pt-2">
-                      {q.type === QuestionType.SHORT_ANSWER ? (
+                      {q.type === QuestionType.FILL_IN_BLANK ||
+                      q.type === QuestionType.DRAG_AND_DROP ? (
+                        <p className="text-[11px] font-semibold text-muted-foreground">
+                          Chấm điểm theo từng ô trống đúng (chia đều tổng điểm
+                          câu hỏi).
+                        </p>
+                      ) : q.type === QuestionType.SHORT_ANSWER ? (
                         <div className="rounded-lg border-2 border-foreground bg-primary/10 p-3.5 space-y-2">
                           <span className="text-xs font-black uppercase text-foreground/80 block">
                             Đáp án đúng chuẩn:
@@ -1105,6 +1219,30 @@ export function QuestionManagerClient({
                   >
                     Điền đáp án ngắn
                   </Button>
+                  <Button
+                    type="button"
+                    variant={
+                      questionType === QuestionType.FILL_IN_BLANK
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => handleTypeChange(QuestionType.FILL_IN_BLANK)}
+                    className="border-2 border-foreground font-bold text-xs sm:text-sm"
+                  >
+                    Điền ô trống trong câu
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={
+                      questionType === QuestionType.DRAG_AND_DROP
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => handleTypeChange(QuestionType.DRAG_AND_DROP)}
+                    className="border-2 border-foreground font-bold text-xs sm:text-sm"
+                  >
+                    Kéo thả
+                  </Button>
                 </div>
               </div>
 
@@ -1165,7 +1303,11 @@ export function QuestionManagerClient({
                     ? "💡 Barem Đúng/Sai 4 ý BGD&ĐT: 1 ý đúng = 10% điểm (0.1đ), 2 ý = 25% (0.25đ), 3 ý = 50% (0.5đ), 4 ý = 100% điểm câu."
                     : questionType === QuestionType.SHORT_ANSWER
                       ? "💡 Điền đáp án: Thí sinh điền đúng chính xác sẽ nhận trọn vẹn điểm câu (hỗ trợ nhiều biến thể cách nhau bằng '|')."
-                      : "💡 Trắc nghiệm 4 lựa chọn: Chọn đáp án đúng duy nhất nhận trọn vẹn điểm câu."}
+                      : questionType === QuestionType.FILL_IN_BLANK
+                        ? "💡 Điền ô trống (TSA): Chèn {{1}}, {{2}}... vào câu hỏi. Điểm được chia đều theo số ô điền đúng."
+                        : questionType === QuestionType.DRAG_AND_DROP
+                          ? "💡 Kéo thả (TSA): Chèn {{1}}, {{2}}... vào câu hỏi và tạo ngân hàng thẻ (có thể thêm thẻ nhiễu). Điểm được chia đều theo số ô đúng."
+                          : "💡 Trắc nghiệm 4 lựa chọn: Chọn đáp án đúng duy nhất nhận trọn vẹn điểm câu."}
                 </p>
               </div>
 
@@ -1175,6 +1317,7 @@ export function QuestionManagerClient({
                   Nội dung câu hỏi *
                 </Label>
                 <Textarea
+                  ref={questionTextRef}
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
                   placeholder="Nhập nội dung câu hỏi..."
@@ -1202,7 +1345,38 @@ export function QuestionManagerClient({
               </div>
 
               {/* Dynamic Answer Section based on Question Type */}
-              {questionType === QuestionType.SHORT_ANSWER ? (
+              {questionType === QuestionType.FILL_IN_BLANK ||
+              questionType === QuestionType.DRAG_AND_DROP ? (
+                <TsaBlankEditor
+                  type={questionType}
+                  questionText={questionText}
+                  options={options}
+                  correctAnswer={blankAnswerMap}
+                  onOptionsChange={setOptions}
+                  onCorrectAnswerChange={setBlankAnswerMap}
+                  onInsertPlaceholder={(placeholder) => {
+                    const el = questionTextRef.current;
+                    if (!el) {
+                      setQuestionText((prev) =>
+                        prev ? `${prev} ${placeholder}` : placeholder,
+                      );
+                      return;
+                    }
+                    const start = el.selectionStart ?? questionText.length;
+                    const end = el.selectionEnd ?? questionText.length;
+                    const nextText =
+                      questionText.slice(0, start) +
+                      placeholder +
+                      questionText.slice(end);
+                    setQuestionText(nextText);
+                    requestAnimationFrame(() => {
+                      el.focus();
+                      const pos = start + placeholder.length;
+                      el.setSelectionRange(pos, pos);
+                    });
+                  }}
+                />
+              ) : questionType === QuestionType.SHORT_ANSWER ? (
                 <div className="space-y-2 rounded-lg border-2 border-foreground bg-primary/10 p-3.5">
                   <Label className="text-xs font-black uppercase tracking-wider text-foreground">
                     Đáp án đúng (chuỗi văn bản hoặc số) *

@@ -300,5 +300,84 @@ describe("Question Validation Schemas", () => {
         true,
       );
     });
+
+    it("validates FILL_IN_BLANK questions and rejects missing placeholders or answers", () => {
+      expect(
+        createQuestionSchema.safeParse({
+          text: "GTNN là {{1}} tại $x =$ {{2}}.",
+          type: QuestionType.FILL_IN_BLANK,
+          options: [],
+          correctAnswer: '{"1":"-1","2":"2|2,0"}',
+          points: 1.0,
+        }).success,
+      ).toBe(true);
+
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Không có placeholder.",
+          type: QuestionType.FILL_IN_BLANK,
+          options: [],
+          correctAnswer: '{"1":"-1"}',
+        }).success,
+      ).toBe(false);
+
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Ô {{1}} và ô {{2}}.",
+          type: QuestionType.FILL_IN_BLANK,
+          options: [],
+          correctAnswer: '{"1":"-1"}',
+        }).success,
+      ).toBe(false);
+    });
+
+    it("validates DRAG_AND_DROP questions and enforces option bank constraints", () => {
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Chọn {{1}} và {{2}}.",
+          type: QuestionType.DRAG_AND_DROP,
+          options: [
+            { id: "1", text: "Hai" },
+            { id: "2", text: "Ba" },
+            { id: "3", text: "Bốn (nhiễu)" },
+          ],
+          correctAnswer: '{"1":"1","2":"2"}',
+          points: 1.0,
+        }).success,
+      ).toBe(true);
+
+      // Fewer options than blanks
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Chọn {{1}} và {{2}}.",
+          type: QuestionType.DRAG_AND_DROP,
+          options: [{ id: "1", text: "Hai" }],
+          correctAnswer: '{"1":"1","2":"1"}',
+        }).success,
+      ).toBe(false);
+
+      // Same option assigned to two blanks
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Chọn {{1}} và {{2}}.",
+          type: QuestionType.DRAG_AND_DROP,
+          options: [
+            { id: "1", text: "Hai" },
+            { id: "2", text: "Ba" },
+          ],
+          correctAnswer: '{"1":"1","2":"1"}',
+        }).success,
+      ).toBe(false);
+
+      // Unknown option ID
+      expect(
+        createQuestionSchema.safeParse({
+          text: "Chọn {{1}}.",
+          type: QuestionType.DRAG_AND_DROP,
+          options: [{ id: "1", text: "Hai" }],
+          correctAnswer: '{"1":"99"}',
+        }).success,
+      ).toBe(false);
+    });
   });
 });

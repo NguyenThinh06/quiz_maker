@@ -184,4 +184,56 @@ describe("ai-parser.service (Google Gemini Structured Output)", () => {
     );
     expect(raw).toContain("Hà Nội");
   });
+
+  it("parses FILL_IN_BLANK and DRAG_AND_DROP questions from Gemini output", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const aiPayload = {
+      topic: "TSA Toán",
+      questions: [
+        {
+          type: "FILL_IN_BLANK",
+          text: "GTNN của $y = x^2 - 4x + 3$ là {{1}}.",
+          options: [{ id: "ignored", text: "should drop" }],
+          correctAnswer: '{"1":"-1"}',
+          points: 1,
+        },
+        {
+          type: "DRAG_AND_DROP",
+          text: "Số chẵn là {{1}}, số lẻ là {{2}}.",
+          options: [
+            { id: "", text: "2" },
+            { id: "", text: "3" },
+            { id: "", text: "5" },
+          ],
+          correctAnswer: '{"1":"1","2":"2"}',
+          points: 1,
+        },
+      ],
+    };
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: JSON.stringify(aiPayload) }],
+            },
+          },
+        ],
+      }),
+    } as Response);
+
+    const result = await parseQuestionsWithGemini("Đề TSA mẫu...");
+    expect(result.questions).toHaveLength(2);
+    expect(result.questions[0].type).toBe(QuestionType.FILL_IN_BLANK);
+    expect(result.questions[0].options).toEqual([]);
+    expect(result.questions[1].type).toBe(QuestionType.DRAG_AND_DROP);
+    expect(result.questions[1].options.map((o) => o.id)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+  });
 });

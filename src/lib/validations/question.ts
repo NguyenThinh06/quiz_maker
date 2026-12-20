@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { QuestionType } from "@prisma/client";
-import { parseTrueFalseMap } from "@/lib/quiz/scoring";
+import {
+  extractBlankIds,
+  parseBlankAnswerMap,
+  parseTrueFalseMap,
+} from "@/lib/quiz/scoring";
 
 export const questionOptionSchema = z.object({
   id: z.string().trim().min(1, "Mã lựa chọn không được trống"),
@@ -142,6 +146,96 @@ export const createQuestionSchema = z
           });
         }
       }
+      return;
+    }
+
+    // 4. FILL_IN_BLANK
+    if (data.type === QuestionType.FILL_IN_BLANK) {
+      const blankIds = extractBlankIds(data.text);
+      if (blankIds.length < 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["text"],
+          message:
+            "Câu hỏi điền ô trống cần ít nhất 1 vị trí ô trống dạng {{1}}, {{2}}...",
+        });
+        return;
+      }
+      const ansMap = parseBlankAnswerMap(data.correctAnswer);
+      const missingBlank = blankIds.find((id) => !ansMap[id]?.trim());
+      if (missingBlank) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctAnswer"],
+          message: `Vui lòng nhập đáp án đúng cho ô trống {{${missingBlank}}}.`,
+        });
+      }
+      return;
+    }
+
+    // 5. DRAG_AND_DROP
+    if (data.type === QuestionType.DRAG_AND_DROP) {
+      const blankIds = extractBlankIds(data.text);
+      if (blankIds.length < 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["text"],
+          message:
+            "Câu hỏi kéo thả cần ít nhất 1 vị trí ô trống dạng {{1}}, {{2}}...",
+        });
+        return;
+      }
+      const ids = data.options.map((opt) => opt.id.toLowerCase());
+      if (new Set(ids).size !== ids.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "Mã thẻ kéo thả bị trùng.",
+        });
+        return;
+      }
+      if (data.options.length < blankIds.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message:
+            "Số thẻ kéo thả phải lớn hơn hoặc bằng số ô trống trong câu.",
+        });
+        return;
+      }
+      const optionIdSet = new Set(ids);
+      const ansMap = parseBlankAnswerMap(data.correctAnswer);
+      const usedIds = new Set<string>();
+      for (const blankId of blankIds) {
+        const chosen = ansMap[blankId]?.trim().toLowerCase();
+        if (!chosen) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message: `Vui lòng chọn thẻ đúng cho ô trống {{${blankId}}}.`,
+          });
+          return;
+        }
+        if (!optionIdSet.has(chosen)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message: `Đáp án của ô trống {{${blankId}}} không khớp với thẻ nào trong danh sách.`,
+          });
+          return;
+        }
+        if (usedIds.has(chosen)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["correctAnswer"],
+            message:
+              "Mỗi thẻ kéo thả chỉ được gán làm đáp án đúng cho một ô trống.",
+          });
+          return;
+        }
+        usedIds.add(chosen);
+      }
+      return;
     }
   });
 
@@ -181,12 +275,111 @@ export const updateQuestionSchema = z
       return;
     }
 
+    // 4. FILL_IN_BLANK
+    if (data.type === QuestionType.FILL_IN_BLANK) {
+      if (data.text !== undefined) {
+        const blankIds = extractBlankIds(data.text);
+        if (blankIds.length < 1) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["text"],
+            message:
+              "Câu hỏi điền ô trống cần ít nhất 1 vị trí ô trống dạng {{1}}, {{2}}...",
+          });
+          return;
+        }
+        if (data.correctAnswer !== undefined) {
+          const ansMap = parseBlankAnswerMap(data.correctAnswer);
+          const missingBlank = blankIds.find((id) => !ansMap[id]?.trim());
+          if (missingBlank) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["correctAnswer"],
+              message: `Vui lòng nhập đáp án đúng cho ô trống {{${missingBlank}}}.`,
+            });
+          }
+        }
+      }
+      return;
+    }
+
+    // 5. DRAG_AND_DROP
+    if (data.type === QuestionType.DRAG_AND_DROP) {
+      const blankIds =
+        data.text !== undefined ? extractBlankIds(data.text) : undefined;
+      if (blankIds !== undefined && blankIds.length < 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["text"],
+          message:
+            "Câu hỏi kéo thả cần ít nhất 1 vị trí ô trống dạng {{1}}, {{2}}...",
+        });
+        return;
+      }
+      if (data.options !== undefined) {
+        const ids = data.options.map((opt) => opt.id.toLowerCase());
+        if (new Set(ids).size !== ids.length) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["options"],
+            message: "Mã thẻ kéo thả bị trùng.",
+          });
+          return;
+        }
+        if (blankIds && data.options.length < blankIds.length) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["options"],
+            message:
+              "Số thẻ kéo thả phải lớn hơn hoặc bằng số ô trống trong câu.",
+          });
+          return;
+        }
+        if (data.correctAnswer !== undefined && blankIds) {
+          const optionIdSet = new Set(ids);
+          const ansMap = parseBlankAnswerMap(data.correctAnswer);
+          const usedIds = new Set<string>();
+          for (const blankId of blankIds) {
+            const chosen = ansMap[blankId]?.trim().toLowerCase();
+            if (!chosen) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["correctAnswer"],
+                message: `Vui lòng chọn thẻ đúng cho ô trống {{${blankId}}}.`,
+              });
+              return;
+            }
+            if (!optionIdSet.has(chosen)) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["correctAnswer"],
+                message: `Đáp án của ô trống {{${blankId}}} không khớp với thẻ nào trong danh sách.`,
+              });
+              return;
+            }
+            if (usedIds.has(chosen)) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["correctAnswer"],
+                message:
+                  "Mỗi thẻ kéo thả chỉ được gán làm đáp án đúng cho một ô trống.",
+              });
+              return;
+            }
+            usedIds.add(chosen);
+          }
+        }
+      }
+      return;
+    }
+
     // 2. MULTIPLE_CHOICE
     if (
       data.type === QuestionType.MULTIPLE_CHOICE ||
       (!data.type &&
         data.options &&
         data.options.length >= 2 &&
+        !data.correctAnswer?.trim().startsWith("{") &&
         !data.correctAnswer?.includes(":") &&
         data.correctAnswer !== "true" &&
         data.correctAnswer !== "false")

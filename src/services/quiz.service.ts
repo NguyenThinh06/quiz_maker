@@ -1,7 +1,11 @@
 import { NotFoundError, ForbiddenError, BadRequestError } from "@/lib/errors";
 export { NotFoundError, ForbiddenError };
 import { prisma } from "@/lib/db/prisma";
-import { computeScaledScore, gradeQuestion } from "@/lib/quiz/scoring";
+import {
+  computeScaledScore,
+  gradeQuestion,
+  parseBlankAnswerMap,
+} from "@/lib/quiz/scoring";
 
 export interface QuizQuestionSafe {
   id: string;
@@ -125,9 +129,19 @@ export async function submitQuiz(
       );
     }
     const options = question.options as Array<{ id: string }>;
-    if (
+    if (question.type === "DRAG_AND_DROP" && Array.isArray(options)) {
+      const optionIds = new Set(options.map((option) => option.id));
+      const answerMap = parseBlankAnswerMap(s.selectedAnswer);
+      const invalidChip = Object.values(answerMap).some(
+        (val) => val && !optionIds.has(val),
+      );
+      if (invalidChip) {
+        throw new BadRequestError("Đáp án kéo thả không hợp lệ.");
+      }
+    } else if (
       question.type !== "SHORT_ANSWER" &&
       question.type !== "TRUE_FALSE" &&
+      question.type !== "FILL_IN_BLANK" &&
       Array.isArray(options) &&
       options.length > 0 &&
       !options.some((option) => option.id === s.selectedAnswer)

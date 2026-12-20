@@ -41,13 +41,36 @@ const JSON_TEMPLATE = `[
     "options": [],
     "correctAnswer": "5",
     "explanation": "2^(x - 1) = 16 = 2^4 => x - 1 = 4 => x = 5 (nghiệm nguyên dương duy nhất)."
+  },
+  {
+    "text": "Giá trị nhỏ nhất của hàm số $y = x^2 - 4x + 3$ là {{1}} đạt tại $x =$ {{2}}.",
+    "type": "FILL_IN_BLANK",
+    "points": 1.0,
+    "options": [],
+    "correctAnswer": "{\\"1\\":\\"-1\\",\\"2\\":\\"2|2,0\\"}",
+    "explanation": "y = (x - 2)^2 - 1 >= -1, dấu bằng xảy ra khi x = 2."
+  },
+  {
+    "text": "Trong không gian Oxyz, vectơ pháp tuyến của mặt phẳng có phương trình $2x - y + 3z - 5 = 0$ có hoành độ là {{1}} và tung độ là {{2}}.",
+    "type": "DRAG_AND_DROP",
+    "points": 1.0,
+    "options": [
+      { "id": "1", "text": "2" },
+      { "id": "2", "text": "-1" },
+      { "id": "3", "text": "3" },
+      { "id": "4", "text": "-5" }
+    ],
+    "correctAnswer": "{\\"1\\":\\"1\\",\\"2\\":\\"2\\"}",
+    "explanation": "Vectơ pháp tuyến là n = (2; -1; 3)."
   }
 ]`;
 
 const CSV_TEMPLATE = `Câu hỏi,Loại câu,Điểm,Lựa chọn A,Lựa chọn B,Lựa chọn C,Lựa chọn D,Đáp án đúng,Lời giải thích
 "Thủ đô của Việt Nam là gì?",MULTIPLE_CHOICE,0.25,"Hà Nội","TP. Hồ Chí Minh","Đà Nẵng","Cần Thơ",A,"Hà Nội là thủ đô của Việt Nam."
 "Cho hàm số f(x) = x^3 - 3x + 2. Xét tính đúng sai:",TRUE_FALSE,1.0,"Đồng biến trên (1; +vô cùng)","Cực đại tại x = 1","Giá trị cực tiểu bằng 0","Đi qua M(0; 2)","Đ,S,Đ,Đ","Barem THPT QG: Đúng 1 ý = 0.1đ; 2 ý = 0.25đ; 3 ý = 0.5đ; 4 ý = 1.0đ."
-"Tìm nghiệm nguyên dương của: 2^(x-1) = 16",SHORT_ANSWER,0.5,"","","","",5,"x - 1 = 4 suy ra x = 5."`;
+"Tìm nghiệm nguyên dương của: 2^(x-1) = 16",SHORT_ANSWER,0.5,"","","","",5,"x - 1 = 4 suy ra x = 5."
+"GTNN của $y = x^2 - 4x + 3$ là {{1}} đạt tại $x =$ {{2}}.",FILL_IN_BLANK,1.0,"","","","","1:-1; 2:2|2,0","y = (x - 2)^2 - 1."
+"Điền các số thích hợp: $2x - y + 3z = 0$ có hệ số x là {{1}} và y là {{2}}.",DRAG_AND_DROP,1.0,"2","-1","3","-5","1:A; 2:B","Chọn thẻ theo mã A, B, C, D."`;
 
 export function TemplateGuide() {
   const [activeTab, setActiveTab] = React.useState<"json" | "csv">("json");
@@ -120,6 +143,28 @@ export function TemplateGuide() {
           "",
           "5",
           "x - 1 = 4 suy ra x = 5.",
+        ],
+        [
+          "GTNN của $y = x^2 - 4x + 3$ là {{1}} đạt tại $x =$ {{2}}.",
+          "FILL_IN_BLANK",
+          1.0,
+          "",
+          "",
+          "",
+          "",
+          "1:-1; 2:2|2,0",
+          "y = (x - 2)^2 - 1.",
+        ],
+        [
+          "Điền các số thích hợp: $2x - y + 3z = 0$ có hệ số x là {{1}} và y là {{2}}.",
+          "DRAG_AND_DROP",
+          1.0,
+          "2",
+          "-1",
+          "3",
+          "-5",
+          "1:A; 2:B",
+          "Chọn thẻ theo mã A, B, C, D.",
         ],
       ];
       const ws = XLSX.utils.aoa_to_sheet(data);

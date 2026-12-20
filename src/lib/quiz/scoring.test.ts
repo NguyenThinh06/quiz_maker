@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
-  parseTrueFalseMap,
+  extractBlankIds,
+  formatBlankAnswerMap,
   formatTrueFalseMap,
   gradeQuestion,
+  parseBlankAnswerMap,
+  parseTrueFalseMap,
 } from "./scoring";
 import { QuestionType } from "@prisma/client";
 
@@ -180,6 +183,87 @@ describe("Scoring Engine & THPT Quốc Gia Barem", () => {
       );
       expect(res.isCorrect).toBe(false);
       expect(res.earnedPoints).toBe(0);
+    });
+  });
+
+  describe("TSA Blank Helpers & Proportional Scoring (FILL_IN_BLANK & DRAG_AND_DROP)", () => {
+    it("extracts unique blank IDs in order of appearance", () => {
+      expect(
+        extractBlankIds("Giá trị là {{1}}, tại x={{2}}, lặp {{1}} và {{3}}."),
+      ).toEqual(["1", "2", "3"]);
+      expect(extractBlankIds("Không có ô trống nào.")).toEqual([]);
+    });
+
+    it("parses and formats blank answer maps in JSON, key-value, and semicolon formats", () => {
+      expect(parseBlankAnswerMap('{"1":"-1","2":"2|2,0"}')).toEqual({
+        "1": "-1",
+        "2": "2|2,0",
+      });
+      expect(parseBlankAnswerMap("1:-1; 2:2|2,0")).toEqual({
+        "1": "-1",
+        "2": "2|2,0",
+      });
+      expect(parseBlankAnswerMap("Hà Nội; TP.HCM")).toEqual({
+        "1": "Hà Nội",
+        "2": "TP.HCM",
+      });
+      expect(formatBlankAnswerMap({ "2": " b ", "1": "a", "3": "  " })).toBe(
+        '{"1":"a","2":"b"}',
+      );
+      expect(formatBlankAnswerMap({ "1": "", "2": "   " })).toBe("");
+    });
+
+    it("grades FILL_IN_BLANK with proportional partial credit and '|' variants", () => {
+      const key = '{"1":"-1","2":"2|2,0","3":"Hà Nội","4":"10"}';
+
+      const allRight = gradeQuestion(
+        QuestionType.FILL_IN_BLANK,
+        key,
+        '{"1":"-1","2":"2,0","3":"hà nội","4":"10"}',
+        2.0,
+      );
+      expect(allRight.isCorrect).toBe(true);
+      expect(allRight.earnedPoints).toBe(2.0);
+      expect(allRight.feedback).toBe("Đúng 4/4 ô (+2đ)");
+
+      const partial = gradeQuestion(
+        QuestionType.FILL_IN_BLANK,
+        key,
+        '{"1":"-1","2":"2","3":"Đà Nẵng","4":"10"}',
+        1.0,
+      );
+      expect(partial.isCorrect).toBe(false);
+      expect(partial.earnedPoints).toBe(0.75);
+      expect(partial.feedback).toBe("Đúng 3/4 ô (+0.75đ)");
+
+      const empty = gradeQuestion(QuestionType.FILL_IN_BLANK, key, "", 1.0);
+      expect(empty.isCorrect).toBe(false);
+      expect(empty.earnedPoints).toBe(0);
+    });
+
+    it("grades DRAG_AND_DROP with proportional partial credit", () => {
+      const key = '{"1":"opt1","2":"opt3","3":"opt2"}';
+
+      const twoOfThree = gradeQuestion(
+        QuestionType.DRAG_AND_DROP,
+        key,
+        '{"1":"opt1","2":"opt4","3":"opt2"}',
+        1.0,
+        4,
+      );
+      expect(twoOfThree.isCorrect).toBe(false);
+      expect(twoOfThree.earnedPoints).toBe(0.67);
+      expect(twoOfThree.feedback).toBe("Đúng 2/3 ô (+0.67đ)");
+
+      const perfect = gradeQuestion(
+        QuestionType.DRAG_AND_DROP,
+        key,
+        '{"1":"opt1","2":"opt3","3":"opt2"}',
+        1.5,
+        4,
+      );
+      expect(perfect.isCorrect).toBe(true);
+      expect(perfect.earnedPoints).toBe(1.5);
     });
   });
 });

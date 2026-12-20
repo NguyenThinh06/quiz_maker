@@ -83,6 +83,52 @@ export function readQuestionsFromFile(buffer: Buffer, mimeType: string) {
           points,
           explanation: get(8) || undefined,
         });
+      } else if (
+        rawType === "FILL_IN_BLANK" ||
+        rawType === "DIEN_O_TRONG" ||
+        rawType === "CLOZE" ||
+        rawType === "INLINE_FILL"
+      ) {
+        questions.push({
+          text: get(0),
+          type: "FILL_IN_BLANK",
+          options: [],
+          correctAnswer: answer,
+          points,
+          explanation: get(8) || undefined,
+        });
+      } else if (
+        rawType === "DRAG_AND_DROP" ||
+        rawType === "KEO_THA" ||
+        rawType === "DRAG_DROP"
+      ) {
+        const rawChips: string[] = [];
+        for (const index of [3, 4, 5, 6]) {
+          const cell = get(index);
+          if (!cell) continue;
+          if (cell.includes(";;")) {
+            rawChips.push(
+              ...cell
+                .split(";;")
+                .map((s) => s.trim())
+                .filter(Boolean),
+            );
+          } else {
+            rawChips.push(cell);
+          }
+        }
+        const dragOptions = rawChips.map((text, idx) => ({
+          id: String.fromCharCode(65 + idx),
+          text,
+        }));
+        questions.push({
+          text: get(0),
+          type: "DRAG_AND_DROP",
+          options: dragOptions,
+          correctAnswer: answer,
+          points,
+          explanation: get(8) || undefined,
+        });
       } else if (rawType === "TRUE_FALSE") {
         const subOptions = ["a", "b", "c", "d"].flatMap((id, index) =>
           get(index + 3) ? [{ id, text: get(index + 3) }] : [],

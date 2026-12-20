@@ -212,4 +212,76 @@ describe("structured question import", () => {
       readQuestionsFromFile(Buffer.from(rows[0].join(",")), "text/csv"),
     ).toThrow();
   });
+
+  it("imports FILL_IN_BLANK and DRAG_AND_DROP from JSON with Vietnamese aliases", () => {
+    const tsaItems = [
+      {
+        text: "Giá trị là {{1}} tại $x =$ {{2}}.",
+        type: "DIEN_O_TRONG",
+        correctAnswer: "1:-1; 2:2|2,0",
+        points: 1,
+      },
+      {
+        text: "Kéo thả {{1}} và {{2}}.",
+        type: "KEO_THA",
+        options: ["2", "-1", "3"],
+        correctAnswer: "1:1; 2:2",
+        points: 1,
+      },
+    ];
+    const parsed = readQuestionsFromText(JSON.stringify(tsaItems));
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].type).toBe("FILL_IN_BLANK");
+    expect(parsed[0].correctAnswer).toBe('{"1":"-1","2":"2|2,0"}');
+    expect(parsed[1].type).toBe("DRAG_AND_DROP");
+    expect(parsed[1].options).toEqual([
+      { id: "1", text: "2" },
+      { id: "2", text: "-1" },
+      { id: "3", text: "3" },
+    ]);
+    expect(parsed[1].correctAnswer).toBe('{"1":"1","2":"2"}');
+  });
+
+  it("imports FILL_IN_BLANK and DRAG_AND_DROP from CSV spreadsheets", () => {
+    const tsaRows = [
+      [
+        "Câu hỏi",
+        "Loại câu",
+        "Lựa chọn A",
+        "Lựa chọn B",
+        "Lựa chọn C",
+        "Lựa chọn D",
+        "Đáp án đúng",
+        "Lời giải thích",
+      ],
+      [
+        "Thủ đô là {{1}}, năm {{2}}.",
+        "FILL_IN_BLANK",
+        "",
+        "",
+        "",
+        "",
+        "1:Hà Nội; 2:1945",
+        "",
+      ],
+      [
+        "Hệ số x là {{1}}, y là {{2}}.",
+        "DRAG_AND_DROP",
+        "2",
+        "-1",
+        "3",
+        "",
+        "1:A; 2:B",
+        "",
+      ],
+    ];
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(tsaRows), "TSA");
+    const csvBuffer = XLSX.write(book, { type: "buffer", bookType: "csv" });
+    const parsed = readQuestionsFromFile(csvBuffer, "text/csv");
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].type).toBe("FILL_IN_BLANK");
+    expect(parsed[1].type).toBe("DRAG_AND_DROP");
+    expect(parsed[1].options).toHaveLength(3);
+  });
 });
